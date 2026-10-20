@@ -1,0 +1,151 @@
+"""混合检索：向量召回 + 关键词召回，RRF 融合后重排。"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from collections import Counter
+
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.logging import get_logger
+from app.models import KbChunk, KbDocument
+from app.rag.provider import embed_texts, tokenize
+from app.rag.reranker import RankedHit, above_threshold, lexical_overlap, rerank
+from app.rag.store import get_vector_store
+
+logger = get_logger(__name__)
+
+RRF_K = 60
+MAX_KEYWORD_CANDIDATES = 300
+
+
+async def _vector_recall(
+    db: AsyncSession, campus_id: uuid.UUID, query: str, top_k: int
+) -> list[tuple[uuid.UUID, float]]:
+    vectors = await embed_texts([query])
+    if not vectors:
+        return []
+    return await get_vector_store().search(db, campus_id, vectors[0], top_k)
+
+
+def _query_terms(query: str, limit: int = 8) -> list[str]:
+    tokens = [t for t in tokenize(query) if len(t) >= 2]
+    if not tokens:
+        return []
+    counter = Counter(tokens)
+    return [t for t, _ in counter.most_common(limit)]
+
+
+async def _keyword_recall(
+    db: AsyncSession, campus_id: uuid.UUID, query: str, top_k: int
+) -> list[tuple[uuid.UUID, float]]:
+    terms = _query_terms(query)
+    stmt = (
+        select(KbChunk.id, KbChunk.content, KbChunk.heading)
+        .join(KbDocument, KbDocument.id == KbChunk.document_id)
+        .where(
+            KbChunk.campus_id == campus_id,
+            KbChunk.is_enabled.is_(True),
+            KbDocument.is_enabled.is_(True),
+            KbDocument.status == "ready",
+        )
+    )
+    if terms:
+        stmt = stmt.where(or_(*[KbChunk.content.ilike(f"%{t}%") for t in terms]))
+    rows = (await db.execute(stmt.limit(MAX_KEYWORD_CANDIDATES))).all()
+
+    scored: list[tuple[uuid.UUID, float]] = []
+    for chunk_id, content, heading in rows:
+        # 词面覆盖率 + 词频密度，近似 BM25 的排序效果
+        coverage = lexical_overlap(query, f"{heading} {content}")
+        density = sum(content.count(t) for t in terms) / max(len(content) / 200, 1)
+        score = coverage * 0.75 + min(density / 10, 0.25)
+        if score > 0:
+            scored.append((chunk_id, round(score, 4)))
+    scored.sort(key=lambda x: -x[1])
+    return scored[:top_k]
+
+
+def _rrf(vector_hits, keyword_hits) -> dict[uuid.UUID, float]:
+    scores: dict[uuid.UUID, float] = {}
+    for rank, (chunk_id, _) in enumerate(vector_hits):
+        scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + rank + 1)
+    for rank, (chunk_id, _) in enumerate(keyword_hits):
+        scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + rank + 1)
+    return scores
+
+
+async def retrieve(
+    db: AsyncSession,
+    query: str,
+    campus_id: uuid.UUID,
+    *,
+    top_k: int | None = None,
+    rerank_top_n: int | None = None,
+    apply_threshold: bool = True,
+) -> tuple[list[RankedHit], dict]:
+    start = time.perf_counter()
+    top_k = top_k or settings.RETRIEVE_VECTOR_TOP_K
+    query = query.strip()
+
+    vector_hits = await _vector_recall(db, campus_id, query, top_k)
+    keyword_hits = await _keyword_recall(db, campus_id, query, settings.RETRIEVE_KEYWORD_TOP_K)
+    fused = _rrf(vector_hits, keyword_hits)
+
+    if not fused:
+        return [], {
+            "vector_hits": len(vector_hits), "keyword_hits": len(keyword_hits),
+            "fused": 0, "latency_ms": int((time.perf_counter() - start) * 1000),
+        }
+
+    chunk_ids = list(fused.keys())
+    rows = (
+        await db.execute(
+            select(KbChunk, KbDocument.title)
+            .join(KbDocument, KbDocument.id == KbChunk.document_id)
+            .where(KbChunk.id.in_(chunk_ids))
+        )
+    ).all()
+    meta = {chunk.id: (chunk, title) for chunk, title in rows}
+    vec_map = dict(vector_hits)
+    kw_map = dict(keyword_hits)
+
+    hits: list[RankedHit] = []
+    for chunk_id, rrf_score in fused.items():
+        found = meta.get(chunk_id)
+        if not found:
+            continue
+        chunk, title = found
+        hits.append(
+            RankedHit(
+                chunk_id=chunk.id,
+                document_id=chunk.document_id,
+                document_title=title,
+                content=chunk.content,
+                heading=chunk.heading,
+                page_no=chunk.page_no,
+                vector_score=vec_map.get(chunk_id, 0.0),
+                keyword_score=kw_map.get(chunk_id, 0.0),
+                rrf_score=rrf_score,
+            )
+        )
+
+    hits.sort(key=lambda h: -h.rrf_score)
+    ranked = rerank(query, hits, rerank_top_n)
+    if apply_threshold:
+        filtered = above_threshold(ranked)
+    else:
+        filtered = ranked
+
+    stats = {
+        "vector_hits": len(vector_hits),
+        "keyword_hits": len(keyword_hits),
+        "fused": len(fused),
+        "returned": len(filtered),
+        "latency_ms": int((time.perf_counter() - start) * 1000),
+    }
+    logger.info("检索完成 query=%s stats=%s", query[:40], stats)
+    return filtered, stats

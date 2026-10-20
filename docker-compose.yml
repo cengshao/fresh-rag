@@ -1,0 +1,106 @@
+name: fresh-rag
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fresh_rag}
+      POSTGRES_USER: ${POSTGRES_USER:-fresh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请设置 POSTGRES_PASSWORD}
+      TZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fresh} -d ${POSTGRES_DB:-fresh_rag}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [internal]
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-fresh}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fresh_rag}
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /data/uploads
+      LOG_DIR: /data/logs
+      ENV: prod
+      DEBUG: "false"
+    volumes:
+      - uploads:/data/uploads
+      - logs:/data/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [internal]
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-fresh}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fresh_rag}
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /data/uploads
+      LOG_DIR: /data/logs
+      ENV: prod
+      SEED_ON_STARTUP: "false"
+    volumes:
+      - uploads:/data/uploads
+      - logs:/data/logs
+    depends_on:
+      api:
+        condition: service_started
+    networks: [internal]
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - uploads:/data/uploads:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-web:/var/www/certbot:ro
+    depends_on:
+      - api
+    networks: [internal]
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  logs:
+  letsencrypt:
+  certbot-web:
+
+networks:
+  internal:
+    driver: bridge

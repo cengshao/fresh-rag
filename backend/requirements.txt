@@ -1,0 +1,30 @@
+# ---- Web 框架 ----
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+
+# ---- 数据层 ----
+SQLAlchemy==2.0.36
+asyncpg==0.30.0
+aiosqlite==0.20.0
+alembic==1.14.0
+
+# ---- 校验与配置 ----
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# ---- 安全 ----
+PyJWT==2.10.1
+argon2-cffi==23.1.0
+cryptography==44.0.0
+
+# ---- 网络与向量 ----
+httpx==0.28.1
+numpy==2.2.1
+redis==5.2.1
+
+# ---- 文档解析 ----
+pypdf==5.1.0
+python-docx==1.1.2
+openpyxl==3.1.5
+beautifulsoup4==4.12.3

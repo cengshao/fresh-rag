@@ -1,0 +1,188 @@
+"""新生与报到进度 Schema。"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+
+from app.schemas.common import ORMModel, Timestamped
+
+
+class StudentOut(Timestamped):
+    campus_id: uuid.UUID
+    student_no: str
+    name: str
+    gender: str = ""
+    id_card_mask: str = ""
+    phone: str = ""
+    email: str = ""
+    class_name: str = ""
+    room_no: str = ""
+    bed_no: str = ""
+    hometown: str = ""
+    arrival_method: str = ""
+    arrival_time: str = ""
+    checkin_status: str = "not_started"
+    checkin_at: datetime | None = None
+    progress_percent: int = 0
+    is_active: bool = True
+    department_id: uuid.UUID | None = None
+    major_id: uuid.UUID | None = None
+    dorm_building_id: uuid.UUID | None = None
+    department_name: str = ""
+    major_name: str = ""
+    dorm_name: str = ""
+
+
+class StudentCreate(BaseModel):
+    campus_id: uuid.UUID
+    student_no: str = Field(min_length=4, max_length=40)
+    name: str = Field(min_length=1, max_length=60)
+    gender: str = ""
+    id_card: str = Field(default="", max_length=30)
+    phone: str = ""
+    email: str = ""
+    department_id: uuid.UUID | None = None
+    major_id: uuid.UUID | None = None
+    dorm_building_id: uuid.UUID | None = None
+    class_name: str = ""
+    room_no: str = ""
+    bed_no: str = ""
+    hometown: str = ""
+    remark: str = ""
+
+
+class StudentUpdate(BaseModel):
+    name: str | None = None
+    gender: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    department_id: uuid.UUID | None = None
+    major_id: uuid.UUID | None = None
+    dorm_building_id: uuid.UUID | None = None
+    class_name: str | None = None
+    room_no: str | None = None
+    bed_no: str | None = None
+    hometown: str | None = None
+    remark: str | None = None
+    is_active: bool | None = None
+
+
+class ImportError_(BaseModel):
+    row: int
+    student_no: str = ""
+    message: str
+
+
+class ImportResult(BaseModel):
+    total: int = 0
+    created: int = 0
+    updated: int = 0
+    failed: int = 0
+    errors: list[ImportError_] = []
+
+
+class ProgressItem(BaseModel):
+    node_id: uuid.UUID
+    code: str
+    name: str
+    node_type: str
+    description: str = ""
+    icon: str = ""
+    order_no: int = 0
+    status: str = "pending"
+    is_required: bool = True
+    need_verify: bool = False
+    verifier_role: str = ""
+    checkin_point_id: uuid.UUID | None = None
+    checkin_point_name: str = ""
+    estimated_minutes: int = 5
+    blocked_by: list[str] = []
+    can_submit: bool = False
+    submitted_at: datetime | None = None
+    verified_at: datetime | None = None
+    reject_reason: str = ""
+    form_data: dict = {}
+    material_count: int = 0
+    form_fields: list[dict] = []
+    required_materials: list[dict] = []
+    config: dict = {}
+
+
+class ProgressOverview(BaseModel):
+    template_id: uuid.UUID | None = None
+    template_name: str = ""
+    percent: int = 0
+    completed: int = 0
+    total: int = 0
+    current_node_id: uuid.UUID | None = None
+    items: list[ProgressItem] = []
+
+
+class SubmitNodeRequest(BaseModel):
+    form_data: dict = Field(default_factory=dict)
+    remark: str = ""
+
+
+class MaterialOut(Timestamped):
+    student_id: uuid.UUID
+    node_id: uuid.UUID | None = None
+    material_key: str = ""
+    label: str = ""
+    file_name: str = ""
+    file_path: str = ""
+    file_size: int = 0
+    mime: str = ""
+    status: str = "pending"
+    review_comment: str = ""
+
+
+class ReviewRequest(BaseModel):
+    status: str = Field(pattern="^(approved|rejected)$")
+    comment: str = ""
+
+
+class NodeReviewRequest(BaseModel):
+    status: str = Field(pattern="^(verified|rejected)$")
+    reason: str = ""
+
+
+class StudentStats(BaseModel):
+    total: int = 0
+    checked_in: int = 0
+    in_progress: int = 0
+    not_started: int = 0
+    pending_review: int = 0
+    by_department: list[dict] = []
+    by_dorm: list[dict] = []
+    trend: list[dict] = []
+
+
+class ProfileUpdate(BaseModel):
+    phone: str | None = None
+    email: str | None = None
+    hometown: str | None = None
+    emergency_contact: str | None = None
+    emergency_phone: str | None = None
+    arrival_method: str | None = None
+    arrival_time: str | None = None
+
+
+class HomeOverview(BaseModel):
+    student: dict = {}
+    school: dict = {}
+    campus: dict = {}
+    progress: ProgressOverview | None = None
+    notices: list[dict] = []
+    todo_count: int = 0
+    hot_faqs: list[dict] = []
+    countdown_days: int | None = None
+    guide_text: str = ""
+
+
+class StudentLoginInfo(ORMModel):
+    id: uuid.UUID
+    student_no: str
+    name: str

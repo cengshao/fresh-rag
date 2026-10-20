@@ -1,0 +1,157 @@
+"""全局配置：所有可变项通过环境变量注入，仓库内不保留任何密钥。"""
+
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(BASE_DIR / ".env", BASE_DIR.parent / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # ---------- 应用 ----------
+    APP_NAME: str = "高校迎新智能服务系统"
+    APP_VERSION: str = "1.0.0"
+    ENV: str = "dev"  # dev | prod
+    DEBUG: bool = True
+    API_V1_PREFIX: str = "/api/v1"
+    DOCS_ENABLED: bool = True
+
+    # ---------- 安全 ----------
+    SECRET_KEY: str = "dev-only-secret-key-please-replace-with-64-random-chars-in-production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 120
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    PASSWORD_MIN_LENGTH: int = 8
+    LOGIN_MAX_ATTEMPTS: int = 10
+    LOGIN_LOCK_SECONDS: int = 300
+    # 身份证等敏感字段加密密钥（32 字节 base64），留空则使用 SECRET_KEY 派生
+    FIELD_ENCRYPT_KEY: str = ""
+    CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
+    TRUSTED_HOSTS: str = "*"
+
+    # ---------- 存储 ----------
+    DATABASE_URL: str = ""
+    DB_ECHO: bool = False
+    DB_POOL_SIZE: int = 10
+    REDIS_URL: str = ""
+    UPLOAD_DIR: str = str(BASE_DIR / "uploads")
+    MAX_UPLOAD_MB: int = 30
+    ALLOWED_DOC_EXT: str = ".pdf,.docx,.doc,.xlsx,.xls,.csv,.txt,.md,.html,.htm"
+    ALLOWED_IMAGE_EXT: str = ".jpg,.jpeg,.png,.webp,.heic"
+
+    # ---------- 大模型 ----------
+    # mock: 无需密钥，使用确定性哈希向量 + 抽取式回答，保证离线可跑通全链路
+    LLM_PROVIDER: str = "mock"  # mock | dashscope | deepseek | zhipu | openai
+    LLM_API_KEY: str = ""
+    LLM_BASE_URL: str = ""
+    CHAT_MODEL: str = "qwen-plus"
+    EMBEDDING_MODEL: str = "text-embedding-v3"
+    EMBEDDING_DIM: int = 1024
+    RERANK_ENABLED: bool = True
+    LLM_TIMEOUT: int = 60
+    LLM_MAX_RETRIES: int = 2
+
+    # ---------- 检索 ----------
+    VECTOR_BACKEND: str = "auto"  # auto | pgvector | python
+    RETRIEVE_VECTOR_TOP_K: int = 30
+    RETRIEVE_KEYWORD_TOP_K: int = 30
+    RERANK_TOP_N: int = 8
+    SCORE_THRESHOLD: float = 0.18
+    CHUNK_SIZE: int = 700
+    CHUNK_OVERLAP: int = 80
+    EMBED_BATCH_SIZE: int = 16
+    CACHE_TTL_SECONDS: int = 600
+
+    # ---------- 地图 ----------
+    AMAP_WEB_KEY: str = ""
+    AMAP_JS_KEY: str = ""
+    AMAP_SECURITY_CODE: str = ""
+
+    # ---------- 限流 ----------
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_PER_MINUTE: int = 240
+    CHAT_RATE_LIMIT_PER_MINUTE: int = 20
+
+    # ---------- 观测 ----------
+    LOG_LEVEL: str = "INFO"
+    LOG_DIR: str = str(BASE_DIR / "logs")
+    ALERT_WEBHOOK: str = ""
+
+    # ---------- 初始化 ----------
+    SEED_ON_STARTUP: bool = True
+    DEFAULT_ADMIN_USERNAME: str = "admin"
+    DEFAULT_ADMIN_PASSWORD: str = "Admin@12345"
+
+    # ----------------- 派生属性 -----------------
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def trusted_host_list(self) -> list[str]:
+        return [h.strip() for h in self.TRUSTED_HOSTS.split(",") if h.strip()]
+
+    @property
+    def allowed_doc_ext(self) -> set[str]:
+        return {e.strip().lower() for e in self.ALLOWED_DOC_EXT.split(",") if e.strip()}
+
+    @property
+    def allowed_image_ext(self) -> set[str]:
+        return {e.strip().lower() for e in self.ALLOWED_IMAGE_EXT.split(",") if e.strip()}
+
+    @property
+    def resolved_database_url(self) -> str:
+        """未显式配置时回退到 SQLite，保证零依赖即可启动。"""
+        if self.DATABASE_URL:
+            return self.DATABASE_URL
+        data_dir = BASE_DIR / "data"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        return f"sqlite+aiosqlite:///{(data_dir / 'fresh_rag.db').as_posix()}"
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.resolved_database_url.startswith("sqlite")
+
+    @property
+    def vector_backend(self) -> str:
+        if self.VECTOR_BACKEND != "auto":
+            return self.VECTOR_BACKEND
+        return "python" if self.is_sqlite else "pgvector"
+
+    @property
+    def upload_path(self) -> Path:
+        p = Path(self.UPLOAD_DIR)
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    def ensure_dirs(self) -> None:
+        self.upload_path
+        Path(self.LOG_DIR).mkdir(parents=True, exist_ok=True)
+        if self.is_sqlite:
+            db_file = self.resolved_database_url.split("///")[-1]
+            Path(db_file).parent.mkdir(parents=True, exist_ok=True)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    settings = Settings()
+    settings.ensure_dirs()
+    if settings.ENV == "prod" and "dev-only" in settings.SECRET_KEY:
+        raise RuntimeError("生产环境必须通过环境变量设置 SECRET_KEY")
+    if os.name == "nt":
+        os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    return settings
+
+
+settings = get_settings()

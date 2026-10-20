@@ -1,0 +1,98 @@
+"""依赖注入：数据库会话、当前用户、权限校验、当前新生。"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Callable
+
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import AuthError, PermissionError_
+from app.core.security import decode_token
+from app.db.session import get_db
+from app.models import Student, User
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _extract_token(request: Request, credentials: HTTPAuthorizationCredentials | None) -> str | None:
+    if credentials and credentials.scheme.lower() == "bearer":
+        return credentials.credentials
+    header = request.headers.get("authorization", "")
+    if header.lower().startswith("bearer "):
+        return header[7:].strip()
+    return None
+
+
+async def get_current_user(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> User:
+    token = _extract_token(request, credentials)
+    if not token:
+        raise AuthError("缺少访问令牌")
+    payload = decode_token(token, expect="access")
+    if not payload:
+        raise AuthError("访问令牌已失效，请重新登录")
+    try:
+        user_id = uuid.UUID(str(payload.get("sub")))
+    except (ValueError, TypeError):
+        raise AuthError("访问令牌格式错误") from None
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if user is None or not user.is_active:
+        raise AuthError("账号不存在或已被停用")
+    request.state.user = user
+    return user
+
+
+def require_perms(*codes: str) -> Callable:
+    """任一权限满足即放行；超级管理员直接通过。"""
+
+    async def _checker(user: User = Depends(get_current_user)) -> User:
+        granted = user.permission_codes
+        if "*" in granted:
+            return user
+        if not any(code in granted for code in codes):
+            raise PermissionError_(f"缺少操作权限：{' / '.join(codes)}")
+        return user
+
+    return _checker
+
+
+async def get_current_student(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> Student:
+    token = _extract_token(request, credentials)
+    if not token:
+        raise AuthError("请先登录")
+    payload = decode_token(token, expect="access")
+    if not payload or payload.get("typ") != "access" or payload.get("scope") != "student":
+        raise AuthError("登录状态无效，请重新登录")
+    try:
+        student_id = uuid.UUID(str(payload.get("sub")))
+    except (ValueError, TypeError):
+        raise AuthError("登录状态无效，请重新登录") from None
+    student = (
+        await db.execute(select(Student).where(Student.id == student_id))
+    ).scalar_one_or_none()
+    if student is None or not student.is_active:
+        raise AuthError("账号不存在或已被停用")
+    request.state.student = student
+    return student
+
+
+async def get_optional_user(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> User | None:
+    try:
+        return await get_current_user(request, db, credentials)
+    except AuthError:
+        return None

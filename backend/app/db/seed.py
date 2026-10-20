@@ -1,0 +1,236 @@
+"""种子数据写入（幂等）。"""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.logging import get_logger
+from app.core.security import encrypt_field, hash_password, mask_id_card
+from app.db import seed_data as D
+from app.models import (
+    Campus, CheckinPoint, Department, DormBuilding, Faq, FlowNode, FlowNodeDependency,
+    FlowTemplate, KbDocument, Major, MapPoint, MapRoute, Notice, Permission, Role, School,
+    Student, StudentFlowProgress, User,
+)
+
+logger = get_logger(__name__)
+
+
+async def _upsert_permissions(db: AsyncSession) -> dict[str, Permission]:
+    existing = {p.code: p for p in (await db.execute(select(Permission))).scalars().all()}
+    for code, name, module in D.PERMISSIONS:
+        if code not in existing:
+            existing[code] = Permission(code=code, name=name, module=module)
+            db.add(existing[code])
+    await db.flush()
+    return existing
+
+
+async def _upsert_roles(db: AsyncSession, perms: dict[str, Permission]) -> dict[str, Role]:
+    existing = {r.code: r for r in (await db.execute(select(Role))).scalars().all()}
+    for item in D.ROLES:
+        role = existing.get(item["code"])
+        if role is None:
+            role = Role(code=item["code"], name=item["name"], description=item["description"], is_builtin=True)
+            db.add(role)
+            existing[item["code"]] = role
+        if item["permissions"] == ["*"]:
+            role.permissions = list(perms.values())
+        else:
+            role.permissions = [perms[c] for c in item["permissions"] if c in perms]
+    await db.flush()
+    return existing
+
+
+async def run_seed(db: AsyncSession) -> None:
+    perms = await _upsert_permissions(db)
+    roles = await _upsert_roles(db, perms)
+
+    if (await db.execute(select(School))).scalars().first():
+        return
+
+    school = School(
+        **{k: v for k, v in D.SCHOOL.items() if k not in ("report_start", "report_end")},
+        report_start=date.fromisoformat(D.SCHOOL["report_start"]),
+        report_end=date.fromisoformat(D.SCHOOL["report_end"]),
+    )
+    db.add(school)
+    await db.flush()
+
+    campuses: dict[str, Campus] = {}
+    for item in D.CAMPUSES:
+        c = Campus(school_id=school.id, **item)
+        db.add(c)
+        campuses[item["code"]] = c
+    await db.flush()
+    main = campuses["XL"]
+
+    # ---- 院系与专业 ----
+    dept_by_code: dict[str, Department] = {}
+    for idx, (name, code, contact, phone, location, desc) in enumerate(D.DEPARTMENTS):
+        d = Department(
+            campus_id=main.id, name=name, code=code, contact=contact,
+            phone=phone, location=location, description=desc, sort_order=idx,
+        )
+        db.add(d)
+        dept_by_code[code] = d
+    await db.flush()
+
+    major_by_name: dict[str, Major] = {}
+    for dept_code, items in D.MAJORS.items():
+        for idx, (name, code, level, duration, tuition) in enumerate(items):
+            m = Major(
+                department_id=dept_by_code[dept_code].id, name=name, code=code,
+                level=level, duration=duration, tuition=tuition, sort_order=idx,
+            )
+            db.add(m)
+            major_by_name[name] = m
+    await db.flush()
+
+    # ---- 报到点与宿舍 ----
+    points: dict[str, CheckinPoint] = {}
+    for name, code, ptype, addr, lng, lat, open_time, contact, phone in D.CHECKIN_POINTS:
+        p = CheckinPoint(
+            campus_id=main.id, name=name, code=code, point_type=ptype, address=addr,
+            longitude=lng, latitude=lat, open_time=open_time, contact=contact, phone=phone,
+        )
+        db.add(p)
+        points[name] = p
+    await db.flush()
+
+    dorms: dict[str, DormBuilding] = {}
+    for idx, (name, code, gender, floors, rooms, capacity) in enumerate(D.DORMS):
+        b = DormBuilding(
+            campus_id=main.id, name=name, code=code, gender=gender, floors=floors,
+            rooms=rooms, capacity=capacity, sort_order=idx,
+            checkin_point_id=points["南门新生接待总站"].id,
+            longitude=118.9561 + idx * 0.0008, latitude=32.1131 + (idx % 3) * 0.0006,
+        )
+        db.add(b)
+        dorms[code] = b
+    await db.flush()
+
+    # ---- 迎新流程模板 ----
+    template = FlowTemplate(
+        campus_id=main.id, name="2026 级新生报到流程", code="freshman-2026",
+        version=1, status="published", is_active=True, audience="all",
+        description="覆盖线上信息确认、材料上传、宿舍确认、缴费与现场核验的完整报到链路。",
+        published_at=datetime.now(timezone.utc),
+    )
+    db.add(template)
+    await db.flush()
+
+    nodes: dict[str, FlowNode] = {}
+    for item in D.flow_nodes():
+        data = dict(item)
+        code = data.pop("code")
+        node = FlowNode(template_id=template.id, code=code, **data)
+        if code == "verify":
+            node.checkin_point_id = points["南门新生接待总站"].id
+        if code == "material":
+            node.checkin_point_id = None
+        db.add(node)
+        nodes[code] = node
+    await db.flush()
+
+    for node_code, dep_code in D.FLOW_DEPENDENCIES:
+        db.add(FlowNodeDependency(node_id=nodes[node_code].id, depends_on_node_id=nodes[dep_code].id))
+    await db.flush()
+
+    # ---- 地图 ----
+    map_points: dict[str, MapPoint] = {}
+    for idx, (name, cat, lng, lat, desc, open_time, key_point) in enumerate(D.MAP_POINTS):
+        mp = MapPoint(
+            campus_id=main.id, name=name, category=cat, longitude=lng, latitude=lat,
+            description=desc, open_time=open_time, is_key_point=key_point, sort_order=idx,
+            checkin_point_id=points[name].id if name in points else None,
+        )
+        db.add(mp)
+        map_points[name] = mp
+    await db.flush()
+
+    for item in D.MAP_ROUTES:
+        route = MapRoute(
+            campus_id=main.id, name=item["name"], route_type=item["route_type"],
+            from_point_id=map_points[item["from"]].id, to_point_id=map_points[item["to"]].id,
+            waypoints=item["waypoints"], distance_m=item["distance_m"],
+            duration_min=item["duration_min"], description=item["description"],
+            steps=item["steps"], is_recommended=item["is_recommended"],
+        )
+        db.add(route)
+
+    # ---- 公告与 FAQ ----
+    now = datetime.now(timezone.utc)
+    for title, summary, ntype, is_top, content in D.NOTICES:
+        db.add(Notice(
+            campus_id=main.id, title=title, summary=summary, notice_type=ntype,
+            is_top=is_top, status="published", content=content, published_at=now,
+            author_name="学生工作处",
+        ))
+    for q, a, cat, kw, hot in D.FAQS:
+        db.add(Faq(campus_id=main.id, question=q, answer=a, category=cat, keywords=kw, is_hot=hot))
+
+    # ---- 新生 ----
+    progress_plan = ["completed", "verified", "completed", "submitted", "in_progress", "pending", "pending"]
+    for idx, (no, name, gender, id_card, phone, dept_code, major, cls, dorm, room, bed) in enumerate(D.DEMO_STUDENTS):
+        stu = Student(
+            campus_id=main.id, department_id=dept_by_code[dept_code].id,
+            major_id=major_by_name[major].id, dorm_building_id=dorms[dorm].id,
+            student_no=no, name=name, gender=gender,
+            id_card_encrypted=encrypt_field(id_card), id_card_mask=mask_id_card(id_card),
+            phone=phone, email=f"{no}@stu.qiming-demo.edu.cn", class_name=cls,
+            room_no=room, bed_no=bed, template_id=template.id,
+            password_hash=hash_password(no[-6:] + "Qm"), must_change_password=True,
+            checkin_status="in_progress", progress_percent=45 + idx * 5,
+            emergency_contact="家长", emergency_phone="13900000000",
+        )
+        db.add(stu)
+        await db.flush()
+        for n_idx, node in enumerate(nodes.values()):
+            plan_status = progress_plan[min(n_idx, len(progress_plan) - 1)]
+            if idx > 2 and n_idx > 1:
+                plan_status = "pending"
+            db.add(StudentFlowProgress(
+                student_id=stu.id, template_id=template.id, node_id=node.id,
+                status=plan_status,
+                submitted_at=now if plan_status in ("submitted", "verified", "completed") else None,
+                verified_at=now if plan_status in ("verified", "completed") else None,
+            ))
+
+    # ---- 管理员账号 ----
+    db.add(User(
+        username=settings.DEFAULT_ADMIN_USERNAME,
+        password_hash=hash_password(settings.DEFAULT_ADMIN_PASSWORD),
+        name="系统管理员", is_superuser=True, is_active=True,
+        role_id=roles["super_admin"].id, campus_id=main.id, email="admin@qiming-demo.edu.cn",
+    ))
+    db.add(User(
+        username="counselor01", password_hash=hash_password("Counselor@123"),
+        name="王辅导员", is_active=True, role_id=roles["counselor"].id,
+        campus_id=main.id, department_id=dept_by_code["CS"].id, phone="13800001111",
+    ))
+
+    # ---- 演示知识库文档 ----
+    kb_dir = settings.upload_path / "kb"
+    kb_dir.mkdir(parents=True, exist_ok=True)
+    for file_name, category, content in D.DEMO_DOCS:
+        path = kb_dir / file_name
+        if not path.exists():
+            path.write_text(content, encoding="utf-8")
+        db.add(KbDocument(
+            campus_id=main.id, title=file_name.rsplit(".", 1)[0], category=category,
+            file_name=file_name, file_path=str(path), file_type="md",
+            file_size=len(content.encode("utf-8")), status="pending",
+            checksum=hashlib.sha256(content.encode("utf-8")).hexdigest(),
+            char_count=len(content),
+        ))
+
+    await db.flush()
+    logger.info("演示数据写入完成：学校=%s 校区=1 院系=%s 新生=%s", school.name, len(dept_by_code), len(D.DEMO_STUDENTS))

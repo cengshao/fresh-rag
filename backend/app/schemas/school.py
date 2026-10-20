@@ -1,0 +1,243 @@
+"""学校、校区、院系、专业、宿舍、报到点 Schema。"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+
+from pydantic import BaseModel, Field, model_validator
+
+from app.schemas.common import Timestamped
+
+
+# ---------------- 学校 ----------------
+class SchoolUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=120)
+    short_name: str | None = Field(default=None, max_length=40)
+    code: str | None = Field(default=None, max_length=40)
+    logo_url: str | None = None
+    cover_url: str | None = None
+    intro: str | None = None
+    address: str | None = None
+    website: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    report_start: date | None = None
+    report_end: date | None = None
+    theme_color: str | None = None
+    welcome_text: str | None = None
+    service_hours: str | None = None
+    hotline: str | None = None
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def _check_period(self):
+        if self.report_start and self.report_end and self.report_end < self.report_start:
+            raise ValueError("报到结束日期不能早于开始日期")
+        return self
+
+
+class SchoolOut(Timestamped):
+    name: str
+    short_name: str = ""
+    code: str = ""
+    logo_url: str = ""
+    cover_url: str = ""
+    intro: str = ""
+    address: str = ""
+    website: str = ""
+    phone: str = ""
+    email: str = ""
+    report_start: date | None = None
+    report_end: date | None = None
+    theme_color: str = "#1E5EFF"
+    welcome_text: str = ""
+    service_hours: str = ""
+    hotline: str = ""
+    is_active: bool = True
+
+
+# ---------------- 校区 ----------------
+class CampusBase(BaseModel):
+    name: str = Field(max_length=80)
+    code: str = Field(default="", max_length=40)
+    address: str = ""
+    longitude: float = Field(default=116.397428, ge=-180, le=180)
+    latitude: float = Field(default=39.90923, ge=-90, le=90)
+    zoom: int = Field(default=16, ge=3, le=20)
+    map_provider: str = "amap"
+    map_key: str = ""
+    base_map_image: str = ""
+    guide_text: str = ""
+    sort_order: int = 0
+    is_main: bool = False
+    is_active: bool = True
+
+
+class CampusCreate(CampusBase):
+    pass
+
+
+class CampusUpdate(BaseModel):
+    name: str | None = None
+    code: str | None = None
+    address: str | None = None
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    zoom: int | None = Field(default=None, ge=3, le=20)
+    map_provider: str | None = None
+    map_key: str | None = None
+    base_map_image: str | None = None
+    guide_text: str | None = None
+    sort_order: int | None = None
+    is_main: bool | None = None
+    is_active: bool | None = None
+
+
+class CampusOut(Timestamped, CampusBase):
+    school_id: uuid.UUID
+    department_count: int = 0
+    student_count: int = 0
+
+
+# ---------------- 院系 ----------------
+class DepartmentBase(BaseModel):
+    name: str = Field(max_length=120)
+    code: str = Field(default="", max_length=40)
+    contact: str = ""
+    phone: str = ""
+    location: str = ""
+    description: str = ""
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class DepartmentCreate(DepartmentBase):
+    campus_id: uuid.UUID
+
+
+class DepartmentUpdate(BaseModel):
+    name: str | None = None
+    code: str | None = None
+    contact: str | None = None
+    phone: str | None = None
+    location: str | None = None
+    description: str | None = None
+    sort_order: int | None = None
+    is_active: bool | None = None
+
+
+class DepartmentOut(Timestamped, DepartmentBase):
+    campus_id: uuid.UUID
+    major_count: int = 0
+    student_count: int = 0
+
+
+# ---------------- 专业 ----------------
+class MajorBase(BaseModel):
+    name: str = Field(max_length=120)
+    code: str = Field(default="", max_length=40)
+    level: str = "本科"
+    duration: int = Field(default=4, ge=1, le=10)
+    tuition: str = ""
+    description: str = ""
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class MajorCreate(MajorBase):
+    department_id: uuid.UUID
+
+
+class MajorUpdate(BaseModel):
+    name: str | None = None
+    code: str | None = None
+    level: str | None = None
+    duration: int | None = Field(default=None, ge=1, le=10)
+    tuition: str | None = None
+    description: str | None = None
+    sort_order: int | None = None
+    is_active: bool | None = None
+
+
+class MajorOut(Timestamped, MajorBase):
+    department_id: uuid.UUID
+    department_name: str = ""
+
+
+# ---------------- 宿舍楼 ----------------
+class DormBase(BaseModel):
+    name: str = Field(max_length=80)
+    code: str = Field(default="", max_length=40)
+    gender: str = "不限"
+    floors: int = Field(default=6, ge=1, le=60)
+    rooms: int = Field(default=0, ge=0)
+    capacity: int = Field(default=0, ge=0)
+    longitude: float | None = None
+    latitude: float | None = None
+    checkin_point_id: uuid.UUID | None = None
+    description: str = ""
+    sort_order: int = 0
+
+
+class DormCreate(DormBase):
+    campus_id: uuid.UUID
+
+
+class DormUpdate(BaseModel):
+    name: str | None = None
+    code: str | None = None
+    gender: str | None = None
+    floors: int | None = None
+    rooms: int | None = None
+    capacity: int | None = None
+    longitude: float | None = None
+    latitude: float | None = None
+    checkin_point_id: uuid.UUID | None = None
+    description: str | None = None
+    sort_order: int | None = None
+
+
+class DormOut(Timestamped, DormBase):
+    campus_id: uuid.UUID
+    checkin_point_name: str = ""
+    occupied: int = 0
+
+
+# ---------------- 报到点 ----------------
+class CheckinPointBase(BaseModel):
+    name: str = Field(max_length=80)
+    code: str = Field(default="", max_length=40)
+    point_type: str = "general"
+    address: str = ""
+    longitude: float | None = None
+    latitude: float | None = None
+    open_time: str = ""
+    contact: str = ""
+    phone: str = ""
+    description: str = ""
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class CheckinPointCreate(CheckinPointBase):
+    campus_id: uuid.UUID
+
+
+class CheckinPointUpdate(BaseModel):
+    name: str | None = None
+    code: str | None = None
+    point_type: str | None = None
+    address: str | None = None
+    longitude: float | None = None
+    latitude: float | None = None
+    open_time: str | None = None
+    contact: str | None = None
+    phone: str | None = None
+    description: str | None = None
+    sort_order: int | None = None
+    is_active: bool | None = None
+
+
+class CheckinPointOut(Timestamped, CheckinPointBase):
+    campus_id: uuid.UUID

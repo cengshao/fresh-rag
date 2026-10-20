@@ -1,0 +1,111 @@
+"""学生端认证。"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import get_current_student
+from app.core.exceptions import AuthError
+from app.core.security import (
+    create_token, decode_token, hash_password, password_strength_error, verify_password,
+)
+from app.db.session import get_db
+from app.models import Student
+from app.schemas.auth import (
+    ChangePasswordRequest, RefreshRequest, StudentLoginRequest, StudentMeResponse, TokenResponse,
+)
+from app.schemas.common import Message
+from app.services.audit import client_ip, log_action
+from app.services.auth_service import authenticate_student, student_tokens
+
+router = APIRouter(prefix="/auth", tags=["学生端-认证"])
+
+
+async def _me_payload(db: AsyncSession, student: Student) -> StudentMeResponse:
+    data = StudentMeResponse.model_validate(student)
+    data.department_name = student.department.name if student.department else ""
+    data.major_name = student.major.name if student.major else ""
+    data.dorm_name = student.dorm.name if student.dorm else ""
+    return data
+
+
+@router.post("/login", response_model=TokenResponse, summary="新生登录")
+async def login(
+    payload: StudentLoginRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    student = await authenticate_student(db, payload.student_no, payload.password)
+    student.last_login_at = datetime.now(timezone.utc)
+    if payload.consent and student.consent_at is None:
+        student.consent_at = datetime.now(timezone.utc)
+    await log_action(
+        db, action="login", module="student_auth", target=student.student_no,
+        student=student, request=request,
+    )
+    await db.commit()
+    return TokenResponse(**student_tokens(student))
+
+
+@router.post("/refresh", response_model=TokenResponse, summary="刷新令牌")
+async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
+    data = decode_token(payload.refresh_token, expect="refresh")
+    if not data or data.get("scope") != "student":
+        raise AuthError("刷新令牌无效，请重新登录")
+    student = (
+        await db.execute(select(Student).where(Student.id == uuid.UUID(str(data["sub"]))))
+    ).scalar_one_or_none()
+    if student is None or not student.is_active:
+        raise AuthError("账号不存在或已停用")
+    return TokenResponse(**student_tokens(student))
+
+
+@router.get("/me", response_model=StudentMeResponse, summary="当前新生信息")
+async def me(
+    student: Student = Depends(get_current_student), db: AsyncSession = Depends(get_db)
+):
+    return await _me_payload(db, student)
+
+
+@router.post("/change-password", response_model=Message, summary="修改密码")
+async def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    student: Student = Depends(get_current_student),
+    db: AsyncSession = Depends(get_db),
+) -> Message:
+    if not verify_password(payload.old_password, student.password_hash):
+        raise AuthError("原密码不正确")
+    err = password_strength_error(payload.new_password)
+    if err:
+        raise AuthError(err)
+    if payload.old_password == payload.new_password:
+        raise AuthError("新密码不能与原密码相同")
+    db_student = (
+        await db.execute(select(Student).where(Student.id == student.id))
+    ).scalar_one()
+    db_student.password_hash = hash_password(payload.new_password)
+    db_student.must_change_password = False
+    await log_action(
+        db, action="change_password", module="student_auth", student=student, request=request
+    )
+    await db.commit()
+    return Message(message="密码修改成功")
+
+
+@router.post("/consent", response_model=Message, summary="个人信息处理告知同意")
+async def consent(
+    student: Student = Depends(get_current_student), db: AsyncSession = Depends(get_db)
+) -> Message:
+    db_student = (
+        await db.execute(select(Student).where(Student.id == student.id))
+    ).scalar_one()
+    if db_student.consent_at is None:
+        db_student.consent_at = datetime.now(timezone.utc)
+        await db.commit()
+    return Message(message="已记录同意")

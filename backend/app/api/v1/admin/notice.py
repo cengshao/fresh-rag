@@ -1,0 +1,119 @@
+"""管理端—通知公告与常见问题。"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.v1.admin.crud import build_crud_router
+from app.core.deps import require_perms
+from app.core.exceptions import NotFoundError
+from app.core.pagination import Page, PageParams
+from app.db.session import get_db
+from app.models import Faq, Notice, User
+from app.schemas.notice import (
+    FaqCreate, FaqOut, FaqUpdate, NoticeCreate, NoticeOut, NoticeUpdate,
+)
+from app.services.audit import log_action
+
+router = APIRouter(prefix="/notice", tags=["管理端-公告配置"])
+
+
+@router.get("/notices", response_model=Page[NoticeOut], summary="公告列表")
+async def list_notices(
+    campus_id: uuid.UUID | None = Query(None),
+    q: str | None = Query(None),
+    status: str | None = Query(None),
+    page: int = Query(1, ge=1),
+    size: int = Query(20, ge=1, le=100),
+    _: User = Depends(require_perms("notice:read")),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(Notice)
+    if campus_id:
+        stmt = stmt.where(or_(Notice.campus_id == campus_id, Notice.campus_id.is_(None)))
+    if status:
+        stmt = stmt.where(Notice.status == status)
+    if q:
+        stmt = stmt.where(or_(Notice.title.ilike(f"%{q}%"), Notice.summary.ilike(f"%{q}%")))
+    total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
+    rows = (
+        await db.execute(
+            stmt.order_by(Notice.is_top.desc(), Notice.created_at.desc())
+            .offset((page - 1) * size).limit(size)
+        )
+    ).scalars().all()
+    return Page.build(list(rows), total, PageParams(page=page, size=size))
+
+
+@router.post("/notices", response_model=NoticeOut, status_code=201, summary="发布公告")
+async def create_notice(
+    payload: NoticeCreate,
+    request: Request,
+    user: User = Depends(require_perms("notice:write")),
+    db: AsyncSession = Depends(get_db),
+):
+    notice = Notice(**payload.model_dump(), author_id=user.id, author_name=user.name or user.username)
+    if notice.status == "published":
+        notice.published_at = datetime.now(timezone.utc)
+    db.add(notice)
+    await log_action(db, action="create", module="notice", target=notice.title, user=user, request=request)
+    await db.commit()
+    await db.refresh(notice)
+    return notice
+
+
+@router.put("/notices/{notice_id}", response_model=NoticeOut, summary="更新公告")
+async def update_notice(
+    notice_id: uuid.UUID,
+    payload: NoticeUpdate,
+    request: Request,
+    user: User = Depends(require_perms("notice:write")),
+    db: AsyncSession = Depends(get_db),
+):
+    notice = (
+        await db.execute(select(Notice).where(Notice.id == notice_id))
+    ).scalar_one_or_none()
+    if notice is None:
+        raise NotFoundError("公告不存在")
+    data = payload.model_dump(exclude_unset=True)
+    for k, v in data.items():
+        setattr(notice, k, v)
+    if data.get("status") == "published" and notice.published_at is None:
+        notice.published_at = datetime.now(timezone.utc)
+    await log_action(db, action="update", module="notice", target=notice.title, user=user, request=request)
+    await db.commit()
+    await db.refresh(notice)
+    return notice
+
+
+@router.delete("/notices/{notice_id}", summary="删除公告")
+async def delete_notice(
+    notice_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(require_perms("notice:write")),
+    db: AsyncSession = Depends(get_db),
+):
+    notice = (
+        await db.execute(select(Notice).where(Notice.id == notice_id))
+    ).scalar_one_or_none()
+    if notice is None:
+        raise NotFoundError("公告不存在")
+    await db.delete(notice)
+    await log_action(db, action="delete", module="notice", target=notice.title, user=user, request=request)
+    await db.commit()
+    return {"success": True}
+
+
+router.include_router(
+    build_crud_router(
+        model=Faq, out_schema=FaqOut, create_schema=FaqCreate, update_schema=FaqUpdate,
+        prefix="/faqs", tag="常见问题", module="notice", perm_read="notice:read",
+        perm_write="notice:write", search_fields=("question", "answer", "keywords"),
+        has_category=True, has_status=False, campus_scoped=True,
+    )
+)

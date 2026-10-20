@@ -1,0 +1,128 @@
+"""文档索引：解析 → 切块 → 向量化 → 落库，支持增量与重建。"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import delete, select
+
+from app.core.config import settings
+from app.core.logging import get_logger
+from app.db.session import SessionFactory
+from app.models import KbChunk, KbDocument
+from app.rag.loader import load_document
+from app.rag.provider import embed_texts
+from app.rag.splitter import split_blocks
+from app.rag.store import get_vector_store
+
+logger = get_logger(__name__)
+
+
+async def _set_status(doc_id: uuid.UUID, status: str, error: str = "") -> None:
+    async with SessionFactory() as db:
+        doc = (await db.execute(select(KbDocument).where(KbDocument.id == doc_id))).scalar_one_or_none()
+        if doc is None:
+            return
+        doc.status = status
+        if error:
+            doc.error_message = error[:2000]
+        await db.commit()
+
+
+async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
+    """同步执行索引，返回结果摘要。调用方负责放到后台任务线程。"""
+    doc_id = doc_id if isinstance(doc_id, uuid.UUID) else uuid.UUID(str(doc_id))
+    async with SessionFactory() as db:
+        doc = (await db.execute(select(KbDocument).where(KbDocument.id == doc_id))).scalar_one_or_none()
+        if doc is None:
+            return {"doc_id": str(doc_id), "status": "missing"}
+        if doc.status == "ready" and not force:
+            return {"doc_id": str(doc_id), "status": "ready", "skipped": True}
+        file_path, campus_id, title = doc.file_path, doc.campus_id, doc.title
+        doc.status = "parsing"
+        doc.error_message = ""
+        await db.commit()
+
+    try:
+        parsed = await asyncio.to_thread(load_document, file_path)
+        chunks = split_blocks(parsed.blocks, settings.CHUNK_SIZE, settings.CHUNK_OVERLAP)
+        if not chunks:
+            raise RuntimeError("切块结果为空，请检查文档内容")
+
+        await _set_status(doc_id, "indexing")
+        texts = [
+            f"{c.heading}\n{c.content}" if c.heading else c.content for c in chunks
+        ]
+        vectors = await embed_texts(texts)
+        if len(vectors) != len(chunks):
+            raise RuntimeError(f"向量数量不匹配：chunks={len(chunks)} vectors={len(vectors)}")
+
+        store = get_vector_store()
+        async with SessionFactory() as db:
+            await store.delete_document(db, doc_id)
+            await db.execute(delete(KbChunk).where(KbChunk.document_id == doc_id))
+            await db.flush()
+
+            use_json = settings.vector_backend == "python"
+            new_chunks: list[KbChunk] = []
+            for idx, (chunk, vec) in enumerate(zip(chunks, vectors, strict=False)):
+                row = KbChunk(
+                    document_id=doc_id,
+                    campus_id=campus_id,
+                    chunk_index=idx,
+                    content=chunk.content,
+                    heading=chunk.heading[:400],
+                    page_no=chunk.page_no,
+                    tokens=chunk.tokens,
+                    meta={"title": title},
+                    embedding_json=json.dumps(vec, separators=(",", ":")) if use_json else None,
+                )
+                db.add(row)
+                new_chunks.append(row)
+            await db.flush()
+
+            for row, vec in zip(new_chunks, vectors, strict=False):
+                await store.upsert(db, row.id, campus_id, doc_id, vec)
+
+            doc = (await db.execute(select(KbDocument).where(KbDocument.id == doc_id))).scalar_one()
+            doc.status = "ready"
+            doc.chunk_count = len(new_chunks)
+            doc.char_count = parsed.char_count
+            doc.error_message = ""
+            doc.indexed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            doc.version = (doc.version or 1)
+            await db.commit()
+        store.invalidate(campus_id)
+        logger.info("索引完成 doc=%s chunks=%s", doc_id, len(chunks))
+        return {"doc_id": str(doc_id), "status": "ready", "chunks": len(chunks), "chars": parsed.char_count}
+    except Exception as exc:
+        logger.exception("文档索引失败 doc=%s", doc_id)
+        await _set_status(doc_id, "failed", str(exc))
+        return {"doc_id": str(doc_id), "status": "failed", "error": str(exc)}
+
+
+async def remove_document_index(doc_id: uuid.UUID) -> None:
+    async with SessionFactory() as db:
+        store = get_vector_store()
+        await store.delete_document(db, doc_id)
+        await db.execute(delete(KbChunk).where(KbChunk.document_id == doc_id))
+        await db.commit()
+        store.invalidate()
+
+
+async def index_pending(limit: int = 20) -> list[dict]:
+    async with SessionFactory() as db:
+        rows = (
+            await db.execute(
+                select(KbDocument.id)
+                .where(KbDocument.status.in_(("pending", "failed", "indexing")))
+                .limit(limit)
+            )
+        ).scalars().all()
+    results = []
+    for doc_id in rows:
+        results.append(await index_document(doc_id))
+    return results

@@ -1,0 +1,181 @@
+"""通用配置类 CRUD 路由工厂。
+
+配置对象（院系、专业、宿舍、报到点、地图点位、路线、公告、FAQ）结构高度相似，
+统一由本工厂生成增删改查，避免八套重复代码与不一致的分页/审计行为。
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Callable
+from typing import Any
+
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel
+from sqlalchemy import Select, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import NotFoundError
+from app.core.pagination import Page, PageParams, paginate
+from app.core.deps import require_perms
+from app.db.session import get_db
+from app.models import User
+from app.services.audit import log_action
+
+SerializeHook = Callable[[Any, Any], None]
+
+
+def build_crud_router(
+    *,
+    model: Any,
+    out_schema: type[BaseModel],
+    create_schema: type[BaseModel],
+    update_schema: type[BaseModel],
+    prefix: str,
+    tag: str,
+    module: str,
+    perm_read: str,
+    perm_write: str,
+    search_fields: tuple[str, ...] = ("name",),
+    parent_field: str | None = None,
+    parent_param: str = "parent_id",
+    campus_scoped: bool = True,
+    has_active: bool = True,
+    has_category: bool = False,
+    has_status: bool = False,
+    order_by: tuple[str, str] = ("sort_order", "asc"),
+    serialize: SerializeHook | None = None,
+    before_save: Callable[[AsyncSession, dict[str, Any]], None] | None = None,
+) -> APIRouter:
+    router = APIRouter(prefix=prefix, tags=[tag])
+    reader = require_perms(perm_read)
+    writer = require_perms(perm_write)
+
+    def _apply_filters(stmt: Select, **kw) -> Select:
+        if campus_scoped and kw.get("campus_id"):
+            stmt = stmt.where(getattr(model, "campus_id") == kw["campus_id"])
+        if parent_field and kw.get("parent_id"):
+            stmt = stmt.where(getattr(model, parent_field) == kw["parent_id"])
+        if has_active and kw.get("is_active") is not None:
+            stmt = stmt.where(model.is_active == kw["is_active"])
+        if has_category and kw.get("category"):
+            stmt = stmt.where(model.category == kw["category"])
+        if has_status and kw.get("status"):
+            stmt = stmt.where(model.status == kw["status"])
+        q = kw.get("q")
+        if q and search_fields:
+            cond = [getattr(model, f).ilike(f"%{q}%") for f in search_fields]
+            stmt = stmt.where(or_(*cond))
+        return stmt
+
+    def _out(obj: Any) -> Any:
+        data = out_schema.model_validate(obj)
+        if serialize:
+            serialize(obj, data)
+        return data
+
+    @router.get("", response_model=Page[out_schema], summary=f"分页查询{tag}")
+    async def list_items(
+        q: str | None = Query(None, description="关键字"),
+        campus_id: uuid.UUID | None = Query(None),
+        parent_id: uuid.UUID | None = Query(None),
+        is_active: bool | None = Query(None),
+        category: str | None = Query(None),
+        status: str | None = Query(None),
+        page: int = Query(1, ge=1),
+        size: int = Query(20, ge=1, le=100),
+        _: User = Depends(reader),
+        db: AsyncSession = Depends(get_db),
+    ):
+        stmt = _apply_filters(
+            select(model),
+            q=q, campus_id=campus_id, parent_id=parent_id,
+            is_active=is_active, category=category, status=status,
+        )
+        stmt = stmt.order_by(getattr(model, order_by[0]).asc() if order_by[1] == "asc" else getattr(model, order_by[0]).desc())
+        rows, total = await paginate(db, stmt, PageParams(page=page, size=size))
+        return Page.build([_out(r) for r in rows], total, PageParams(page=page, size=size))
+
+    @router.get("/all", response_model=list[out_schema], summary=f"查询全部{tag}（下拉用）")
+    async def list_all(
+        campus_id: uuid.UUID | None = Query(None),
+        parent_id: uuid.UUID | None = Query(None),
+        _: User = Depends(reader),
+        db: AsyncSession = Depends(get_db),
+    ):
+        stmt = _apply_filters(select(model), campus_id=campus_id, parent_id=parent_id, is_active=True)
+        stmt = stmt.order_by(getattr(model, order_by[0]).asc())
+        rows = (await db.execute(stmt.limit(500))).scalars().all()
+        return [_out(r) for r in rows]
+
+    @router.get("/{item_id}", response_model=out_schema, summary=f"获取{tag}详情")
+    async def get_item(
+        item_id: uuid.UUID, _: User = Depends(reader), db: AsyncSession = Depends(get_db)
+    ):
+        obj = (await db.execute(select(model).where(model.id == item_id))).scalar_one_or_none()
+        if obj is None:
+            raise NotFoundError(f"{tag}不存在")
+        return _out(obj)
+
+    @router.post("", response_model=out_schema, status_code=201, summary=f"新建{tag}")
+    async def create_item(
+        payload: create_schema,  # type: ignore[valid-type]
+        request: Request,
+        user: User = Depends(writer),
+        db: AsyncSession = Depends(get_db),
+    ):
+        data = payload.model_dump(exclude_unset=True)
+        if before_save:
+            await before_save(db, data)
+        obj = model(**data)
+        db.add(obj)
+        await db.flush()
+        await log_action(
+            db, action="create", module=module, target=str(obj.id),
+            detail={"name": data.get("name") or data.get("title") or data.get("question", "")},
+            user=user, request=request,
+        )
+        await db.commit()
+        await db.refresh(obj)
+        return _out(obj)
+
+    @router.put("/{item_id}", response_model=out_schema, summary=f"更新{tag}")
+    async def update_item(
+        item_id: uuid.UUID,
+        payload: update_schema,  # type: ignore[valid-type]
+        request: Request,
+        user: User = Depends(writer),
+        db: AsyncSession = Depends(get_db),
+    ):
+        obj = (await db.execute(select(model).where(model.id == item_id))).scalar_one_or_none()
+        if obj is None:
+            raise NotFoundError(f"{tag}不存在")
+        data = payload.model_dump(exclude_unset=True)
+        if before_save:
+            await before_save(db, data)
+        for k, v in data.items():
+            setattr(obj, k, v)
+        await log_action(
+            db, action="update", module=module, target=str(item_id),
+            detail={"fields": list(data.keys())}, user=user, request=request,
+        )
+        await db.commit()
+        await db.refresh(obj)
+        return _out(obj)
+
+    @router.delete("/{item_id}", summary=f"删除{tag}")
+    async def delete_item(
+        item_id: uuid.UUID,
+        request: Request,
+        user: User = Depends(writer),
+        db: AsyncSession = Depends(get_db),
+    ):
+        obj = (await db.execute(select(model).where(model.id == item_id))).scalar_one_or_none()
+        if obj is None:
+            raise NotFoundError(f"{tag}不存在")
+        await db.delete(obj)
+        await log_action(db, action="delete", module=module, target=str(item_id), user=user, request=request)
+        await db.commit()
+        return {"success": True, "message": "已删除"}
+
+    return router

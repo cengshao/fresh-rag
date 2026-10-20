@@ -1,0 +1,154 @@
+"""学生端—AI 智能问答（SSE 流式）。"""
+
+from __future__ import annotations
+
+import json
+import uuid
+
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import StreamingResponse
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import get_current_student
+from app.core.exceptions import NotFoundError
+from app.db.session import get_db
+from app.models import ChatMessage, ChatSession, Faq, Student
+from app.schemas.common import Message
+from app.schemas.knowledge import AskRequest, ChatMessageOut, ChatSessionOut, FeedbackRequest
+from app.services.chat_service import stream_answer
+
+router = APIRouter(prefix="/chat", tags=["学生端-智能问答"])
+
+SSE_HEADERS = {
+    "Cache-Control": "no-cache, no-transform",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no",
+}
+
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@router.post("/stream", summary="提问（SSE 流式返回）")
+async def ask_stream(
+    payload: AskRequest,
+    student: Student = Depends(get_current_student),
+):
+    async def generator():
+        try:
+            async for chunk in stream_answer(
+                question=payload.question,
+                campus_id=payload.campus_id or student.campus_id,
+                session_id=payload.session_id,
+                student_id=student.id,
+                channel="h5",
+                top_k=payload.top_k,
+            ):
+                event = chunk.pop("event", "delta")
+                yield _sse(event, chunk)
+        except Exception as exc:  # 流式响应中不能再抛 HTTP 异常
+            yield _sse("error", {"message": f"生成失败：{exc}"})
+        finally:
+            yield "event: end\ndata: {}\n\n"
+
+    return StreamingResponse(generator(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+@router.get("/sessions", response_model=list[ChatSessionOut], summary="我的会话列表")
+async def my_sessions(
+    student: Student = Depends(get_current_student), db: AsyncSession = Depends(get_db)
+):
+    rows = (
+        await db.execute(
+            select(ChatSession)
+            .where(ChatSession.student_id == student.id)
+            .order_by(ChatSession.updated_at.desc())
+            .limit(30)
+        )
+    ).scalars().all()
+    return list(rows)
+
+
+@router.get("/sessions/{session_id}/messages", response_model=list[ChatMessageOut], summary="会话消息")
+async def session_messages(
+    session_id: uuid.UUID,
+    student: Student = Depends(get_current_student),
+    db: AsyncSession = Depends(get_db),
+):
+    session = (
+        await db.execute(
+            select(ChatSession).where(
+                ChatSession.id == session_id, ChatSession.student_id == student.id
+            )
+        )
+    ).scalar_one_or_none()
+    if session is None:
+        raise NotFoundError("会话不存在")
+    rows = (
+        await db.execute(
+            select(ChatMessage)
+            .where(ChatMessage.session_id == session_id)
+            .order_by(ChatMessage.created_at)
+        )
+    ).scalars().all()
+    return list(rows)
+
+
+@router.delete("/sessions/{session_id}", response_model=Message, summary="删除会话")
+async def delete_session(
+    session_id: uuid.UUID,
+    student: Student = Depends(get_current_student),
+    db: AsyncSession = Depends(get_db),
+):
+    session = (
+        await db.execute(
+            select(ChatSession).where(
+                ChatSession.id == session_id, ChatSession.student_id == student.id
+            )
+        )
+    ).scalar_one_or_none()
+    if session is None:
+        raise NotFoundError("会话不存在")
+    await db.delete(session)
+    await db.commit()
+    return Message(message="会话已删除")
+
+
+@router.post("/messages/{message_id}/feedback", response_model=Message, summary="回答反馈")
+async def feedback(
+    message_id: uuid.UUID,
+    payload: FeedbackRequest,
+    student: Student = Depends(get_current_student),
+    db: AsyncSession = Depends(get_db),
+):
+    message = (
+        await db.execute(
+            select(ChatMessage)
+            .join(ChatSession, ChatSession.id == ChatMessage.session_id)
+            .where(ChatMessage.id == message_id, ChatSession.student_id == student.id)
+        )
+    ).scalar_one_or_none()
+    if message is None:
+        raise NotFoundError("消息不存在")
+    message.feedback = payload.feedback
+    await db.commit()
+    return Message(message="感谢你的反馈")
+
+
+@router.get("/suggestions", summary="推荐问题")
+async def suggestions(
+    student: Student = Depends(get_current_student),
+    limit: int = Query(6, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.execute(
+            select(Faq)
+            .where(Faq.is_active.is_(True))
+            .order_by(Faq.is_hot.desc(), Faq.sort_order)
+            .limit(limit)
+        )
+    ).scalars().all()
+    return [{"question": f.question, "category": f.category} for f in rows]
