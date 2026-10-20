@@ -93,6 +93,16 @@ services:
       - api
     networks: [internal]
 
+  # 证书申请与续期（不常驻，由 init-letsencrypt.sh 与 cron 调用）
+  certbot:
+    image: certbot/certbot:latest
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["true"]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-web:/var/www/certbot
+    networks: [internal]
+
 volumes:
   pgdata:
   redisdata:

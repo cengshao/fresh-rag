@@ -380,6 +380,26 @@ async def pending_reviews(
 
     node_stmt = select(StudentFlowProgress).where(StudentFlowProgress.status == "submitted")
     nodes = (await db.execute(node_stmt.limit(50))).scalars().all()
+
+    node_names: dict[uuid.UUID, str] = {}
+    if nodes:
+        from app.models import FlowNode
+
+        node_rows = (
+            await db.execute(
+                select(FlowNode).where(FlowNode.id.in_({n.node_id for n in nodes}))
+            )
+        ).scalars().all()
+        node_names = {n.id: n.name for n in node_rows}
+
+    extra_ids = {n.student_id for n in nodes} - student_ids
+    if extra_ids:
+        rows = (
+            await db.execute(select(Student).where(Student.id.in_(extra_ids)))
+        ).scalars().all()
+        for s in rows:
+            names[s.id] = (s.name, s.student_no)
+
     return {
         "materials": [
             {
@@ -394,6 +414,8 @@ async def pending_reviews(
                 "id": str(n.id), "student_id": str(n.student_id),
                 "node_id": str(n.node_id), "submitted_at": n.submitted_at,
                 "student_name": names.get(n.student_id, ("", ""))[0],
+                "student_no": names.get(n.student_id, ("", ""))[1],
+                "node_name": node_names.get(n.node_id, "环节核验"),
             }
             for n in nodes
         ],

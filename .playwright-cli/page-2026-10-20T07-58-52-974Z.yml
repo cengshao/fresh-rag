@@ -1,0 +1,319 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e6]:
+      - generic [ref=e7]: 迎
+      - generic [ref=e10]:
+        - paragraph [ref=e11]: 迎新中枢
+        - paragraph [ref=e12]: Freshman OS
+    - navigation [ref=e13]:
+      - generic [ref=e14]:
+        - paragraph [ref=e15]: 运营总览
+        - link "数据概览" [ref=e16] [cursor=pointer]:
+          - /url: "#/"
+      - generic [ref=e24]:
+        - paragraph [ref=e25]: 学校配置
+        - link "学校信息" [ref=e26] [cursor=pointer]:
+          - /url: "#/school"
+        - link "组织架构" [ref=e33] [cursor=pointer]:
+          - /url: "#/org"
+      - generic [ref=e40]:
+        - paragraph [ref=e41]: 迎新业务
+        - link "迎新流程" [ref=e42] [cursor=pointer]:
+          - /url: "#/flows"
+        - link "校园地图" [ref=e48] [cursor=pointer]:
+          - /url: "#/map"
+        - link "新生管理" [ref=e52] [cursor=pointer]:
+          - /url: "#/students"
+      - generic [ref=e59]:
+        - paragraph [ref=e60]: 智能服务
+        - link "知识库" [ref=e61] [cursor=pointer]:
+          - /url: "#/knowledge"
+        - link "公告与 FAQ" [ref=e65] [cursor=pointer]:
+          - /url: "#/notices"
+      - generic [ref=e70]:
+        - paragraph [ref=e71]: 系统
+        - link "账号与审计" [ref=e72] [cursor=pointer]:
+          - /url: "#/system"
+    - button "收起侧栏" [ref=e77] [cursor=pointer]
+  - generic [ref=e82]:
+    - banner [ref=e83]:
+      - generic [ref=e84]:
+        - generic [ref=e85]:
+          - paragraph [ref=e86]: 启明大学 · 迎新管理
+          - heading "流程编排" [level=2] [ref=e585]
+        - combobox [ref=e89] [cursor=pointer]:
+          - option "仙林主校区" [selected]
+          - option "丁家桥校区"
+        - generic [ref=e90]:
+          - generic [ref=e91]: 系
+          - generic [ref=e92]:
+            - paragraph [ref=e93]: 系统管理员
+            - paragraph [ref=e94]: 超级管理员
+          - button "退出登录" [ref=e95] [cursor=pointer]
+    - main [ref=e99]:
+      - generic [ref=e586]:
+        - generic [ref=e587]:
+          - generic [ref=e588]:
+            - button "返回流程列表" [ref=e589] [cursor=pointer]
+            - generic [ref=e592]:
+              - heading "2026 级新生报到流程" [level=1] [ref=e593]
+              - generic [ref=e594]: 已发布
+              - generic [ref=e595]: 生效中
+            - paragraph [ref=e597]: freshman-2026 · v1 · 7 个环节 · 预计 38 分钟 · 6 名新生使用
+          - generic [ref=e598]:
+            - button "保存" [ref=e599] [cursor=pointer]
+            - button "发布" [ref=e604] [cursor=pointer]
+            - button "启用此版本" [ref=e608] [cursor=pointer]
+        - generic [ref=e614]:
+          - generic [ref=e615]:
+            - generic [ref=e616]:
+              - generic [ref=e617]:
+                - heading "环节时间线" [level=2] [ref=e618]
+                - paragraph [ref=e619]: 按顺序办理，依赖关系在右侧设置
+              - button "添加" [ref=e620] [cursor=pointer]
+            - list [ref=e622]:
+              - listitem [ref=e624]:
+                - button "1 信息确认 信息填写 01 起始环节" [ref=e625] [cursor=pointer]:
+                  - generic [ref=e626]: "1"
+                  - generic [ref=e627]:
+                    - generic [ref=e628]:
+                      - generic [ref=e629]: 信息确认
+                      - generic [ref=e630]: 信息填写
+                    - generic [ref=e631]:
+                      - generic [ref=e632]: "01"
+                      - generic [ref=e633]: 起始环节
+              - listitem [ref=e634]:
+                - button "2 材料上传 材料上传 02 需核验 3 份材料 依赖 信息确认" [ref=e635] [cursor=pointer]:
+                  - generic [ref=e636]: "2"
+                  - generic [ref=e637]:
+                    - generic [ref=e638]:
+                      - generic [ref=e639]: 材料上传
+                      - generic [ref=e640]: 材料上传
+                    - generic [ref=e641]:
+                      - generic [ref=e642]: "02"
+                      - generic [ref=e643]: 需核验
+                      - generic [ref=e644]: 3 份材料
+                      - generic "依赖：信息确认" [ref=e645]: 依赖 信息确认
+              - listitem [ref=e646]:
+                - button "3 宿舍确认 信息填写 01 依赖 信息确认" [ref=e647] [cursor=pointer]:
+                  - generic [ref=e648]: "3"
+                  - generic [ref=e649]:
+                    - generic [ref=e650]:
+                      - generic [ref=e651]: 宿舍确认
+                      - generic [ref=e652]: 信息填写
+                    - generic [ref=e653]:
+                      - generic [ref=e654]: "01"
+                      - generic "依赖：信息确认" [ref=e655]: 依赖 信息确认
+              - listitem [ref=e656]:
+                - button "4 费用缴纳 费用缴纳 04 依赖 信息确认" [ref=e657] [cursor=pointer]:
+                  - generic [ref=e658]: "4"
+                  - generic [ref=e659]:
+                    - generic [ref=e660]:
+                      - generic [ref=e661]: 费用缴纳
+                      - generic [ref=e662]: 费用缴纳
+                    - generic [ref=e663]:
+                      - generic [ref=e664]: "04"
+                      - generic "依赖：信息确认" [ref=e665]: 依赖 信息确认
+              - listitem [ref=e666]:
+                - button "5 现场核验 现场核验 03 需核验 依赖 材料上传" [ref=e667] [cursor=pointer]:
+                  - generic [ref=e668]: "5"
+                  - generic [ref=e669]:
+                    - generic [ref=e670]:
+                      - generic [ref=e671]: 现场核验
+                      - generic [ref=e672]: 现场核验
+                    - generic [ref=e673]:
+                      - generic [ref=e674]: "03"
+                      - generic [ref=e675]: 需核验
+                      - generic "依赖：材料上传" [ref=e676]: 依赖 材料上传
+              - listitem [ref=e677]:
+                - button "6 领取校园卡 线下办理 05 依赖 现场核验" [ref=e678] [cursor=pointer]:
+                  - generic [ref=e679]: "6"
+                  - generic [ref=e680]:
+                    - generic [ref=e681]:
+                      - generic [ref=e682]: 领取校园卡
+                      - generic [ref=e683]: 线下办理
+                    - generic [ref=e684]:
+                      - generic [ref=e685]: "05"
+                      - generic "依赖：现场核验" [ref=e686]: 依赖 现场核验
+              - listitem [ref=e687]:
+                - button "7 报到完成 提示说明 06 依赖 领取校园卡、宿舍确认、费用缴纳" [ref=e688] [cursor=pointer]:
+                  - generic [ref=e689]: "7"
+                  - generic [ref=e690]:
+                    - generic [ref=e691]:
+                      - generic [ref=e692]: 报到完成
+                      - generic [ref=e693]: 提示说明
+                    - generic [ref=e694]:
+                      - generic [ref=e695]: "06"
+                      - generic "依赖：领取校园卡、宿舍确认、费用缴纳" [ref=e696]: 依赖 领取校园卡、宿舍确认、费用缴纳
+            - generic [ref=e697]:
+              - generic [ref=e698]: 共 7 个环节
+              - generic [ref=e699]:
+                - button "上移" [disabled] [ref=e700]
+                - button "下移" [ref=e703] [cursor=pointer]
+          - generic [ref=e706]:
+            - generic [ref=e707]:
+              - generic [ref=e708]:
+                - heading "环节属性#1" [level=2] [ref=e709]
+                - paragraph [ref=e710]: 修改后记得点击右上角保存
+              - generic [ref=e711]:
+                - generic [ref=e712]: 7 节点
+                - generic [ref=e717]: 6 新生
+            - generic [ref=e723]:
+              - generic [ref=e724]:
+                - paragraph [ref=e725]: 基础信息
+                - generic [ref=e726]:
+                  - generic [ref=e728]:
+                    - generic [ref=e729]:
+                      - text: 环节名称
+                      - generic [ref=e730]: "*"
+                    - textbox "环节名称 *" [ref=e732]:
+                      - /placeholder: 请输入环节名称
+                      - text: 信息确认
+                  - generic [ref=e734]:
+                    - generic [ref=e735]:
+                      - text: 环节编码
+                      - generic [ref=e736]: 英文小写
+                    - textbox "环节编码 英文小写" [ref=e738]:
+                      - /placeholder: 请输入环节编码
+                      - text: info
+                  - generic [ref=e740]:
+                    - generic [ref=e741]: 环节类型
+                    - combobox "环节类型" [ref=e742] [cursor=pointer]:
+                      - option "请选择环节类型" [disabled]
+                      - option "信息填写" [selected]
+                      - option "材料上传"
+                      - option "现场核验"
+                      - option "费用缴纳"
+                      - option "线下办理"
+                      - option "提示说明"
+                  - generic [ref=e744]:
+                    - generic [ref=e745]: 预计耗时
+                    - generic [ref=e746]:
+                      - spinbutton "预计耗时 分钟" [ref=e747]: "5"
+                      - generic: 分钟
+                  - generic [ref=e749]:
+                    - generic [ref=e750]: 环节说明
+                    - textbox "环节说明" [ref=e751]:
+                      - /placeholder: 请输入环节说明
+                      - text: 核对姓名、身份证号、院系专业与联系方式，补全家庭与紧急联系人信息。
+                  - generic [ref=e753]:
+                    - generic [ref=e754]: 关联报到点
+                    - combobox "关联报到点" [ref=e755] [cursor=pointer]:
+                      - option "请选择关联报到点" [disabled] [selected]
+                      - option "不关联"
+                      - option "南门新生接待总站"
+                      - option "计算机学院报到点"
+                      - option "机械学院报到点"
+                      - option "体育馆行李寄存点"
+                  - generic [ref=e757]:
+                    - generic [ref=e758]: 计入完成度
+                    - button "计入完成度" [ref=e759] [cursor=pointer]:
+                      - generic [ref=e762]: 已开启
+                  - generic [ref=e764]:
+                    - generic [ref=e765]: 需要人工核验
+                    - button "需要人工核验" [ref=e766] [cursor=pointer]:
+                      - generic [ref=e769]: 已关闭
+              - generic [ref=e770]:
+                - paragraph [ref=e771]: 前置依赖
+                - paragraph [ref=e772]: 只有前置环节完成后，新生才能办理本环节。系统会在保存时检测环路。
+                - generic [ref=e773]:
+                  - button "2. 材料上传" [ref=e774] [cursor=pointer]
+                  - button "3. 宿舍确认" [ref=e775] [cursor=pointer]
+                  - button "4. 费用缴纳" [ref=e776] [cursor=pointer]
+                  - button "5. 现场核验" [ref=e777] [cursor=pointer]
+                  - button "6. 领取校园卡" [ref=e778] [cursor=pointer]
+                  - button "7. 报到完成" [ref=e779] [cursor=pointer]
+              - generic [ref=e780]:
+                - generic [ref=e781]:
+                  - paragraph [ref=e782]: 表单字段
+                  - button "添加字段" [ref=e783] [cursor=pointer]
+                - generic [ref=e785]:
+                  - generic [ref=e787]:
+                    - textbox "字段名称，如 手机号" [ref=e795]: 姓名
+                    - textbox "key" [ref=e796]: name
+                    - combobox [ref=e797] [cursor=pointer]:
+                      - option "文本" [selected]
+                      - option "手机号"
+                      - option "多行"
+                      - option "单选"
+                      - option "日期"
+                    - generic [ref=e798] [cursor=pointer]:
+                      - checkbox "必填" [checked] [ref=e799]
+                      - text: 必填
+                    - button [ref=e800] [cursor=pointer]
+                  - generic [ref=e805]:
+                    - textbox "字段名称，如 手机号" [ref=e813]: 本人手机号
+                    - textbox "key" [ref=e814]: phone
+                    - combobox [ref=e815] [cursor=pointer]:
+                      - option "文本"
+                      - option "手机号" [selected]
+                      - option "多行"
+                      - option "单选"
+                      - option "日期"
+                    - generic [ref=e816] [cursor=pointer]:
+                      - checkbox "必填" [checked] [ref=e817]
+                      - text: 必填
+                    - button [ref=e818] [cursor=pointer]
+                  - generic [ref=e823]:
+                    - textbox "字段名称，如 手机号" [ref=e831]: 常用邮箱
+                    - textbox "key" [ref=e832]: email
+                    - combobox [ref=e833] [cursor=pointer]:
+                      - option "文本" [selected]
+                      - option "手机号"
+                      - option "多行"
+                      - option "单选"
+                      - option "日期"
+                    - generic [ref=e834] [cursor=pointer]:
+                      - checkbox "必填" [ref=e835]
+                      - text: 必填
+                    - button [ref=e836] [cursor=pointer]
+                  - generic [ref=e841]:
+                    - textbox "字段名称，如 手机号" [ref=e849]: 生源地
+                    - textbox "key" [ref=e850]: hometown
+                    - combobox [ref=e851] [cursor=pointer]:
+                      - option "文本" [selected]
+                      - option "手机号"
+                      - option "多行"
+                      - option "单选"
+                      - option "日期"
+                    - generic [ref=e852] [cursor=pointer]:
+                      - checkbox "必填" [ref=e853]
+                      - text: 必填
+                    - button [ref=e854] [cursor=pointer]
+                  - generic [ref=e859]:
+                    - textbox "字段名称，如 手机号" [ref=e867]: 紧急联系人
+                    - textbox "key" [ref=e868]: emergency_contact
+                    - combobox [ref=e869] [cursor=pointer]:
+                      - option "文本" [selected]
+                      - option "手机号"
+                      - option "多行"
+                      - option "单选"
+                      - option "日期"
+                    - generic [ref=e870] [cursor=pointer]:
+                      - checkbox "必填" [checked] [ref=e871]
+                      - text: 必填
+                    - button [ref=e872] [cursor=pointer]
+                  - generic [ref=e877]:
+                    - textbox "字段名称，如 手机号" [ref=e885]: 紧急联系人电话
+                    - textbox "key" [ref=e886]: emergency_phone
+                    - combobox [ref=e887] [cursor=pointer]:
+                      - option "文本"
+                      - option "手机号" [selected]
+                      - option "多行"
+                      - option "单选"
+                      - option "日期"
+                    - generic [ref=e888] [cursor=pointer]:
+                      - checkbox "必填" [checked] [ref=e889]
+                      - text: 必填
+                    - button [ref=e890] [cursor=pointer]
+              - generic [ref=e894]:
+                - generic [ref=e895]: 新生填写表单字段
+                - button "删除此环节" [ref=e896] [cursor=pointer]
+        - paragraph [ref=e900]: 提示：修改已生效流程的节点不会影响已提交的进度记录，但新增节点会自动补入所有新生的待办；如需大改，建议复制为新版本后重新启用。
+    - contentinfo [ref=e291]:
+      - generic [ref=e292]:
+        - generic [ref=e293]: 迎新中枢 v1.0 · 配置化迎新流程与 RAG 智能问答
+        - generic [ref=e294]:
+          - text: 服务运行中
+          - generic [ref=e296]: "|"
+          - text: 最近登录已记录

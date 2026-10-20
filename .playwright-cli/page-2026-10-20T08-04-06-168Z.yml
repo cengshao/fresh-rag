@@ -1,0 +1,25 @@
+- generic [ref=f2e329]:
+  - main [ref=f2e330]:
+    - generic [ref=f2e331]:
+      - generic [ref=f2e332]:
+        - heading "报到流程" [level=1] [ref=f2e333]
+        - paragraph [ref=f2e334]: 2026 级新生报到流程
+      - generic [ref=f2e336]:
+        - generic [ref=f2e337]:
+          - paragraph [ref=f2e344]: 0%
+          - generic [ref=f2e345]:
+            - paragraph [ref=f2e346]: 已完成 0 / 0 个环节
+            - paragraph [ref=f2e347]: 从信息确认开始吧
+            - paragraph [ref=f2e348]: 按顺序办理，前置环节完成后才会解锁下一项
+        - generic [ref=f2e349]: 材料提交后由辅导员审核，通常 1 个工作日内完成
+      - paragraph [ref=f2e359]: 报到过程中如遇问题，可随时向 AI 助手提问
+  - navigation [ref=f2e360]:
+    - generic [ref=f2e361]:
+      - link "首页" [ref=f2e362] [cursor=pointer]:
+        - /url: "#/"
+      - link "报到" [ref=f2e367] [cursor=pointer]:
+        - /url: "#/flow"
+      - link "地图" [ref=f2e373] [cursor=pointer]:
+        - /url: "#/map"
+      - link "我的" [ref=f2e377] [cursor=pointer]:
+        - /url: "#/me"

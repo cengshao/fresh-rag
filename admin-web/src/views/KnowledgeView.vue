@@ -437,11 +437,11 @@ onMounted(load)
             <div class="flex items-center gap-2">
               <input
                 v-model="question"
-                class="field py-2"
+                class="field w-auto min-w-0 flex-1 py-2"
                 placeholder="输入新生可能提出的问题…"
                 @keyup.enter="ask()"
               />
-              <UiButton :loading="asking" @click="ask()">
+              <UiButton class="shrink-0 whitespace-nowrap" :loading="asking" @click="ask()">
                 <template #icon><Send class="h-3.5 w-3.5" /></template>
                 提问
               </UiButton>

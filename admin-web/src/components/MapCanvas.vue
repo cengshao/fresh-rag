@@ -275,6 +275,9 @@ onBeforeUnmount(() => {
             font-size="11"
             :fill="p.id === selectedId ? '#0B1220' : '#475569'"
             :font-weight="p.id === selectedId ? 600 : 400"
+            stroke="#F8FAFD"
+            stroke-width="3"
+            paint-order="stroke"
           >
             {{ p.name }}
           </text>

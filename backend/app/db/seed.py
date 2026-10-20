@@ -156,12 +156,23 @@ async def run_seed(db: AsyncSession) -> None:
         map_points[name] = mp
     await db.flush()
 
+    from app.services.map_service import estimate_route
+
     for item in D.MAP_ROUTES:
+        start = map_points[item["from"]]
+        end = map_points[item["to"]]
+        geometry = estimate_route(
+            (start.longitude, start.latitude),
+            (end.longitude, end.latitude),
+            item["waypoints"],
+            item["route_type"],
+        )
         route = MapRoute(
             campus_id=main.id, name=item["name"], route_type=item["route_type"],
-            from_point_id=map_points[item["from"]].id, to_point_id=map_points[item["to"]].id,
-            waypoints=item["waypoints"], distance_m=item["distance_m"],
-            duration_min=item["duration_min"], description=item["description"],
+            from_point_id=start.id, to_point_id=end.id,
+            waypoints=item["waypoints"], distance_m=geometry["distance_m"],
+            duration_min=geometry["duration_min"], polyline=geometry["polyline"],
+            description=item["description"],
             steps=item["steps"], is_recommended=item["is_recommended"],
         )
         db.add(route)

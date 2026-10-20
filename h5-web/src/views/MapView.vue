@@ -188,6 +188,9 @@ onMounted(load)
                 font-size="9.5"
                 :fill="selected?.id === p.id ? '#0B1220' : '#5B6B84'"
                 :font-weight="selected?.id === p.id ? 600 : 400"
+                stroke="#F8FAFD"
+                stroke-width="3"
+                paint-order="stroke"
               >
                 {{ p.name }}
               </text>

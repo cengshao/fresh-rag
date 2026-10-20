@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import re
 from collections.abc import AsyncIterator, Sequence
 from typing import Protocol
@@ -129,7 +130,7 @@ class MockProvider:
                 "建议您换一种问法，或点击下方「联系辅导员」获取人工帮助。"
             )
         q_tokens = set(tokenize(question))
-        best_sentences: list[tuple[float, str, int]] = []
+        sentences: list[tuple[str, set[str], int]] = []
         for ctx in contexts:
             text = ctx.get("content") or ctx.get("snippet") or ""
             text = re.sub(r"[ \t]+", " ", text)
@@ -138,15 +139,29 @@ class MockProvider:
                 sent = re.sub(r"^\d+[.、]\s*", "", sent)
                 if len(sent) < 6:
                     continue
-                s_tokens = set(tokenize(sent))
-                if not s_tokens:
-                    continue
-                hits = len(q_tokens & s_tokens)
-                if hits == 0:
-                    continue
-                # 命中词越多越靠前，同时抑制超长句子，避免整段复述
-                score = hits / (1 + (len(s_tokens) / 30))
-                best_sentences.append((score, sent, ctx.get("index", 1)))
+                tokens = set(tokenize(sent))
+                if tokens:
+                    sentences.append((sent, tokens, ctx.get("index", 1)))
+
+        # 逆文档频率加权：越少见的命中词越能代表这句话与问题相关
+        df: dict[str, int] = {}
+        for _, tokens, _ in sentences:
+            for tok in tokens:
+                df[tok] = df.get(tok, 0) + 1
+        total = max(len(sentences), 1)
+
+        def weight(tok: str) -> float:
+            return math.log(1 + total / (1 + df.get(tok, 0)))
+
+        best_sentences: list[tuple[float, str, int]] = []
+        for sent, tokens, index in sentences:
+            matched = q_tokens & tokens
+            if not matched:
+                continue
+            gain = sum(weight(t) for t in matched)
+            # 抑制超长句子，避免整段复述
+            score = gain / (1 + len(tokens) / 40)
+            best_sentences.append((score, sent, index))
         if not best_sentences:
             head = contexts[0]
             body = head.get("content") or head.get("snippet") or ""

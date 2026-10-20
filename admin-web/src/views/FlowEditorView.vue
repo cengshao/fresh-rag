@@ -32,6 +32,12 @@ const totalMinutes = computed(() =>
   nodes.value.reduce((sum, n) => sum + (n.estimated_minutes || 0), 0),
 )
 
+function depNames(codes: string[]): string {
+  return (codes || [])
+    .map((code) => nodes.value.find((n) => n.code === code)?.name || code)
+    .join('、')
+}
+
 function iconOf(type: string): string {
   return (
     {
@@ -320,8 +326,12 @@ onMounted(async () => {
                   <span v-if="node.required_materials.length" class="tag bg-teal-500/10 px-1 py-0 text-[10px] text-teal-600">
                     {{ node.required_materials.length }} 份材料
                   </span>
-                  <span v-if="node.depends_on.length" class="tag bg-amber-50 px-1 py-0 text-[10px] text-amber-600">
-                    依赖 {{ node.depends_on.join('、') }}
+                  <span
+                    v-if="node.depends_on.length"
+                    class="tag max-w-[11rem] truncate bg-amber-50 px-1 py-0 text-[10px] text-amber-600"
+                    :title="`依赖：${depNames(node.depends_on)}`"
+                  >
+                    依赖 {{ depNames(node.depends_on) }}
                   </span>
                   <span v-else class="tag bg-ink-900/[0.04] px-1 py-0 text-[10px]">起始环节</span>
                 </span>

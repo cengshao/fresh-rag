@@ -119,8 +119,11 @@ onMounted(load)
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
                 <p class="truncate text-[14px] font-semibold text-ink-900">{{ item.name }}</p>
-                <span class="chip shrink-0" :class="`bg-ink-900/[0.05] text-muted-500`">
-                  {{ NODE_TYPE[item.node_type] || item.node_type }}
+                <span
+                  v-if="NODE_TYPE[item.node_type] && NODE_TYPE[item.node_type] !== item.name"
+                  class="chip shrink-0 bg-ink-900/[0.05] text-muted-500"
+                >
+                  {{ NODE_TYPE[item.node_type] }}
                 </span>
               </div>
               <p class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-500">

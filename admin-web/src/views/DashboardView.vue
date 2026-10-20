@@ -247,8 +247,12 @@ onMounted(load)
             class="flex items-center justify-between gap-3 px-5 py-3"
           >
             <div class="min-w-0">
-              <p class="truncate text-[13px] font-medium text-ink-800">{{ n.student_name }} · 环节核验</p>
-              <p class="mt-0.5 text-[11px] text-slateish-400">已提交，等待辅导员确认</p>
+              <p class="truncate text-[13px] font-medium text-ink-800">
+                {{ n.student_name }} · {{ n.node_name || '环节核验' }}
+              </p>
+              <p class="mt-0.5 text-[11px] text-slateish-400">
+                已提交，等待辅导员确认{{ n.student_no ? ` · 学号 ${n.student_no}` : '' }}
+              </p>
             </div>
             <UiBadge tone="blue" dot>待核验</UiBadge>
           </li>

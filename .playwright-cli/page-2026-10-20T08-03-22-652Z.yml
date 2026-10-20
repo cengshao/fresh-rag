@@ -1,0 +1,106 @@
+- generic [ref=f2e4]:
+  - main [ref=f2e5]:
+    - generic [ref=f2e180]:
+      - generic [ref=f2e181]:
+        - heading "报到流程" [level=1] [ref=f2e182]
+        - paragraph [ref=f2e183]: 2026 级新生报到流程
+      - generic [ref=f2e185]:
+        - generic [ref=f2e186]:
+          - paragraph [ref=f2e193]: 50%
+          - generic [ref=f2e194]:
+            - paragraph [ref=f2e195]: 已完成 3 / 6 个环节
+            - paragraph [ref=f2e196]: 继续完成剩余环节
+            - paragraph [ref=f2e197]: 按顺序办理，前置环节完成后才会解锁下一项
+        - generic [ref=f2e198]: 材料提交后由辅导员审核，通常 1 个工作日内完成
+      - generic [ref=f2e201]:
+        - list [ref=f2e202]:
+          - listitem [ref=f2e204]:
+            - button "✓ 信息确认 信息填写 核对姓名、身份证号、院系专业与联系方式，补全家庭与紧急联系人信息。 已完成 5 分钟" [ref=f2e205] [cursor=pointer]:
+              - generic [ref=f2e206]: ✓
+              - generic [ref=f2e208]:
+                - generic [ref=f2e209]:
+                  - paragraph [ref=f2e210]: 信息确认
+                  - generic [ref=f2e211]: 信息填写
+                - paragraph [ref=f2e212]: 核对姓名、身份证号、院系专业与联系方式，补全家庭与紧急联系人信息。
+                - generic [ref=f2e213]:
+                  - generic [ref=f2e214]: 已完成
+                  - generic [ref=f2e215]: 5 分钟
+          - listitem [ref=f2e221]:
+            - button "✓ 材料上传 材料上传 上传录取通知书、身份证正反面、学历证明，支持拍照上传。 已通过 8 分钟 3 份材料" [ref=f2e222] [cursor=pointer]:
+              - generic [ref=f2e223]: ✓
+              - generic [ref=f2e225]:
+                - generic [ref=f2e226]:
+                  - paragraph [ref=f2e227]: 材料上传
+                  - generic [ref=f2e228]: 材料上传
+                - paragraph [ref=f2e229]: 上传录取通知书、身份证正反面、学历证明，支持拍照上传。
+                - generic [ref=f2e230]:
+                  - generic [ref=f2e231]: 已通过
+                  - generic [ref=f2e232]: 8 分钟
+                  - generic [ref=f2e236]: 3 份材料
+          - listitem [ref=f2e239]:
+            - button "✓ 宿舍确认 信息填写 查看分配宿舍并确认入住意向，如需调宿请在此提交申请。 已完成 3 分钟" [ref=f2e240] [cursor=pointer]:
+              - generic [ref=f2e241]: ✓
+              - generic [ref=f2e243]:
+                - generic [ref=f2e244]:
+                  - paragraph [ref=f2e245]: 宿舍确认
+                  - generic [ref=f2e246]: 信息填写
+                - paragraph [ref=f2e247]: 查看分配宿舍并确认入住意向，如需调宿请在此提交申请。
+                - generic [ref=f2e248]:
+                  - generic [ref=f2e249]: 已完成
+                  - generic [ref=f2e250]: 3 分钟
+          - listitem [ref=f2e256]:
+            - button "4 费用缴纳 费用缴纳 缴纳学费、住宿费与代收费，支持线上支付与现场缴费登记。 待核验 6 分钟" [ref=f2e257] [cursor=pointer]:
+              - generic [ref=f2e258]: "4"
+              - generic [ref=f2e260]:
+                - generic [ref=f2e261]:
+                  - paragraph [ref=f2e262]: 费用缴纳
+                  - generic [ref=f2e263]: 费用缴纳
+                - paragraph [ref=f2e264]: 缴纳学费、住宿费与代收费，支持线上支付与现场缴费登记。
+                - generic [ref=f2e265]:
+                  - generic [ref=f2e266]: 待核验
+                  - generic [ref=f2e267]: 6 分钟
+          - listitem [ref=f2e273]:
+            - button "5 现场核验 现场核验 携带录取通知书与身份证到报到点，由辅导员核验身份并发放校园卡。 待核验 10 分钟 南门新生接待总站" [ref=f2e274] [cursor=pointer]:
+              - generic [ref=f2e275]: "5"
+              - generic [ref=f2e277]:
+                - generic [ref=f2e278]:
+                  - paragraph [ref=f2e279]: 现场核验
+                  - generic [ref=f2e280]: 现场核验
+                - paragraph [ref=f2e281]: 携带录取通知书与身份证到报到点，由辅导员核验身份并发放校园卡。
+                - generic [ref=f2e282]:
+                  - generic [ref=f2e283]: 待核验
+                  - generic [ref=f2e284]: 10 分钟
+                  - generic [ref=f2e288]: 南门新生接待总站
+          - listitem [ref=f2e291]:
+            - button "领取校园卡 线下办理 在报到点领取校园卡与宿舍钥匙，完成门禁与人脸绑定。 待办理 5 分钟 需先完成：verify" [disabled] [ref=f2e292]:
+              - generic [ref=f2e297]:
+                - generic [ref=f2e298]:
+                  - paragraph [ref=f2e299]: 领取校园卡
+                  - generic [ref=f2e300]: 线下办理
+                - paragraph [ref=f2e301]: 在报到点领取校园卡与宿舍钥匙，完成门禁与人脸绑定。
+                - generic [ref=f2e302]:
+                  - generic [ref=f2e303]: 待办理
+                  - generic [ref=f2e304]: 5 分钟
+                - paragraph [ref=f2e308]: 需先完成：verify
+          - listitem [ref=f2e309]:
+            - button "报到完成 提示说明 恭喜完成报到！可前往宿舍整理行李，参加当晚的新生班会。 待办理 1 分钟 需先完成：card、payment" [disabled] [ref=f2e310]:
+              - generic [ref=f2e315]:
+                - generic [ref=f2e316]:
+                  - paragraph [ref=f2e317]: 报到完成
+                  - generic [ref=f2e318]: 提示说明
+                - paragraph [ref=f2e319]: 恭喜完成报到！可前往宿舍整理行李，参加当晚的新生班会。
+                - generic [ref=f2e320]:
+                  - generic [ref=f2e321]: 待办理
+                  - generic [ref=f2e322]: 1 分钟
+                - paragraph [ref=f2e326]: 需先完成：card、payment
+        - paragraph [ref=f2e327]: 报到过程中如遇问题，可随时向 AI 助手提问
+  - navigation [ref=f2e158]:
+    - generic [ref=f2e159]:
+      - link "首页" [ref=f2e160] [cursor=pointer]:
+        - /url: "#/"
+      - link "报到" [ref=f2e166] [cursor=pointer]:
+        - /url: "#/flow"
+      - link "地图" [ref=f2e171] [cursor=pointer]:
+        - /url: "#/map"
+      - link "我的" [ref=f2e175] [cursor=pointer]:
+        - /url: "#/me"

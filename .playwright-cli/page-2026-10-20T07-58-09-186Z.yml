@@ -1,0 +1,179 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e6]:
+      - generic [ref=e7]: 迎
+      - generic [ref=e10]:
+        - paragraph [ref=e11]: 迎新中枢
+        - paragraph [ref=e12]: Freshman OS
+    - navigation [ref=e13]:
+      - generic [ref=e14]:
+        - paragraph [ref=e15]: 运营总览
+        - link "数据概览" [ref=e16] [cursor=pointer]:
+          - /url: "#/"
+      - generic [ref=e24]:
+        - paragraph [ref=e25]: 学校配置
+        - link "学校信息" [ref=e26] [cursor=pointer]:
+          - /url: "#/school"
+        - link "组织架构" [ref=e33] [cursor=pointer]:
+          - /url: "#/org"
+      - generic [ref=e40]:
+        - paragraph [ref=e41]: 迎新业务
+        - link "迎新流程" [ref=e42] [cursor=pointer]:
+          - /url: "#/flows"
+        - link "校园地图" [ref=e48] [cursor=pointer]:
+          - /url: "#/map"
+        - link "新生管理" [ref=e52] [cursor=pointer]:
+          - /url: "#/students"
+      - generic [ref=e59]:
+        - paragraph [ref=e60]: 智能服务
+        - link "知识库" [ref=e61] [cursor=pointer]:
+          - /url: "#/knowledge"
+        - link "公告与 FAQ" [ref=e65] [cursor=pointer]:
+          - /url: "#/notices"
+      - generic [ref=e70]:
+        - paragraph [ref=e71]: 系统
+        - link "账号与审计" [ref=e72] [cursor=pointer]:
+          - /url: "#/system"
+    - button "收起侧栏" [ref=e77] [cursor=pointer]
+  - generic [ref=e82]:
+    - banner [ref=e83]:
+      - generic [ref=e84]:
+        - generic [ref=e85]:
+          - paragraph [ref=e86]: 启明大学 · 迎新管理
+          - heading "学校信息配置" [level=2] [ref=e298]
+        - combobox [ref=e89] [cursor=pointer]:
+          - option "仙林主校区" [selected]
+          - option "丁家桥校区"
+        - generic [ref=e90]:
+          - generic [ref=e91]: 系
+          - generic [ref=e92]:
+            - paragraph [ref=e93]: 系统管理员
+            - paragraph [ref=e94]: 超级管理员
+          - button "退出登录" [ref=e95] [cursor=pointer]
+    - main [ref=e99]:
+      - generic [ref=e299]:
+        - generic [ref=e300]:
+          - generic [ref=e301]:
+            - paragraph [ref=e302]: School Profile
+            - heading "学校信息配置" [level=1] [ref=e303]
+            - paragraph [ref=e304]: 这里填写的内容会出现在新生 H5 首页、登录页与 AI 助手的话术中，是整套迎新系统的基础信息。
+          - button "保存配置" [ref=e306] [cursor=pointer]
+        - generic [ref=e311]:
+          - button "基础信息" [ref=e312] [cursor=pointer]
+          - button "校区管理" [ref=e317] [cursor=pointer]
+        - generic [ref=e320]:
+          - generic [ref=e322]:
+            - generic [ref=e324]:
+              - generic [ref=e325]:
+                - text: 学校全称
+                - generic [ref=e326]: "*"
+              - textbox "学校全称 *" [ref=e328]:
+                - /placeholder: 如：启明大学
+                - text: 启明大学
+            - generic [ref=e330]:
+              - generic [ref=e331]: 学校简称
+              - textbox "学校简称" [ref=e333]:
+                - /placeholder: 如：启大
+                - text: 启大
+            - generic [ref=e335]:
+              - generic [ref=e336]: 学校代码
+              - textbox "学校代码" [ref=e338]:
+                - /placeholder: 用于对接教育主管部门
+                - text: QMU
+            - generic [ref=e340]:
+              - generic [ref=e341]:
+                - text: 主题色
+                - generic [ref=e342]: 影响 H5 端顶部渐变
+              - generic [ref=e343]:
+                - 'textbox "主题色 影响 H5 端顶部渐变 #1E5EFF" [ref=e344] [cursor=pointer]': "#1e5eff"
+                - textbox [ref=e345]: "#1E5EFF"
+            - generic [ref=e347]:
+              - generic [ref=e348]: 报到开始日期
+              - textbox "报到开始日期" [ref=e350]:
+                - /placeholder: 请输入报到开始日期
+                - text: 2026-09-05
+            - generic [ref=e352]:
+              - generic [ref=e353]: 报到结束日期
+              - textbox "报到结束日期" [ref=e355]:
+                - /placeholder: 请输入报到结束日期
+                - text: 2026-09-07
+            - generic [ref=e357]:
+              - generic [ref=e358]: 学校总机
+              - textbox "学校总机" [ref=e360]:
+                - /placeholder: 请输入学校总机
+                - text: 025-8888 0000
+            - generic [ref=e362]:
+              - generic [ref=e363]:
+                - text: 迎新热线
+                - generic [ref=e364]: 问答兜底时展示给新生
+              - textbox "迎新热线 问答兜底时展示给新生" [ref=e366]:
+                - /placeholder: 请输入迎新热线
+                - text: 025-8888 0123
+            - generic [ref=e368]:
+              - generic [ref=e369]: 服务时间
+              - textbox "服务时间" [ref=e371]:
+                - /placeholder: 如：8:00-22:00
+                - text: 8:00-22:00
+            - generic [ref=e373]:
+              - generic [ref=e374]: 联系邮箱
+              - textbox "联系邮箱" [ref=e376]:
+                - /placeholder: 请输入联系邮箱
+                - text: welcome@qiming-demo.edu.cn
+            - generic [ref=e378]:
+              - generic [ref=e379]: 学校官网
+              - textbox "学校官网" [ref=e381]:
+                - /placeholder: 请输入学校官网
+                - text: https://www.qiming-demo.edu.cn
+            - generic [ref=e383]:
+              - generic [ref=e384]: 学校地址
+              - textbox "学校地址" [ref=e386]:
+                - /placeholder: 请输入学校地址
+                - text: 江苏省南京市栖霞区启明路 1 号
+            - generic [ref=e388]:
+              - generic [ref=e389]: 校徽地址
+              - textbox "校徽地址" [ref=e391]:
+                - /placeholder: /uploads/logo.png 或外链
+            - generic [ref=e393]:
+              - generic [ref=e394]: 首页封面图
+              - textbox "首页封面图" [ref=e396]:
+                - /placeholder: /uploads/cover.jpg
+            - generic [ref=e398]:
+              - generic [ref=e399]: 学校简介
+              - textbox "学校简介" [ref=e400]:
+                - /placeholder: 请输入学校简介
+                - text: 启明大学创建于 1958 年，是一所以工为主、工理经管文协调发展的省属重点大学，现有全日制在校生两万余人。
+            - generic [ref=e402]:
+              - generic [ref=e403]:
+                - text: 欢迎语
+                - generic [ref=e404]: 显示在 H5 首页欢迎卡
+              - textbox "欢迎语 显示在 H5 首页欢迎卡" [ref=e405]:
+                - /placeholder: 请输入欢迎语
+                - text: 欢迎你，启明新同学！完成线上流程后，请携带录取通知书到报到点核验。
+            - generic [ref=e407]:
+              - generic [ref=e408]: 启用状态
+              - button "启用状态" [ref=e409] [cursor=pointer]:
+                - generic [ref=e412]: 已开启
+          - complementary [ref=e413]:
+            - generic [ref=e414]:
+              - generic [ref=e415]: H5 首页效果预览
+              - generic [ref=e418]:
+                - generic [ref=e419]:
+                  - paragraph [ref=e421]: 启大 · 迎新
+                  - paragraph [ref=e422]: 欢迎你，启明新同学！完成线上流程后，请携带录取通知书
+                  - generic [ref=e423]:
+                    - generic [ref=e424]: 2026-09-05 起报到
+                    - generic [ref=e425]: 倒计时 12 天
+                - paragraph [ref=e426]: 欢迎语、主题色与报到日期会直接决定新生第一屏的观感，建议控制在 30 字以内。
+            - generic [ref=e427]:
+              - paragraph [ref=e428]: 配置提示
+              - list [ref=e429]:
+                - listitem [ref=e430]: · 迎新热线会作为 AI 回答无法命中时的兜底联系方式。
+                - listitem [ref=e431]: · 报到日期用于首页倒计时，跨日期会自动重新计算。
+                - listitem [ref=e432]: · 校徽与封面建议使用正方形与 16:9 图片，放置于 /uploads。
+    - contentinfo [ref=e291]:
+      - generic [ref=e292]:
+        - generic [ref=e293]: 迎新中枢 v1.0 · 配置化迎新流程与 RAG 智能问答
+        - generic [ref=e294]:
+          - text: 服务运行中
+          - generic [ref=e296]: "|"
+          - text: 最近登录已记录

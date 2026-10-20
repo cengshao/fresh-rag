@@ -1,0 +1,178 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e6]:
+      - generic [ref=e7]: 迎
+      - generic [ref=e10]:
+        - paragraph [ref=e11]: 迎新中枢
+        - paragraph [ref=e12]: Freshman OS
+    - navigation [ref=e13]:
+      - generic [ref=e14]:
+        - paragraph [ref=e15]: 运营总览
+        - link "数据概览" [ref=e16] [cursor=pointer]:
+          - /url: "#/"
+      - generic [ref=e24]:
+        - paragraph [ref=e25]: 学校配置
+        - link "学校信息" [ref=e26] [cursor=pointer]:
+          - /url: "#/school"
+        - link "组织架构" [ref=e33] [cursor=pointer]:
+          - /url: "#/org"
+      - generic [ref=e40]:
+        - paragraph [ref=e41]: 迎新业务
+        - link "迎新流程" [ref=e42] [cursor=pointer]:
+          - /url: "#/flows"
+        - link "校园地图" [ref=e48] [cursor=pointer]:
+          - /url: "#/map"
+        - link "新生管理" [ref=e52] [cursor=pointer]:
+          - /url: "#/students"
+      - generic [ref=e59]:
+        - paragraph [ref=e60]: 智能服务
+        - link "知识库" [ref=e61] [cursor=pointer]:
+          - /url: "#/knowledge"
+        - link "公告与 FAQ" [ref=e65] [cursor=pointer]:
+          - /url: "#/notices"
+      - generic [ref=e70]:
+        - paragraph [ref=e71]: 系统
+        - link "账号与审计" [ref=e72] [cursor=pointer]:
+          - /url: "#/system"
+    - button "收起侧栏" [ref=e77] [cursor=pointer]
+  - generic [ref=e82]:
+    - banner [ref=e83]:
+      - generic [ref=e84]:
+        - generic [ref=e85]:
+          - paragraph [ref=e86]: 启明大学 · 迎新管理
+          - heading "数据概览" [level=2] [ref=e87]
+        - combobox [ref=e89] [cursor=pointer]:
+          - option "仙林主校区" [selected]
+          - option "丁家桥校区"
+        - generic [ref=e90]:
+          - generic [ref=e91]: 系
+          - generic [ref=e92]:
+            - paragraph [ref=e93]: 系统管理员
+            - paragraph [ref=e94]: 超级管理员
+          - button "退出登录" [ref=e95] [cursor=pointer]
+    - main [ref=e99]:
+      - generic [ref=e100]:
+        - generic [ref=e101]:
+          - generic [ref=e102]:
+            - paragraph [ref=e103]: Operation Overview
+            - heading "下午好，系统管理员" [level=1] [ref=e104]
+            - paragraph [ref=e105]: 启明大学 迎新季配置与报到进度一览，报到窗口 2026-09-05 至 2026-09-07。
+          - generic [ref=e106]:
+            - button "刷新数据" [ref=e107] [cursor=pointer]
+            - button "问答测试台" [ref=e113] [cursor=pointer]
+        - generic [ref=e116]:
+          - generic [ref=e119]:
+            - paragraph [ref=e120]: 应报到新生
+            - paragraph [ref=e121]:
+              - generic [ref=e122]: "6"
+              - generic [ref=e123]: 人
+            - paragraph [ref=e124]: 未开始 0 · 办理中 6
+          - generic [ref=e133]:
+            - paragraph [ref=e134]: 已完成报到
+            - paragraph [ref=e135]:
+              - generic [ref=e136]: "0"
+              - generic [ref=e137]: 人
+            - paragraph [ref=e138]: 完成率 0%
+          - generic [ref=e146]:
+            - paragraph [ref=e147]: 平均完成度
+            - paragraph [ref=e148]:
+              - generic [ref=e149]: 58%
+            - paragraph [ref=e150]: 流程节点 7 个
+          - generic [ref=e160]:
+            - paragraph [ref=e161]: 待审核材料
+            - paragraph [ref=e162]:
+              - generic [ref=e163]: "0"
+              - generic [ref=e164]: 份
+            - paragraph [ref=e165]: 材料审核通过后环节才能核验
+        - generic [ref=e171]:
+          - generic [ref=e172]:
+            - generic [ref=e173]:
+              - generic [ref=e174]:
+                - heading "近 7 天报到趋势" [level=3] [ref=e175]
+                - paragraph [ref=e176]: 按新生完成全部环节的时间统计
+              - generic [ref=e177]: 实时
+            - generic [ref=e179]:
+              - generic [ref=e196]:
+                - generic [ref=e197]: 10-14
+                - generic [ref=e198]: 10-15
+                - generic [ref=e199]: 10-16
+                - generic [ref=e200]: 10-17
+                - generic [ref=e201]: 10-18
+                - generic [ref=e202]: 10-19
+                - generic [ref=e203]: 10-20
+              - paragraph [ref=e204]: 最近 7 天还没有报到记录
+          - generic [ref=e205]:
+            - generic [ref=e206]:
+              - generic [ref=e207]:
+                - heading "生效中的迎新流程" [level=3] [ref=e208]
+                - paragraph [ref=e209]: 新生打开 H5 即按此流程办理
+              - generic [ref=e210]: 已启用
+            - generic [ref=e212]:
+              - paragraph [ref=e213]: 2026 级新生报到流程
+              - paragraph [ref=e214]: v1 · 7 个环节
+              - button "查看编排" [ref=e223] [cursor=pointer]
+            - generic [ref=e227]:
+              - generic [ref=e228]:
+                - text: 地图点位
+                - generic [ref=e232]: "12"
+              - generic [ref=e233]:
+                - text: 知识文档
+                - generic [ref=e236]: "3"
+        - generic [ref=e237]:
+          - generic [ref=e238]:
+            - generic [ref=e239]:
+              - generic [ref=e240]:
+                - heading "待处理事项" [level=3] [ref=e241]
+                - paragraph [ref=e242]: 材料审核与现场核验等待你处理
+              - button "全部" [ref=e243] [cursor=pointer]
+            - list [ref=e244]:
+              - listitem [ref=e245]:
+                - generic [ref=e246]:
+                  - paragraph [ref=e247]: · 环节核验
+                  - paragraph [ref=e248]: 已提交，等待辅导员确认
+                - generic [ref=e249]: 待核验
+              - listitem [ref=e251]:
+                - generic [ref=e252]:
+                  - paragraph [ref=e253]: · 环节核验
+                  - paragraph [ref=e254]: 已提交，等待辅导员确认
+                - generic [ref=e255]: 待核验
+              - listitem [ref=e257]:
+                - generic [ref=e258]:
+                  - paragraph [ref=e259]: · 环节核验
+                  - paragraph [ref=e260]: 已提交，等待辅导员确认
+                - generic [ref=e261]: 待核验
+          - generic [ref=e263]:
+            - generic [ref=e264]:
+              - generic [ref=e265]:
+                - heading "最近操作" [level=3] [ref=e266]
+                - paragraph [ref=e267]: 关键配置变更均已留痕
+              - button "审计日志" [ref=e268] [cursor=pointer]
+            - list [ref=e269]:
+              - listitem [ref=e270]:
+                - generic [ref=e271]: A
+                - paragraph [ref=e272]: admin login · admin
+                - generic [ref=e273]: 8 小时前
+              - listitem [ref=e274]:
+                - generic [ref=e275]: "2"
+                - paragraph [ref=e276]: 2026010101 login · 2026010101
+                - generic [ref=e277]: 8 小时前
+              - listitem [ref=e278]:
+                - generic [ref=e279]: "2"
+                - paragraph [ref=e280]: 2026010101 submit_node · 现场核验
+                - generic [ref=e281]: 8 小时前
+              - listitem [ref=e282]:
+                - generic [ref=e283]: A
+                - paragraph [ref=e284]: admin login · admin
+                - generic [ref=e285]: 8 小时前
+            - generic [ref=e286]:
+              - generic [ref=e287]: 向量后端 python
+              - generic [ref=e288]: 模型 mock
+              - generic [ref=e289]: 问答 0 次
+              - generic [ref=e290]: 平均耗时 0 ms
+    - contentinfo [ref=e291]:
+      - generic [ref=e292]:
+        - generic [ref=e293]: 迎新中枢 v1.0 · 配置化迎新流程与 RAG 智能问答
+        - generic [ref=e294]:
+          - text: 服务运行中
+          - generic [ref=e296]: "|"
+          - text: 最近登录已记录

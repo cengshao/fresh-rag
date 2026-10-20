@@ -60,7 +60,7 @@ router.include_router(
         model=MapPoint, out_schema=MapPointOut, create_schema=MapPointCreate,
         update_schema=MapPointUpdate, prefix="/points", tag="地图点位", module="map",
         perm_read="map:read", perm_write="map:write", search_fields=("name", "address", "description"),
-        has_category=True, has_status=False, order_by=("sort_order", "asc"),
+        has_category=True, has_status=False, has_active=False, order_by=("sort_order", "asc"),
         before_save=_validate_point,
     )
 )

@@ -1,0 +1,5 @@
+[   13374ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:5174/api/v1/student/auth/login:0
+[   13374ms] [ERROR] [h5] ApiError: 登录已过期，请重新登录
+    at request (http://127.0.0.1:5174/m/src/lib/api.ts:78:11)
+    at async loginStudent (http://127.0.0.1:5174/m/src/lib/store.ts:7:16)
+    at async submit (http://127.0.0.1:5174/m/src/views/LoginView.vue:39:9) @ http://127.0.0.1:5174/m/src/lib/store.ts:49

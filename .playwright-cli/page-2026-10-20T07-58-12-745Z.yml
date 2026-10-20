@@ -1,0 +1,151 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e6]:
+      - generic [ref=e7]: 迎
+      - generic [ref=e10]:
+        - paragraph [ref=e11]: 迎新中枢
+        - paragraph [ref=e12]: Freshman OS
+    - navigation [ref=e13]:
+      - generic [ref=e14]:
+        - paragraph [ref=e15]: 运营总览
+        - link "数据概览" [ref=e16] [cursor=pointer]:
+          - /url: "#/"
+      - generic [ref=e24]:
+        - paragraph [ref=e25]: 学校配置
+        - link "学校信息" [ref=e26] [cursor=pointer]:
+          - /url: "#/school"
+        - link "组织架构" [ref=e33] [cursor=pointer]:
+          - /url: "#/org"
+      - generic [ref=e40]:
+        - paragraph [ref=e41]: 迎新业务
+        - link "迎新流程" [ref=e42] [cursor=pointer]:
+          - /url: "#/flows"
+        - link "校园地图" [ref=e48] [cursor=pointer]:
+          - /url: "#/map"
+        - link "新生管理" [ref=e52] [cursor=pointer]:
+          - /url: "#/students"
+      - generic [ref=e59]:
+        - paragraph [ref=e60]: 智能服务
+        - link "知识库" [ref=e61] [cursor=pointer]:
+          - /url: "#/knowledge"
+        - link "公告与 FAQ" [ref=e65] [cursor=pointer]:
+          - /url: "#/notices"
+      - generic [ref=e70]:
+        - paragraph [ref=e71]: 系统
+        - link "账号与审计" [ref=e72] [cursor=pointer]:
+          - /url: "#/system"
+    - button "收起侧栏" [ref=e77] [cursor=pointer]
+  - generic [ref=e82]:
+    - banner [ref=e83]:
+      - generic [ref=e84]:
+        - generic [ref=e85]:
+          - paragraph [ref=e86]: 启明大学 · 迎新管理
+          - heading "组织架构配置" [level=2] [ref=e434]
+        - combobox [ref=e89] [cursor=pointer]:
+          - option "仙林主校区" [selected]
+          - option "丁家桥校区"
+        - generic [ref=e90]:
+          - generic [ref=e91]: 系
+          - generic [ref=e92]:
+            - paragraph [ref=e93]: 系统管理员
+            - paragraph [ref=e94]: 超级管理员
+          - button "退出登录" [ref=e95] [cursor=pointer]
+    - main [ref=e99]:
+      - generic [ref=e435]:
+        - generic [ref=e436]:
+          - generic [ref=e437]:
+            - paragraph [ref=e438]: Organization
+            - heading "组织架构配置" [level=1] [ref=e439]
+            - paragraph [ref=e440]: 院系、专业、宿舍楼与报到点是迎新流程的挂载对象：流程环节可以关联报到点，新生档案可以关联院系与宿舍。
+          - generic [ref=e442]:
+            - generic [ref=e443]: 院系 5
+            - generic [ref=e444]: 专业 12
+            - generic [ref=e445]: 宿舍 6
+            - generic [ref=e446]: 报到点 4
+        - generic [ref=e448]:
+          - button "院系" [ref=e449] [cursor=pointer]
+          - button "专业" [ref=e453] [cursor=pointer]
+          - button "宿舍楼" [ref=e457] [cursor=pointer]
+          - button "报到点" [ref=e461] [cursor=pointer]
+        - generic [ref=e466]:
+          - generic [ref=e467]:
+            - generic [ref=e468]:
+              - heading "院系" [level=3] [ref=e469]
+              - paragraph [ref=e470]: 新生报到时按院系分流到对应报到点
+            - generic [ref=e471]:
+              - textbox "搜索院系" [ref=e473]
+              - button "新增" [ref=e474] [cursor=pointer]
+          - table [ref=e478]:
+            - rowgroup [ref=e479]:
+              - row [ref=e480]:
+                - columnheader "院系名称" [ref=e481]
+                - columnheader "代码" [ref=e482]
+                - columnheader "联系人" [ref=e483]
+                - columnheader "电话" [ref=e484]
+                - columnheader "办公地点" [ref=e485]
+                - columnheader "专业数" [ref=e486]
+                - columnheader [ref=e487]
+            - rowgroup [ref=e488]:
+              - row [ref=e489]:
+                - cell "计算机与人工智能学院" [ref=e490]
+                - cell "CS" [ref=e491]
+                - cell "王老师" [ref=e492]
+                - cell "025-8888 1001" [ref=e493]
+                - cell "计算机楼 A 座 3 层" [ref=e494]
+                - cell "3" [ref=e496]
+                - cell [ref=e497]:
+                  - generic [ref=e498]:
+                    - button "编辑" [ref=e499] [cursor=pointer]
+                    - button "删除" [ref=e503] [cursor=pointer]
+              - row [ref=e507]:
+                - cell "机械与能源工程学院" [ref=e508]
+                - cell "ME" [ref=e509]
+                - cell "李老师" [ref=e510]
+                - cell "025-8888 1002" [ref=e511]
+                - cell "机械楼 B 座 2 层" [ref=e512]
+                - cell "2" [ref=e514]
+                - cell [ref=e515]:
+                  - generic [ref=e516]:
+                    - button "编辑" [ref=e517] [cursor=pointer]
+                    - button "删除" [ref=e521] [cursor=pointer]
+              - row [ref=e525]:
+                - cell "经济管理学院" [ref=e526]
+                - cell "EM" [ref=e527]
+                - cell "张老师" [ref=e528]
+                - cell "025-8888 1003" [ref=e529]
+                - cell "经管楼 4 层" [ref=e530]
+                - cell "3" [ref=e532]
+                - cell [ref=e533]:
+                  - generic [ref=e534]:
+                    - button "编辑" [ref=e535] [cursor=pointer]
+                    - button "删除" [ref=e539] [cursor=pointer]
+              - row [ref=e543]:
+                - cell "外国语学院" [ref=e544]
+                - cell "FL" [ref=e545]
+                - cell "陈老师" [ref=e546]
+                - cell "025-8888 1004" [ref=e547]
+                - cell "文科楼 5 层" [ref=e548]
+                - cell "2" [ref=e550]
+                - cell [ref=e551]:
+                  - generic [ref=e552]:
+                    - button "编辑" [ref=e553] [cursor=pointer]
+                    - button "删除" [ref=e557] [cursor=pointer]
+              - row [ref=e561]:
+                - cell "艺术设计学院" [ref=e562]
+                - cell "AD" [ref=e563]
+                - cell "赵老师" [ref=e564]
+                - cell "025-8888 1005" [ref=e565]
+                - cell "艺术楼 2 层" [ref=e566]
+                - cell "2" [ref=e568]
+                - cell [ref=e569]:
+                  - generic [ref=e570]:
+                    - button "编辑" [ref=e571] [cursor=pointer]
+                    - button "删除" [ref=e575] [cursor=pointer]
+        - paragraph [ref=e579]: 已配置 4 个报到点，地图点位分类：校门 / 报到点 / 宿舍 / 教学楼 / 食堂 / 图书馆 等
+    - contentinfo [ref=e291]:
+      - generic [ref=e292]:
+        - generic [ref=e293]: 迎新中枢 v1.0 · 配置化迎新流程与 RAG 智能问答
+        - generic [ref=e294]:
+          - text: 服务运行中
+          - generic [ref=e296]: "|"
+          - text: 最近登录已记录

@@ -1,0 +1,21 @@
+- generic [ref=f2e382]:
+  - banner [ref=f2e383]:
+    - button [ref=f2e384] [cursor=pointer]
+    - generic [ref=f2e387]:
+      - paragraph [ref=f2e388]: 费用缴纳
+      - paragraph [ref=f2e389]: 第 4 步 · 费用缴纳
+    - generic [ref=f2e390]: 待核验
+  - generic [ref=f2e392]:
+    - paragraph [ref=f2e393]: 缴纳学费、住宿费与代收费，支持线上支付与现场缴费登记。
+    - generic [ref=f2e394]:
+      - generic [ref=f2e395]: 预计 6 分钟
+      - generic [ref=f2e396]: 计入完成度
+  - generic [ref=f2e398]:
+    - generic [ref=f2e399]:
+      - paragraph [ref=f2e400]: 应缴金额
+      - paragraph [ref=f2e401]: ¥ 6,600
+      - paragraph [ref=f2e402]: 线上支付 / 现场 POS · 已开通绿色通道的同学可跳过
+    - generic [ref=f2e403]: 演示环境不发起真实支付，提交即视为缴费登记成功
+  - generic [ref=f2e411]:
+    - paragraph [ref=f2e412]: 已提交，等待辅导员核验
+    - paragraph [ref=f2e413]: 可在「我的」中查看处理进度

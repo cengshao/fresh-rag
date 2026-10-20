@@ -135,7 +135,7 @@ router.include_router(
         model=DormBuilding, out_schema=DormOut, create_schema=DormCreate, update_schema=DormUpdate,
         prefix="/dorms", tag="宿舍楼管理", module="dorm", perm_read="dorm:read",
         perm_write="dorm:write", search_fields=("name", "code"), serialize=_dorm_serializer,
-        has_status=False,
+        has_status=False, has_active=False,
     )
 )
 

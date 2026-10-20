@@ -2,9 +2,12 @@
 
 配置对象（院系、专业、宿舍、报到点、地图点位、路线、公告、FAQ）结构高度相似，
 统一由本工厂生成增删改查，避免八套重复代码与不一致的分页/审计行为。
-"""
 
-from __future__ import annotations
+注意：本模块不能启用 `from __future__ import annotations`。
+FastAPI 需要在函数定义时拿到真实的 Pydantic 类对象；延迟注解会把参数类型变成字符串，
+运行时无法在模块全局作用域解析工厂参数 create_schema / update_schema，接口会退化为
+"payload Field required"。其他模块可正常使用延迟注解。
+"""
 
 import uuid
 from collections.abc import Callable
@@ -103,7 +106,12 @@ def build_crud_router(
         _: User = Depends(reader),
         db: AsyncSession = Depends(get_db),
     ):
-        stmt = _apply_filters(select(model), campus_id=campus_id, parent_id=parent_id, is_active=True)
+        stmt = _apply_filters(
+            select(model),
+            campus_id=campus_id,
+            parent_id=parent_id,
+            is_active=True if has_active else None,
+        )
         stmt = stmt.order_by(getattr(model, order_by[0]).asc())
         rows = (await db.execute(stmt.limit(500))).scalars().all()
         return [_out(r) for r in rows]

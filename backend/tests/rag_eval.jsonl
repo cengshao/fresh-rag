@@ -1,0 +1,11 @@
+# RAG 评测集：每行一个 JSON，包含问题、期望关键词、相关文档标题
+{"question": "报到需要带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["2026级新生报到手册"]}
+{"question": "报到时间和地点是什么时候？", "expected_keywords": ["9 月 5 日"], "relevant_docs": ["2026级新生报到手册"]}
+{"question": "宿舍可以调换吗？", "expected_keywords": ["调宿"], "relevant_docs": ["宿舍入住与生活服务"]}
+{"question": "家长车辆能进校吗？", "expected_keywords": ["停车场"], "relevant_docs": ["校园交通与接站指南"]}
+{"question": "接站班车在哪里坐？", "expected_keywords": ["南京站"], "relevant_docs": ["校园交通与接站指南"]}
+{"question": "床上用品需要自己买吗？", "expected_keywords": ["床上用品"], "relevant_docs": ["宿舍入住与生活服务"]}
+{"question": "绿色通道怎么办理？", "expected_keywords": ["绿色通道"], "relevant_docs": ["2026级新生报到手册"]}
+{"question": "校园网怎么开通？", "expected_keywords": ["校园网"], "relevant_docs": ["宿舍入住与生活服务"]}
+{"question": "地铁怎么到学校？", "expected_keywords": ["地铁"], "relevant_docs": ["校园交通与接站指南"]}
+{"question": "现场核验需要带什么？", "expected_keywords": ["身份证"], "relevant_docs": ["2026级新生报到手册"]}

@@ -33,7 +33,8 @@ const countdownText = computed(() => {
   if (d === null || d === undefined) return ''
   if (d > 0) return `距报到还有 ${d} 天`
   if (d === 0) return '今天开始报到'
-  return `报到第 ${Math.abs(d) + 1} 天`
+  if (d >= -10) return `报到第 ${Math.abs(d) + 1} 天`
+  return '迎新季进行中'
 })
 
 const quickActions = [
