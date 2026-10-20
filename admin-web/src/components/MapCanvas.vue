@@ -1,0 +1,310 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { MapPin, Move } from 'lucide-vue-next'
+import { POINT_CATEGORY } from '@/lib/format'
+
+const props = defineProps<{
+  center: { lng: number; lat: number }
+  zoom: number
+  points: { id: string; name: string; category: string; longitude: number; latitude: number }[]
+  routes?: { id: string; polyline: string; is_recommended: boolean }[]
+  amapKey?: string
+  securityCode?: string
+  selectedId?: string
+  height?: string
+}>()
+
+const emit = defineEmits<{ pick: [lng: number, lat: number]; select: [id: string] }>()
+
+const host = ref<HTMLElement | null>(null)
+const mode = ref<'amap' | 'schematic'>('schematic')
+const mapReady = ref(false)
+let amap: any = null
+let markers: any[] = []
+let polylineObjs: any[] = []
+
+const CAT_COLOR: Record<string, string> = {
+  gate: '#0E379F',
+  checkin: '#1E5EFF',
+  dorm: '#00A08B',
+  teaching: '#5B86FF',
+  canteen: '#F59E0B',
+  library: '#8B5CF6',
+  medical: '#EF4444',
+  service: '#0EA5E9',
+  parking: '#64748B',
+  sports: '#16A34A',
+  other: '#94A3B8',
+}
+
+/** 简易示意图：把经纬度投影为 SVG 坐标，无 Key 时也能完成点位校对 */
+const bounds = computed(() => {
+  const pts = props.points
+  if (!pts.length) {
+    return {
+      minLng: props.center.lng - 0.004,
+      maxLng: props.center.lng + 0.004,
+      minLat: props.center.lat - 0.003,
+      maxLat: props.center.lat + 0.003,
+    }
+  }
+  const lngs = pts.map((p) => p.longitude).concat(props.center.lng)
+  const lats = pts.map((p) => p.latitude).concat(props.center.lat)
+  const padLng = Math.max(0.001, (Math.max(...lngs) - Math.min(...lngs)) * 0.18)
+  const padLat = Math.max(0.001, (Math.max(...lats) - Math.min(...lats)) * 0.18)
+  return {
+    minLng: Math.min(...lngs) - padLng,
+    maxLng: Math.max(...lngs) + padLng,
+    minLat: Math.min(...lats) - padLat,
+    maxLat: Math.max(...lats) + padLat,
+  }
+})
+
+const W = 720
+const H = 460
+
+function project(lng: number, lat: number): { x: number; y: number } {
+  const b = bounds.value
+  const x = ((lng - b.minLng) / Math.max(b.maxLng - b.minLng, 1e-9)) * W
+  const y = H - ((lat - b.minLat) / Math.max(b.maxLat - b.minLat, 1e-9)) * H
+  return { x, y }
+}
+
+function unproject(x: number, y: number): { lng: number; lat: number } {
+  const b = bounds.value
+  return {
+    lng: b.minLng + (x / W) * (b.maxLng - b.minLng),
+    lat: b.minLat + ((H - y) / H) * (b.maxLat - b.minLat),
+  }
+}
+
+const plotted = computed(() =>
+  props.points.map((p) => ({ ...p, ...project(p.longitude, p.latitude) })),
+)
+
+const routePaths = computed(() =>
+  (props.routes || [])
+    .map((r) => {
+      const coords = r.polyline
+        .split(';')
+        .map((pair) => pair.split(',').map(Number))
+        .filter((c) => c.length === 2 && !Number.isNaN(c[0]))
+      if (coords.length < 2) return null
+      return {
+        id: r.id,
+        d: coords
+          .map((c, i) => {
+            const pt = project(c[0], c[1])
+            return `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`
+          })
+          .join(' '),
+        recommended: r.is_recommended,
+      }
+    })
+    .filter(Boolean) as { id: string; d: string; recommended: boolean }[],
+)
+
+function onCanvasClick(e: MouseEvent): void {
+  const svg = e.currentTarget as SVGSVGElement
+  const rect = svg.getBoundingClientRect()
+  const x = ((e.clientX - rect.left) / rect.width) * W
+  const y = ((e.clientY - rect.top) / rect.height) * H
+  const { lng, lat } = unproject(x, y)
+  emit('pick', Number(lng.toFixed(6)), Number(lat.toFixed(6)))
+}
+
+function loadScript(src: string, key: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[data-amap="${key}"]`)) {
+      resolve()
+      return
+    }
+    const s = document.createElement('script')
+    s.src = src
+    s.async = true
+    s.dataset.amap = key
+    s.onload = () => resolve()
+    s.onerror = () => reject(new Error('高德 JS API 加载失败'))
+    document.head.appendChild(s)
+  })
+}
+
+function renderAmapMarkers(): void {
+  if (!amap) return
+  markers.forEach((m) => amap.remove(m))
+  markers = []
+  polylineObjs.forEach((p) => amap.remove(p))
+  polylineObjs = []
+
+  props.points.forEach((p) => {
+    const color = CAT_COLOR[p.category] || '#1E5EFF'
+    const marker = new (window as any).AMap.CircleMarker({
+      center: [p.longitude, p.latitude],
+      radius: p.id === props.selectedId ? 9 : 6,
+      fillColor: color,
+      fillOpacity: 1,
+      strokeColor: '#fff',
+      strokeWeight: 2,
+      zIndex: 100,
+      cursor: 'pointer',
+    })
+    marker.on('click', () => emit('select', p.id))
+    marker.setMap(amap)
+    markers.push(marker)
+  })
+
+  ;(props.routes || []).forEach((r) => {
+    const coords = r.polyline
+      .split(';')
+      .map((pair) => pair.split(',').map(Number))
+      .filter((c) => c.length === 2 && !Number.isNaN(c[0]))
+    if (coords.length < 2) return
+    const line = new (window as any).AMap.Polyline({
+      path: coords,
+      strokeColor: r.is_recommended ? '#1E5EFF' : '#94A3B8',
+      strokeWeight: 4,
+      strokeOpacity: 0.85,
+      lineJoin: 'round',
+      showDir: true,
+    })
+    line.setMap(amap)
+    polylineObjs.push(line)
+  })
+}
+
+async function initAmap(): Promise<void> {
+  if (!props.amapKey || !host.value) return
+  try {
+    if (props.securityCode) {
+      ;(window as any)._AMapSecurityConfig = { securityJsCode: props.securityCode }
+    }
+    await loadScript(
+      `https://webapi.amap.com/maps?v=2.0&key=${props.amapKey}&plugin=AMap.Scale,AMap.ToolBar`,
+      props.amapKey,
+    )
+    const AMap = (window as any).AMap
+    amap = new AMap.Map(host.value, {
+      center: [props.center.lng, props.center.lat],
+      zoom: props.zoom,
+      viewMode: '2D',
+      mapStyle: 'amap://styles/whitesmoke',
+    })
+    amap.addControl(new AMap.Scale())
+    amap.on('click', (e: any) => {
+      emit('pick', Number(e.lnglat.getLng().toFixed(6)), Number(e.lnglat.getLat().toFixed(6)))
+    })
+    mode.value = 'amap'
+    mapReady.value = true
+    renderAmapMarkers()
+  } catch (err) {
+    console.error('[map] 高德地图初始化失败，回退示意图', err)
+    mode.value = 'schematic'
+  }
+}
+
+watch(() => [props.points, props.selectedId, props.routes], renderAmapMarkers, { deep: true })
+
+onMounted(initAmap)
+
+onBeforeUnmount(() => {
+  if (amap) {
+    amap.destroy()
+    amap = null
+  }
+})
+</script>
+
+<template>
+  <div class="relative overflow-hidden rounded-xl border border-paper-line bg-white" :style="{ height: height || '460px' }">
+    <!-- 高德地图 -->
+    <div v-show="mode === 'amap'" ref="host" class="h-full w-full" />
+
+    <!-- 示意图（无 Key 时） -->
+    <div v-if="mode === 'schematic'" class="h-full w-full bg-[#F8FAFD]">
+      <svg
+        :viewBox="`0 0 ${W} ${H}`"
+        class="h-full w-full cursor-crosshair"
+        preserveAspectRatio="xMidYMid slice"
+        @click="onCanvasClick"
+      >
+        <defs>
+          <pattern id="map-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+            <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#E4E9F2" stroke-width="1" />
+          </pattern>
+        </defs>
+        <rect :width="W" :height="H" fill="url(#map-grid)" />
+
+        <!-- 主干道示意 -->
+        <path d="M0 300 Q 180 282 360 296 T 720 288" fill="none" stroke="#DBE4F2" stroke-width="14" stroke-linecap="round" />
+        <path d="M320 0 L 336 460" fill="none" stroke="#DBE4F2" stroke-width="10" stroke-linecap="round" />
+
+        <path
+          v-for="r in routePaths"
+          :key="r.id"
+          :d="r.d"
+          fill="none"
+          :stroke="r.recommended ? '#1E5EFF' : '#B8C5DA'"
+          stroke-width="3.5"
+          stroke-linecap="round"
+          stroke-dasharray="0"
+        />
+
+        <g v-for="p in plotted" :key="p.id" class="cursor-pointer" @click.stop="emit('select', p.id)">
+          <circle
+            v-if="p.id === selectedId"
+            :cx="p.x"
+            :cy="p.y"
+            r="13"
+            fill="none"
+            :stroke="CAT_COLOR[p.category] || '#1E5EFF'"
+            stroke-opacity="0.3"
+            stroke-width="2"
+          />
+          <circle
+            :cx="p.x"
+            :cy="p.y"
+            :r="p.id === selectedId ? 7 : 5"
+            :fill="CAT_COLOR[p.category] || '#1E5EFF'"
+            stroke="#fff"
+            stroke-width="2"
+          />
+          <text
+            :x="p.x + 10"
+            :y="p.y + 4"
+            class="select-none"
+            font-size="11"
+            :fill="p.id === selectedId ? '#0B1220' : '#475569'"
+            :font-weight="p.id === selectedId ? 600 : 400"
+          >
+            {{ p.name }}
+          </text>
+        </g>
+      </svg>
+
+      <div class="absolute bottom-3 left-3 flex items-center gap-2 rounded-lg bg-white/90 px-2.5 py-1.5 text-[10px] text-slateish-500 shadow-sm backdrop-blur">
+        <Move class="h-3 w-3" />
+        点击任意位置获取经纬度 · 示意图模式
+      </div>
+    </div>
+
+    <div
+      v-if="mode === 'amap'"
+      class="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg bg-white/90 px-2.5 py-1.5 text-[10px] text-slateish-500 shadow-sm backdrop-blur"
+    >
+      <MapPin class="h-3 w-3 text-brand-500" />
+      高德地图 · 点击地图获取坐标
+    </div>
+
+    <!-- 图例 -->
+    <div class="absolute bottom-3 right-3 flex max-w-[45%] flex-wrap justify-end gap-1.5">
+      <span
+        v-for="(label, key) in POINT_CATEGORY"
+        :key="key"
+        class="flex items-center gap-1 rounded-md bg-white/85 px-1.5 py-0.5 text-[10px] text-slateish-500 shadow-sm backdrop-blur"
+      >
+        <span class="h-1.5 w-1.5 rounded-full" :style="{ background: CAT_COLOR[key] }" />
+        {{ label }}
+      </span>
+    </div>
+  </div>
+</template>

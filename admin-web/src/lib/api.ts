@@ -1,0 +1,182 @@
+/**
+ * 统一请求层：携带令牌、规范化错误、处理 401 跳转。
+ */
+
+export const API_BASE: string = import.meta.env.VITE_API_BASE || '/api/v1'
+const TOKEN_KEY = 'fresh_admin_token'
+const REFRESH_KEY = 'fresh_admin_refresh'
+
+export class ApiError extends Error {
+  code: string
+  status: number
+  detail: unknown
+
+  constructor(message: string, code = 'ERROR', status = 0, detail: unknown = null) {
+    super(message)
+    this.code = code
+    this.status = status
+    this.detail = detail
+  }
+}
+
+export function getToken(): string {
+  return localStorage.getItem(TOKEN_KEY) || ''
+}
+
+export function setTokens(access: string, refresh?: string): void {
+  localStorage.setItem(TOKEN_KEY, access)
+  if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
+}
+
+export function clearTokens(): void {
+  localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem(REFRESH_KEY)
+}
+
+export function getRefreshToken(): string {
+  return localStorage.getItem(REFRESH_KEY) || ''
+}
+
+type Query = Record<string, string | number | boolean | null | undefined>
+
+function buildUrl(path: string, query?: Query): string {
+  const url = `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
+  if (!query) return url
+  const params = new URLSearchParams()
+  Object.entries(query).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') params.append(k, String(v))
+  })
+  const qs = params.toString()
+  return qs ? `${url}?${qs}` : url
+}
+
+let refreshing: Promise<boolean> | null = null
+
+async function tryRefresh(): Promise<boolean> {
+  const refresh = getRefreshToken()
+  if (!refresh) return false
+  if (!refreshing) {
+    refreshing = fetch(buildUrl('/admin/auth/refresh'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refresh }),
+    })
+      .then(async (res) => {
+        if (!res.ok) return false
+        const data = await res.json()
+        setTokens(data.access_token, data.refresh_token)
+        return true
+      })
+      .catch(() => false)
+      .finally(() => {
+        window.setTimeout(() => {
+          refreshing = null
+        }, 500)
+      })
+  }
+  return refreshing
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
+  body?: unknown
+  query?: Query
+  headers?: Record<string, string>
+  raw?: boolean
+  retried?: boolean
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, query, headers = {}, retried = false } = options
+  const token = getToken()
+  const isForm = body instanceof FormData
+
+  const init: RequestInit = {
+    method,
+    headers: {
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+  }
+  if (body !== undefined && method !== 'GET') {
+    init.body = isForm ? (body as FormData) : JSON.stringify(body)
+  }
+
+  let res: Response
+  let failure: unknown = null
+  try {
+    res = await fetch(buildUrl(path, query), init)
+  } catch (err) {
+    failure = err
+    console.error('[api] 网络请求失败', path, err)
+    throw new ApiError('网络连接失败，请检查后端服务是否启动', 'NETWORK_ERROR', 0, err)
+  }
+
+  if (res.status === 401 && !retried) {
+    const ok = await tryRefresh()
+    if (ok) return request<T>(path, { ...options, retried: true })
+    clearTokens()
+    if (!location.hash.includes('/login')) {
+      location.hash = '#/login'
+    }
+    throw new ApiError('登录状态已过期，请重新登录', 'UNAUTHORIZED', 401, failure)
+  }
+
+  const text = await res.text()
+  let payload: unknown = null
+  if (text) {
+    try {
+      payload = JSON.parse(text)
+    } catch {
+      payload = text
+    }
+  }
+
+  if (!res.ok) {
+    const obj = (payload || {}) as Record<string, unknown>
+    throw new ApiError(
+      typeof obj.message === 'string' ? obj.message : `请求失败（${res.status}）`,
+      typeof obj.code === 'string' ? obj.code : 'HTTP_ERROR',
+      res.status,
+      obj.detail ?? null,
+    )
+  }
+  return payload as T
+}
+
+export const api = {
+  get: <T>(path: string, query?: Query) => request<T>(path, { query }),
+  post: <T>(path: string, body?: unknown, query?: Query) => request<T>(path, { method: 'POST', body, query }),
+  put: <T>(path: string, body?: unknown, query?: Query) => request<T>(path, { method: 'PUT', body, query }),
+  del: <T>(path: string, query?: Query) => request<T>(path, { method: 'DELETE', query }),
+  upload: <T>(path: string, form: FormData) => request<T>(path, { method: 'POST', body: form }),
+  async download(path: string, query?: Query, filename = 'download.xlsx'): Promise<void> {
+    const token = getToken()
+    const res = await fetch(buildUrl(path, query), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!res.ok) throw new ApiError('下载失败', 'DOWNLOAD_ERROR', res.status)
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  },
+}
+
+export interface Paged<T> {
+  items: T[]
+  total: number
+  page: number
+  size: number
+  pages: number
+}
+
+export function mediaUrl(path: string): string {
+  if (!path) return ''
+  if (path.startsWith('http')) return path
+  return path
+}

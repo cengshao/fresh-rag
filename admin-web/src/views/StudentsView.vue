@@ -1,0 +1,492 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import {
+  BadgeCheck, CircleCheck, CircleX, Download, FileSpreadsheet, Search, Upload, X,
+} from 'lucide-vue-next'
+import PageHeader from '@/components/PageHeader.vue'
+import DataTable from '@/components/DataTable.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiBadge from '@/components/ui/UiBadge.vue'
+import UiModal from '@/components/ui/UiModal.vue'
+import { api, type Paged } from '@/lib/api'
+import { currentCampus } from '@/lib/campus'
+import { CHECKIN_STATUS, PROGRESS_STATUS, formatDateTime, truncate } from '@/lib/format'
+import { reportError, toast } from '@/lib/toast'
+import type { ColumnSpec, Department, ProgressOverview, Student } from '@/lib/types'
+
+interface ImportResult {
+  total: number
+  created: number
+  updated: number
+  failed: number
+  errors: { row: number; message: string }[]
+}
+
+const rows = ref<Student[]>([])
+const total = ref(0)
+const page = ref(1)
+const loading = ref(true)
+const keyword = ref('')
+const deptFilter = ref('')
+const statusFilter = ref('')
+const departments = ref<Department[]>([])
+const stats = ref<Record<string, unknown>>({})
+const importOpen = ref(false)
+const importing = ref(false)
+const importFile = ref<File | null>(null)
+const importResult = ref<ImportResult | null>(null)
+
+const detailOpen = ref(false)
+const detail = ref<Student | null>(null)
+const progress = ref<ProgressOverview | null>(null)
+const materials = ref<{ id: string; label: string; file_name: string; file_path: string; status: string; review_comment: string; node_id: string | null }[]>([])
+const detailLoading = ref(false)
+const reviewing = ref('')
+
+const columns: ColumnSpec[] = [
+  { key: 'student_no', label: '学号', width: '130px', mono: true },
+  { key: 'name', label: '姓名', width: '100px' },
+  { key: 'department_name', label: '院系', max: 16 },
+  { key: 'class_name', label: '班级', width: '130px' },
+  { key: 'dorm_name', label: '宿舍', max: 14 },
+  { key: 'progress_percent', label: '完成度', width: '150px' },
+  { key: 'checkin_status', label: '状态', width: '100px' },
+]
+
+const statCards = computed(() => [
+  { label: '应报到', value: (stats.value.total as number) ?? 0, tone: 'text-ink-900' },
+  { label: '已完成', value: (stats.value.checked_in as number) ?? 0, tone: 'text-emerald-600' },
+  { label: '办理中', value: (stats.value.in_progress as number) ?? 0, tone: 'text-amber-600' },
+  { label: '待审材料', value: (stats.value.pending_review as number) ?? 0, tone: 'text-brand-600' },
+])
+
+async function load(): Promise<void> {
+  loading.value = true
+  try {
+    const data = await api.get<Paged<Student>>('/admin/students', {
+      page: page.value,
+      size: 20,
+      q: keyword.value || undefined,
+      campus_id: currentCampus.value?.id,
+      department_id: deptFilter.value || undefined,
+      checkin_status: statusFilter.value || undefined,
+    })
+    rows.value = data.items
+    total.value = data.total
+  } catch (err) {
+    reportError(err, '加载新生列表失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadMeta(): Promise<void> {
+  if (!currentCampus.value) return
+  try {
+    const [ds, st] = await Promise.all([
+      api.get<Paged<Department>>('/admin/school/departments', { campus_id: currentCampus.value.id, size: 100 }),
+      api.get<Record<string, unknown>>('/admin/students/stats', { campus_id: currentCampus.value.id }),
+    ])
+    departments.value = ds.items
+    stats.value = st
+  } catch (err) {
+    console.error('[students] 加载统计失败', err)
+  }
+}
+
+let timer: number | undefined
+function onSearch(): void {
+  window.clearTimeout(timer)
+  timer = window.setTimeout(() => {
+    page.value = 1
+    load()
+  }, 280)
+}
+
+async function openDetail(row: Record<string, unknown>): Promise<void> {
+  detailOpen.value = true
+  detail.value = row as unknown as Student
+  detailLoading.value = true
+  progress.value = null
+  materials.value = []
+  try {
+    const [p, m] = await Promise.all([
+      api.get<ProgressOverview>(`/admin/students/${row.id}/progress`),
+      api.get<typeof materials.value>(`/admin/students/${row.id}/materials`),
+    ])
+    progress.value = p
+    materials.value = m
+  } catch (err) {
+    reportError(err, '加载报到详情失败')
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+async function reviewNode(nodeId: string, status: 'verified' | 'rejected'): Promise<void> {
+  if (!detail.value) return
+  let reason = ''
+  if (status === 'rejected') {
+    reason = window.prompt('请填写驳回原因，便于新生修改：') || ''
+    if (!reason.trim()) return
+  }
+  reviewing.value = nodeId
+  try {
+    progress.value = await api.post<ProgressOverview>(
+      `/admin/students/${detail.value.id}/nodes/${nodeId}/review`,
+      { status, reason },
+    )
+    toast.success(status === 'verified' ? '环节已通过' : '已驳回并通知新生')
+    await load()
+    await loadMeta()
+  } catch (err) {
+    reportError(err, '审核失败')
+  } finally {
+    reviewing.value = ''
+  }
+}
+
+async function reviewMaterial(id: string, status: 'approved' | 'rejected'): Promise<void> {
+  let comment = ''
+  if (status === 'rejected') {
+    comment = window.prompt('请填写材料驳回原因：') || ''
+    if (!comment.trim()) return
+  }
+  reviewing.value = id
+  try {
+    await api.post(`/admin/students/materials/${id}/review`, { status, comment })
+    toast.success(status === 'approved' ? '材料已通过' : '材料已驳回')
+    if (detail.value) {
+      materials.value = await api.get<typeof materials.value>(`/admin/students/${detail.value.id}/materials`)
+    }
+    await loadMeta()
+  } catch (err) {
+    reportError(err, '材料审核失败')
+  } finally {
+    reviewing.value = ''
+  }
+}
+
+function pickImport(e: Event): void {
+  importFile.value = (e.target as HTMLInputElement).files?.[0] || null
+}
+
+async function doImport(): Promise<void> {
+  if (!importFile.value || !currentCampus.value) {
+    toast.error('请选择名单文件')
+    return
+  }
+  importing.value = true
+  importResult.value = null
+  try {
+    const form = new FormData()
+    form.append('campus_id', currentCampus.value.id)
+    form.append('file', importFile.value)
+    const res = await api.upload<ImportResult>('/admin/students/import', form)
+    importResult.value = res
+    toast.success(`导入完成：新增 ${res?.created ?? 0}，更新 ${res?.updated ?? 0}`)
+    await load()
+    await loadMeta()
+  } catch (err) {
+    reportError(err, '导入失败')
+  } finally {
+    importing.value = false
+  }
+}
+
+function downloadTemplate(): void {
+  api.download('/admin/students/import-template', {}, '新生导入模板.xlsx')
+}
+
+function exportList(): void {
+  api.download('/admin/students/export', { campus_id: currentCampus.value?.id }, '新生报到情况.xlsx')
+}
+
+watch([() => currentCampus.value?.id, page, deptFilter, statusFilter], load)
+onMounted(() => {
+  load()
+  loadMeta()
+})
+</script>
+
+<template>
+  <div>
+    <PageHeader
+      eyebrow="Freshman Records"
+      title="新生管理"
+      description="导入新生名单、查看报到进度、审核材料与现场核验。身份证号等敏感信息已加密存储并脱敏展示。"
+    >
+      <UiButton variant="outline" size="sm" @click="downloadTemplate">
+        <template #icon><FileSpreadsheet class="h-3.5 w-3.5" /></template>
+        导入模板
+      </UiButton>
+      <UiButton variant="outline" size="sm" @click="exportList">
+        <template #icon><Download class="h-3.5 w-3.5" /></template>
+        导出
+      </UiButton>
+      <UiButton size="sm" @click="importOpen = true">
+        <template #icon><Upload class="h-3.5 w-3.5" /></template>
+        导入名单
+      </UiButton>
+    </PageHeader>
+
+    <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div v-for="c in statCards" :key="c.label" class="card px-4 py-3">
+        <p class="text-[11px] text-slateish-500">{{ c.label }}</p>
+        <p class="num mt-1 text-xl font-semibold" :class="c.tone">{{ c.value }}</p>
+      </div>
+    </div>
+
+    <section class="card overflow-hidden">
+      <header class="flex flex-wrap items-center gap-2 border-b border-paper-line px-4 py-3">
+        <div class="relative">
+          <Search class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slateish-400" />
+          <input
+            v-model="keyword"
+            class="field w-56 py-1.5 pl-8 text-[13px]"
+            placeholder="学号 / 姓名 / 手机号"
+            @input="onSearch"
+          />
+        </div>
+        <select v-model="deptFilter" class="field w-44 cursor-pointer py-1.5 text-[13px]">
+          <option value="">全部院系</option>
+          <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
+        </select>
+        <select v-model="statusFilter" class="field w-36 cursor-pointer py-1.5 text-[13px]">
+          <option value="">全部状态</option>
+          <option value="not_started">未开始</option>
+          <option value="in_progress">办理中</option>
+          <option value="checked_in">已完成</option>
+        </select>
+        <span class="ml-auto text-[11px] text-slateish-400">共 {{ total }} 名新生</span>
+      </header>
+
+      <DataTable
+        :columns="columns"
+        :rows="rows as unknown as Record<string, unknown>[]"
+        :loading="loading"
+        :page="page"
+        :total="total"
+        empty-text="还没有新生数据"
+        empty-hint="下载导入模板填写名单后上传，或先手动新增一名新生试跑流程。"
+        @update:page="page = $event"
+      >
+        <template #cell-progress_percent="{ row }">
+          <div class="flex items-center gap-2">
+            <div class="h-1.5 w-20 overflow-hidden rounded-full bg-ink-900/[0.07]">
+              <div
+                class="h-full rounded-full bg-gradient-to-r from-brand-500 to-teal-500 transition-[width] duration-500"
+                :style="{ width: `${(row as unknown as Student).progress_percent}%` }"
+              />
+            </div>
+            <span class="num text-[11px] text-slateish-500">{{ (row as unknown as Student).progress_percent }}%</span>
+          </div>
+        </template>
+
+        <template #cell-checkin_status="{ row }">
+          <UiBadge
+            :tone="CHECKIN_STATUS[(row as unknown as Student).checkin_status]?.tone || 'slate'"
+            dot
+          >
+            {{ CHECKIN_STATUS[(row as unknown as Student).checkin_status]?.label || '未开始' }}
+          </UiBadge>
+        </template>
+
+        <template #actions="{ row }">
+          <button
+            class="rounded-md px-2 py-1 text-[12px] text-brand-600 transition hover:bg-brand-50"
+            @click="openDetail(row as Record<string, unknown>)"
+          >
+            详情
+          </button>
+        </template>
+      </DataTable>
+    </section>
+
+    <!-- 详情抽屉 -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-250 ease-out"
+        enter-from-class="opacity-0"
+        leave-active-class="transition duration-150 ease-in"
+        leave-to-class="opacity-0"
+      >
+        <div v-if="detailOpen" class="fixed inset-0 z-50 flex justify-end">
+          <div class="absolute inset-0 bg-ink-950/40 backdrop-blur-[2px]" @click="detailOpen = false" />
+          <aside class="relative flex h-full w-full max-w-[560px] animate-fade-up flex-col bg-white shadow-lift">
+            <header class="flex items-start justify-between border-b border-paper-line px-6 py-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="display text-lg text-ink-900">{{ detail?.name }}</h3>
+                  <UiBadge :tone="CHECKIN_STATUS[detail?.checkin_status || '']?.tone || 'slate'" dot>
+                    {{ CHECKIN_STATUS[detail?.checkin_status || '']?.label }}
+                  </UiBadge>
+                </div>
+                <p class="num mt-0.5 text-[11px] text-slateish-400">
+                  {{ detail?.student_no }} · {{ detail?.department_name }} · {{ detail?.class_name }}
+                </p>
+              </div>
+              <button class="rounded p-1.5 text-slateish-400 hover:bg-ink-900/5" @click="detailOpen = false">
+                <X class="h-4 w-4" />
+              </button>
+            </header>
+
+            <div class="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+              <div v-if="detailLoading" class="space-y-3">
+                <div v-for="i in 5" :key="i" class="skeleton h-16 w-full" />
+              </div>
+
+              <template v-else>
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12px]">
+                  <div><dt class="text-slateish-400">身份证号</dt><dd class="num mt-0.5 text-ink-800">{{ detail?.id_card_mask }}</dd></div>
+                  <div><dt class="text-slateish-400">联系电话</dt><dd class="num mt-0.5 text-ink-800">{{ detail?.phone || '—' }}</dd></div>
+                  <div><dt class="text-slateish-400">专业</dt><dd class="mt-0.5 text-ink-800">{{ detail?.major_name || '—' }}</dd></div>
+                  <div><dt class="text-slateish-400">宿舍</dt><dd class="mt-0.5 text-ink-800">{{ detail?.dorm_name }} {{ detail?.room_no }}-{{ detail?.bed_no }}</dd></div>
+                  <div><dt class="text-slateish-400">生源地</dt><dd class="mt-0.5 text-ink-800">{{ detail?.hometown || '—' }}</dd></div>
+                  <div><dt class="text-slateish-400">报到时间</dt><dd class="mt-0.5 text-ink-800">{{ detail?.checkin_at ? formatDateTime(detail.checkin_at) : '—' }}</dd></div>
+                </dl>
+
+                <div class="mt-5">
+                  <div class="mb-2 flex items-center justify-between">
+                    <p class="eyebrow">报到流程</p>
+                    <span class="num text-[11px] text-slateish-400">
+                      {{ progress?.completed }}/{{ progress?.total }} · {{ progress?.percent }}%
+                    </span>
+                  </div>
+                  <div class="space-y-1.5">
+                    <div
+                      v-for="item in progress?.items || []"
+                      :key="item.node_id"
+                      class="rounded-lg border border-paper-line px-3 py-2"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <p class="flex items-center gap-1.5 text-[12px] font-medium text-ink-800">
+                            <span class="num text-slateish-400">{{ item.order_no }}</span>
+                            {{ item.name }}
+                            <span v-if="item.material_count" class="tag bg-ink-900/[0.04] text-[10px]">
+                              {{ item.material_count }} 份材料
+                            </span>
+                          </p>
+                          <p v-if="item.reject_reason" class="mt-0.5 text-[11px] text-red-500">
+                            驳回原因：{{ item.reject_reason }}
+                          </p>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-1.5">
+                          <UiBadge :tone="PROGRESS_STATUS[item.status]?.tone || 'slate'">
+                            {{ PROGRESS_STATUS[item.status]?.label || item.status }}
+                          </UiBadge>
+                          <template v-if="item.status === 'submitted' && item.need_verify">
+                            <button
+                              class="rounded p-1 text-emerald-600 hover:bg-emerald-50 disabled:opacity-40"
+                              title="通过"
+                              :disabled="reviewing === item.node_id"
+                              @click="reviewNode(item.node_id, 'verified')"
+                            >
+                              <CircleCheck class="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              class="rounded p-1 text-red-500 hover:bg-red-50 disabled:opacity-40"
+                              title="驳回"
+                              :disabled="reviewing === item.node_id"
+                              @click="reviewNode(item.node_id, 'rejected')"
+                            >
+                              <CircleX class="h-3.5 w-3.5" />
+                            </button>
+                          </template>
+                        </div>
+                      </div>
+                      <p v-if="item.form_data && Object.keys(item.form_data).length" class="mt-1 text-[11px] text-slateish-400">
+                        {{ truncate(Object.entries(item.form_data).map(([k, v]) => `${k}:${v}`).join(' · '), 70) }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-5">
+                  <p class="eyebrow mb-2">提交材料</p>
+                  <div v-if="!materials.length" class="rounded-lg border border-dashed border-paper-line px-3 py-4 text-center text-[11px] text-slateish-400">
+                    该新生尚未上传材料
+                  </div>
+                  <div v-else class="space-y-1.5">
+                    <div
+                      v-for="m in materials"
+                      :key="m.id"
+                      class="flex items-center justify-between gap-2 rounded-lg border border-paper-line px-3 py-2"
+                    >
+                      <div class="min-w-0">
+                        <a
+                          :href="m.file_path.startsWith('/') ? m.file_path : `/uploads/${m.file_path}`"
+                          target="_blank"
+                          class="truncate text-[12px] font-medium text-brand-600 hover:underline"
+                        >
+                          {{ m.label || m.file_name }}
+                        </a>
+                        <p class="truncate text-[10px] text-slateish-400">{{ m.file_name }}</p>
+                      </div>
+                      <div class="flex shrink-0 items-center gap-1">
+                        <UiBadge
+                          :tone="m.status === 'approved' ? 'green' : m.status === 'rejected' ? 'red' : 'amber'"
+                        >
+                          {{ m.status === 'approved' ? '已通过' : m.status === 'rejected' ? '已驳回' : '待审核' }}
+                        </UiBadge>
+                        <template v-if="m.status === 'pending'">
+                          <button class="rounded p-1 text-emerald-600 hover:bg-emerald-50" @click="reviewMaterial(m.id, 'approved')">
+                            <CircleCheck class="h-3.5 w-3.5" />
+                          </button>
+                          <button class="rounded p-1 text-red-500 hover:bg-red-50" @click="reviewMaterial(m.id, 'rejected')">
+                            <CircleX class="h-3.5 w-3.5" />
+                          </button>
+                        </template>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <footer class="flex items-center justify-between border-t border-paper-line px-6 py-3">
+              <p class="text-[11px] text-slateish-400">完成度 {{ progress?.percent ?? 0 }}%</p>
+              <UiButton variant="outline" size="sm" @click="detailOpen = false">关闭</UiButton>
+            </footer>
+          </aside>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- 导入 -->
+    <UiModal v-model="importOpen" title="批量导入新生名单" subtitle="支持 .xlsx 与 .csv，按表头自动匹配列名" width="md">
+      <div class="space-y-4">
+        <input
+          type="file"
+          accept=".xlsx,.csv"
+          class="field cursor-pointer py-2 text-[12px] file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-[12px] file:text-brand-600"
+          @change="pickImport"
+        />
+        <div class="rounded-lg bg-paper-soft px-3 py-2.5 text-[11px] leading-relaxed text-slateish-500">
+          必填列：<span class="num text-ink-800">学号、姓名</span>；可选列：性别、身份证号、手机号、院系、专业、班级、宿舍楼、房间号、床位号、生源地。
+          学号已存在时按更新处理。
+        </div>
+
+        <div v-if="importResult" class="rounded-lg border border-paper-line p-3">
+          <div class="flex flex-wrap gap-3 text-[12px]">
+            <span>总计 <b class="num">{{ importResult.total }}</b></span>
+            <span class="text-emerald-600">新增 <b class="num">{{ importResult.created }}</b></span>
+            <span class="text-brand-600">更新 <b class="num">{{ importResult.updated }}</b></span>
+            <span class="text-red-500">失败 <b class="num">{{ importResult.failed }}</b></span>
+          </div>
+          <ul v-if="importResult.errors.length" class="mt-2 max-h-32 space-y-0.5 overflow-y-auto text-[11px] text-red-500">
+            <li v-for="(e, i) in importResult.errors" :key="i">第 {{ e.row }} 行：{{ e.message }}</li>
+          </ul>
+        </div>
+      </div>
+      <template #footer>
+        <UiButton variant="ghost" @click="importOpen = false">关闭</UiButton>
+        <UiButton :loading="importing" @click="doImport">
+          <template #icon><BadgeCheck class="h-3.5 w-3.5" /></template>
+          开始导入
+        </UiButton>
+      </template>
+    </UiModal>
+  </div>
+</template>

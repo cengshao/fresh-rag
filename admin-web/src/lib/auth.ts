@@ -1,0 +1,91 @@
+/** 登录态与权限。轻量实现，避免为单页应用引入额外的状态库。 */
+
+import { computed, reactive } from 'vue'
+import { api, clearTokens, getToken, setTokens } from './api'
+
+export interface RoleBrief {
+  id: string
+  code: string
+  name: string
+}
+
+export interface CurrentUser {
+  id: string
+  username: string
+  name: string
+  phone: string
+  email: string
+  avatar: string
+  is_superuser: boolean
+  campus_id: string | null
+  department_id: string | null
+  role: RoleBrief | null
+  permissions: string[]
+  last_login_at: string | null
+}
+
+interface AuthState {
+  user: CurrentUser | null
+  loading: boolean
+  loaded: boolean
+}
+
+export const auth = reactive<AuthState>({
+  user: null,
+  loading: false,
+  loaded: false,
+})
+
+export const isLoggedIn = computed(() => Boolean(getToken()))
+export const displayName = computed(() => auth.user?.name || auth.user?.username || '管理员')
+export const roleName = computed(() => auth.user?.role?.name || (auth.user?.is_superuser ? '超级管理员' : '—'))
+
+export function hasPerm(code: string | string[]): boolean {
+  const perms = auth.user?.permissions || []
+  if (perms.includes('*') || auth.user?.is_superuser) return true
+  const list = Array.isArray(code) ? code : [code]
+  return list.some((c) => perms.includes(c))
+}
+
+export async function login(username: string, password: string, remember = false): Promise<void> {
+  const data = await api.post<{
+    access_token: string
+    refresh_token: string
+    must_change_password: boolean
+  }>('/admin/auth/login', { username, password, remember })
+  setTokens(data.access_token, data.refresh_token)
+  await loadMe(true)
+}
+
+export async function loadMe(force = false): Promise<CurrentUser | null> {
+  if (!getToken()) {
+    auth.loaded = true
+    return null
+  }
+  if (auth.loaded && !force && auth.user) return auth.user
+  auth.loading = true
+  try {
+    const me = await api.get<CurrentUser>('/admin/auth/me')
+    auth.user = me
+    auth.loaded = true
+    return me
+  } catch (err) {
+    console.error('[auth] 获取当前用户失败', err)
+    auth.user = null
+    auth.loaded = true
+    return null
+  } finally {
+    auth.loading = false
+  }
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await api.post('/admin/auth/logout')
+  } catch (err) {
+    console.error('[auth] 退出登录接口异常', err)
+  }
+  clearTokens()
+  auth.user = null
+  auth.loaded = false
+}

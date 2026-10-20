@@ -1,0 +1,347 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  ArrowLeft, Camera, Check, CreditCard, FileText, ImagePlus, MapPin, Navigation, Trash2,
+} from 'lucide-vue-next'
+import { api } from '@/lib/api'
+import { NODE_TYPE, PROGRESS, amapNavUrl } from '@/lib/format'
+import { pushToast, reportError } from '@/lib/store'
+import type { Material, ProgressItem } from '@/lib/types'
+
+const route = useRoute()
+const router = useRouter()
+const nodeId = computed(() => String(route.params.nodeId))
+
+const item = ref<ProgressItem | null>(null)
+const materials = ref<Material[]>([])
+const form = ref<Record<string, string>>({})
+const loading = ref(true)
+const submitting = ref(false)
+const uploadingKey = ref('')
+const remark = ref('')
+
+const locked = computed(() => (item.value?.blocked_by.length ?? 0) > 0)
+const done = computed(() => ['completed', 'verified', 'submitted'].includes(item.value?.status || ''))
+
+const uploadedKeys = computed(
+  () => new Set(materials.value.filter((m) => m.status !== 'rejected').map((m) => m.material_key)),
+)
+
+const missingMaterials = computed(() =>
+  (item.value?.required_materials || []).filter((m) => m.required && !uploadedKeys.value.has(m.key)),
+)
+
+const canSubmit = computed(() => {
+  if (!item.value || locked.value || done.value) return false
+  if (missingMaterials.value.length) return false
+  return (item.value.form_fields || [])
+    .filter((f) => f.required)
+    .every((f) => String(form.value[f.key] || '').trim())
+})
+
+async function load(): Promise<void> {
+  loading.value = true
+  try {
+    item.value = await api.get<ProgressItem>(`/student/flow/${nodeId.value}`)
+    form.value = Object.fromEntries(
+      Object.entries(item.value.form_data || {}).map(([k, v]) => [k, String(v ?? '')]),
+    )
+    materials.value = await api.get<Material[]>(`/student/flow/${nodeId.value}/materials`)
+  } catch (err) {
+    reportError(err, '加载环节失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+function pickFor(materialKey: string, label: string): void {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = 'image/*,.pdf'
+  input.onchange = async () => {
+    const file = input.files?.[0]
+    if (!file) return
+    uploadingKey.value = materialKey
+    try {
+      const fd = new FormData()
+      fd.append('material_key', materialKey)
+      fd.append('label', label)
+      fd.append('file', file)
+      const created = await api.upload<Material>(`/student/flow/${nodeId.value}/materials`, fd)
+      materials.value.push(created)
+      pushToast('材料已上传', '等待辅导员审核', 'success')
+    } catch (err) {
+      reportError(err, '上传失败')
+    } finally {
+      uploadingKey.value = ''
+    }
+  }
+  input.click()
+}
+
+async function removeMaterial(id: string): Promise<void> {
+  try {
+    await api.del(`/student/flow/materials/${id}`)
+    materials.value = materials.value.filter((m) => m.id !== id)
+    pushToast('已删除', undefined, 'success')
+  } catch (err) {
+    reportError(err, '删除失败')
+  }
+}
+
+async function submit(): Promise<void> {
+  submitting.value = true
+  try {
+    await api.post(`/student/flow/${nodeId.value}/submit`, { form_data: form.value, remark: remark.value })
+    pushToast(
+      item.value?.need_verify ? '已提交，等待辅导员核验' : '环节已完成',
+      item.value?.need_verify ? '核验结果会通过消息通知你' : undefined,
+      'success',
+    )
+    await router.replace('/flow')
+  } catch (err) {
+    reportError(err, '提交失败')
+  } finally {
+    submitting.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="min-h-screen bg-paper pb-28">
+    <header class="sticky top-0 z-20 flex items-center gap-2 border-b border-paper-line bg-white/95 px-4 py-3 backdrop-blur">
+      <button class="rounded-lg p-1.5 text-ink-800" @click="router.back()">
+        <ArrowLeft class="h-5 w-5" />
+      </button>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-[15px] font-semibold text-ink-900">{{ item?.name || '环节办理' }}</p>
+        <p class="text-[10px] text-muted-400">
+          第 {{ item?.order_no }} 步 · {{ NODE_TYPE[item?.node_type || ''] || '' }}
+        </p>
+      </div>
+      <span
+        v-if="item"
+        class="chip shrink-0"
+        :class="{
+          'bg-teal-500/12 text-teal-600': ['completed', 'verified'].includes(item.status),
+          'bg-amber-50 text-amber-600': item.status === 'submitted',
+          'bg-red-50 text-red-500': item.status === 'rejected',
+          'bg-brand-50 text-brand-600': item.can_submit,
+          'bg-ink-900/[0.05] text-muted-500': item.status === 'pending',
+        }"
+      >
+        {{ PROGRESS[item.status]?.label }}
+      </span>
+    </header>
+
+    <div v-if="loading" class="space-y-3 p-4">
+      <div v-for="i in 4" :key="i" class="skeleton h-24 rounded-2xl" />
+    </div>
+
+    <template v-else-if="item">
+      <!-- 说明 -->
+      <section class="px-4 pt-4">
+        <div class="card p-4">
+          <p class="text-[12px] leading-relaxed text-muted-600">{{ item.description }}</p>
+          <div class="mt-2 flex flex-wrap gap-2 text-[10px] text-muted-400">
+            <span class="chip bg-ink-900/[0.05]">预计 {{ item.estimated_minutes }} 分钟</span>
+            <span v-if="item.need_verify" class="chip bg-brand-50 text-brand-600">需辅导员核验</span>
+            <span v-if="item.is_required" class="chip bg-ink-900/[0.05]">计入完成度</span>
+          </div>
+
+          <button
+            v-if="item.checkin_point_name"
+            class="mt-3 flex w-full items-center gap-2 rounded-xl bg-brand-50 px-3 py-2.5 text-left"
+            @click="router.push('/map')"
+          >
+            <MapPin class="h-4 w-4 shrink-0 text-brand-500" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[12px] font-medium text-brand-700">{{ item.checkin_point_name }}</p>
+              <p class="text-[10px] text-brand-500/80">点击查看位置与步行路线</p>
+            </div>
+            <Navigation class="h-4 w-4 shrink-0 text-brand-500" />
+          </button>
+        </div>
+      </section>
+
+      <div
+        v-if="locked"
+        class="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-700"
+      >
+        该环节尚未解锁，请先完成：{{ item.blocked_by.join('、') }}
+      </div>
+
+      <div
+        v-else-if="item.reject_reason"
+        class="mx-4 mt-3 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-red-600"
+      >
+        上次提交被驳回：{{ item.reject_reason }}，请修改后重新提交。
+      </div>
+
+      <!-- 材料 -->
+      <section v-if="item.required_materials.length" class="mt-4 px-4">
+        <h2 class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
+          <FileText class="h-4 w-4 text-brand-500" /> 需上传材料
+        </h2>
+        <div class="space-y-2">
+          <div v-for="m in item.required_materials" :key="m.key" class="card p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="flex items-center gap-1.5 text-[13px] font-medium text-ink-900">
+                  {{ m.label }}
+                  <span v-if="m.required" class="text-red-500">*</span>
+                </p>
+                <p class="mt-0.5 text-[10px] text-muted-400">
+                  {{ m.accept === 'pdf' ? 'PDF 文件' : '照片或截图' }} · 不超过 8MB
+                </p>
+              </div>
+              <button
+                class="tap flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1.5 text-[11px] font-medium text-brand-600 disabled:opacity-50"
+                :disabled="uploadingKey === m.key || done"
+                @click="pickFor(m.key, m.label)"
+              >
+                <Camera class="h-3.5 w-3.5" />
+                {{ uploadingKey === m.key ? '上传中' : uploadedKeys.has(m.key) ? '重新上传' : '拍照上传' }}
+              </button>
+            </div>
+
+            <div
+              v-for="file in materials.filter((x) => x.material_key === m.key)"
+              :key="file.id"
+              class="mt-2 flex items-center gap-2 rounded-lg bg-paper-soft px-2.5 py-2"
+            >
+              <ImagePlus class="h-3.5 w-3.5 shrink-0 text-muted-400" />
+              <p class="min-w-0 flex-1 truncate text-[11px] text-muted-600">{{ file.file_name }}</p>
+              <span
+                class="chip shrink-0"
+                :class="
+                  file.status === 'approved'
+                    ? 'bg-emerald-50 text-emerald-600'
+                    : file.status === 'rejected'
+                      ? 'bg-red-50 text-red-500'
+                      : 'bg-amber-50 text-amber-600'
+                "
+              >
+                {{ file.status === 'approved' ? '已通过' : file.status === 'rejected' ? '已驳回' : '待审核' }}
+              </span>
+              <button
+                v-if="file.status !== 'approved' && !done"
+                class="shrink-0 rounded p-1 text-muted-400"
+                @click="removeMaterial(file.id)"
+              >
+                <Trash2 class="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 表单 -->
+      <section v-if="item.form_fields.length" class="mt-4 px-4">
+        <h2 class="mb-2 text-[13px] font-semibold text-ink-900">填写信息</h2>
+        <div class="card space-y-3.5 p-4">
+          <label v-for="f in item.form_fields" :key="f.key" class="block">
+            <span class="mb-1.5 flex items-baseline gap-1 text-[12px] font-medium text-ink-800">
+              {{ f.label }}
+              <span v-if="f.required" class="text-red-500">*</span>
+            </span>
+            <textarea
+              v-if="f.type === 'textarea'"
+              v-model="form[f.key]"
+              rows="3"
+              class="field resize-none"
+              :placeholder="f.placeholder || `请输入${f.label}`"
+              :disabled="done"
+            />
+            <div v-else-if="f.type === 'radio'" class="flex flex-wrap gap-2">
+              <button
+                v-for="opt in f.options || []"
+                :key="opt"
+                type="button"
+                class="tap rounded-xl border px-3 py-2 text-[12px]"
+                :class="
+                  form[f.key] === opt
+                    ? 'border-brand-300 bg-brand-50 text-brand-600'
+                    : 'border-paper-line bg-white text-muted-500'
+                "
+                :disabled="done"
+                @click="form[f.key] = opt"
+              >
+                {{ opt }}
+              </button>
+            </div>
+            <input
+              v-else
+              v-model="form[f.key]"
+              :type="f.type === 'phone' ? 'tel' : f.type === 'date' ? 'date' : 'text'"
+              class="field"
+              :placeholder="f.placeholder || `请输入${f.label}`"
+              :disabled="done"
+            />
+          </label>
+        </div>
+      </section>
+
+      <!-- 缴费 -->
+      <section v-if="item.node_type === 'payment'" class="mt-4 px-4">
+        <div class="card overflow-hidden">
+          <div class="bg-gradient-to-br from-ink-800 to-ink-950 p-5 text-white">
+            <p class="text-[11px] text-white/60">应缴金额</p>
+            <p class="num mt-1 text-[30px] font-semibold leading-none">
+              ¥ {{ Number(item.config?.amount || 0).toLocaleString() }}
+            </p>
+            <p class="mt-2 text-[11px] text-white/50">
+              {{ item.config?.pay_channel || '线上支付' }} · 已开通绿色通道的同学可跳过
+            </p>
+          </div>
+          <div class="flex items-center gap-2 px-4 py-3 text-[11px] text-muted-500">
+            <CreditCard class="h-3.5 w-3.5 text-brand-500" />
+            演示环境不发起真实支付，提交即视为缴费登记成功
+          </div>
+        </div>
+      </section>
+
+      <!-- 备注 -->
+      <section v-if="!done" class="mt-4 px-4">
+        <label class="block">
+          <span class="mb-1.5 block text-[12px] font-medium text-ink-800">备注（选填）</span>
+          <textarea v-model="remark" rows="2" class="field resize-none" placeholder="有特殊情况可在此说明" />
+        </label>
+      </section>
+
+      <!-- 已提交 -->
+      <section v-if="done" class="mt-4 px-4">
+        <div class="card flex items-center gap-3 p-4">
+          <div class="grid h-9 w-9 place-items-center rounded-full bg-teal-500/12">
+            <Check class="h-4 w-4 text-teal-600" />
+          </div>
+          <div>
+            <p class="text-[13px] font-medium text-ink-900">
+              {{ item.status === 'submitted' ? '已提交，等待辅导员核验' : '该环节已完成' }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-muted-400">
+              {{ item.verified_at ? `核验时间 ${item.verified_at.slice(0, 16).replace('T', ' ')}` : '可在「我的」中查看处理进度' }}
+            </p>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <!-- 底部提交 -->
+    <footer
+      v-if="item && !done && !locked"
+      class="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-paper-line bg-white/95 px-4 py-3 backdrop-blur safe-bottom"
+    >
+      <button class="btn-primary" :disabled="!canSubmit || submitting" @click="submit">
+        <template v-if="submitting">提交中…</template>
+        <template v-else-if="missingMaterials.length">
+          还需上传 {{ missingMaterials.length }} 份材料
+        </template>
+        <template v-else>{{ item.need_verify ? '提交并等待核验' : '确认完成' }}</template>
+      </button>
+    </footer>
+  </div>
+</template>
