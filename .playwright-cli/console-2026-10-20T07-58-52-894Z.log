@@ -1,5 +1,0 @@
-[     254ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://127.0.0.1:5173/api/v1/admin/map/points/all?campus_id=1c46eb6a-7cb1-4405-afde-ca758578f711:0
-[     255ms] [ERROR] [toast] ApiError: 服务内部错误，请稍后重试
-    at request (http://127.0.0.1:5173/src/lib/api.ts:105:11)
-    at async Promise.all (index 0)
-    at async load (http://127.0.0.1:5173/src/views/MapView.vue:115:31) @ http://127.0.0.1:5173/src/lib/toast.ts:19

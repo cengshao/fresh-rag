@@ -31,7 +31,12 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Test artifacts
+# Test artifacts / 本地调试产物
 test-results/
 playwright-report/
 screenshots/
+.playwright-cli/
+*-dev.log
+admin-*.png
+h5-*.png
+h5login.yaml
