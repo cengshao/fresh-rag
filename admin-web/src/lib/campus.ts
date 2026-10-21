@@ -29,6 +29,14 @@ export function setCampus(id: string): void {
   localStorage.setItem(STORAGE_KEY, id)
 }
 
+/** 切换学校后清空校区缓存，避免带着上一所学校的校区发请求。 */
+export function resetCampus(): void {
+  campusState.items = []
+  campusState.currentId = ''
+  campusState.loaded = false
+  localStorage.removeItem(STORAGE_KEY)
+}
+
 export async function loadCampuses(force = false): Promise<Campus[]> {
   if (campusState.loaded && !force) return campusState.items
   try {

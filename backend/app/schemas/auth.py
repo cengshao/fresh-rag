@@ -17,6 +17,7 @@ class AdminLoginRequest(BaseModel):
 
 
 class StudentLoginRequest(BaseModel):
+    school_id: uuid.UUID | None = Field(default=None, description="所属学校；多校平台必填")
     student_no: str = Field(min_length=4, max_length=40)
     password: str = Field(min_length=6, max_length=64)
     consent: bool = False
@@ -28,6 +29,12 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     must_change_password: bool = False
+    # 多校相关
+    school_id: uuid.UUID | None = None
+    school_name: str = ""
+    school_status: str = ""
+    is_platform_admin: bool = False
+    need_school_select: bool = False
 
 
 class RefreshRequest(BaseModel):
@@ -53,6 +60,9 @@ class MeResponse(ORMModel):
     email: str = ""
     avatar: str = ""
     is_superuser: bool = False
+    is_platform_admin: bool = False
+    school_id: uuid.UUID | None = None
+    school_name: str = ""
     campus_id: uuid.UUID | None = None
     department_id: uuid.UUID | None = None
     role: RoleBrief | None = None

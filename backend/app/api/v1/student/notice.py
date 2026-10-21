@@ -1,4 +1,4 @@
-"""学生端—公告与常见问题。"""
+"""学生端—公告与常见问题（按学生所属学校隔离）。"""
 
 from __future__ import annotations
 
@@ -21,7 +21,9 @@ async def notices(
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ):
-    return await public_notices(campus_id=student.campus_id, limit=limit, db=db)
+    return await public_notices(
+        school_id=student.school_id, campus_id=student.campus_id, limit=limit, db=db
+    )
 
 
 @router.get("/{notice_id}", summary="公告详情")
@@ -39,4 +41,6 @@ async def faqs(
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ):
-    return await public_faqs(campus_id=student.campus_id, limit=limit, db=db)
+    return await public_faqs(
+        school_id=student.school_id, campus_id=student.campus_id, limit=limit, db=db
+    )

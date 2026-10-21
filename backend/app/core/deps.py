@@ -10,10 +10,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AuthError, PermissionError_
+from app.core.exceptions import AuthError, PermissionError_, SchoolSuspendedError
 from app.core.security import decode_token
 from app.db.session import get_db
-from app.models import Student, User
+from app.models import School, Student, User
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -78,11 +78,20 @@ async def get_current_student(
         student_id = uuid.UUID(str(payload.get("sub")))
     except (ValueError, TypeError):
         raise AuthError("登录状态无效，请重新登录") from None
-    student = (
-        await db.execute(select(Student).where(Student.id == student_id))
-    ).scalar_one_or_none()
-    if student is None or not student.is_active:
+    row = (
+        await db.execute(
+            select(Student, School.status)
+            .join(School, School.id == Student.school_id)
+            .where(Student.id == student_id)
+        )
+    ).first()
+    if row is None:
         raise AuthError("账号不存在或已被停用")
+    student, school_status = row
+    if not student.is_active:
+        raise AuthError("账号不存在或已被停用")
+    if school_status not in ("active", "trial"):
+        raise SchoolSuspendedError()
     request.state.student = student
     return student
 

@@ -18,7 +18,12 @@ PROGRESS_STATUS = ("pending", "in_progress", "submitted", "verified", "rejected"
 
 class Student(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "students"
+    # 学号只在同一学校内唯一：不同学校可以有相同学号
+    __table_args__ = (UniqueConstraint("school_id", "student_no", name="uq_student_no_per_school"),)
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), index=True
     )
@@ -32,7 +37,7 @@ class Student(UUIDMixin, TimestampMixin, Base):
         Uuid(as_uuid=True), ForeignKey("dorm_buildings.id", ondelete="SET NULL"), nullable=True
     )
 
-    student_no: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    student_no: Mapped[str] = mapped_column(String(40), index=True)
     name: Mapped[str] = mapped_column(String(60), index=True)
     gender: Mapped[str] = mapped_column(String(10), default="")
     id_card_encrypted: Mapped[str] = mapped_column(Text, default="")

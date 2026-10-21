@@ -15,12 +15,44 @@ export const session = reactive<State>({ me: null, loading: false, loaded: false
 export const isLoggedIn = computed(() => Boolean(getToken()))
 export const initials = computed(() => session.me?.name?.slice(-1) || '新')
 
-export async function loginStudent(studentNo: string, password: string, consent: boolean): Promise<void> {
+const LAST_SCHOOL_KEY = 'fresh_student_school'
+
+export interface SchoolBrief {
+  id: string
+  name: string
+  short_name: string
+  code: string
+  logo_url: string
+  theme_color: string
+  status: string
+  campus_count: number
+}
+
+/** 记住上次选择的学校，下次打开登录页自动回填。 */
+export function lastSchoolId(): string {
+  return localStorage.getItem(LAST_SCHOOL_KEY) || ''
+}
+
+export function rememberSchool(id: string): void {
+  localStorage.setItem(LAST_SCHOOL_KEY, id)
+}
+
+export async function fetchSchools(keyword = ''): Promise<SchoolBrief[]> {
+  return api.get<SchoolBrief[]>('/public/schools', { q: keyword })
+}
+
+export async function loginStudent(
+  schoolId: string,
+  studentNo: string,
+  password: string,
+  consent: boolean,
+): Promise<void> {
   const data = await api.post<{ access_token: string; refresh_token: string; must_change_password: boolean }>(
     '/student/auth/login',
-    { student_no: studentNo, password, consent },
+    { school_id: schoolId, student_no: studentNo, password, consent },
   )
   setTokens(data.access_token, data.refresh_token)
+  rememberSchool(schoolId)
   await loadMe(true)
 }
 

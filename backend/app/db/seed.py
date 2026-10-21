@@ -1,11 +1,16 @@
-"""种子数据写入（幂等）。"""
+"""种子数据写入（幂等）。
+
+多校架构下的两段式种子：
+
+- ``seed_baseline``：权限、角色、平台超管。**不创建任何学校**，生产环境只跑这一段。
+- ``seed_demo_school``：按需创建「启明大学」演示校（含院系、流程、地图、知识库、新生），
+  仅用于本地演示与自动化测试。
+"""
 
 from __future__ import annotations
 
 import hashlib
-import uuid
 from datetime import date, datetime, timezone
-from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,24 +54,66 @@ async def _upsert_roles(db: AsyncSession, perms: dict[str, Permission]) -> dict[
     return existing
 
 
-async def run_seed(db: AsyncSession) -> None:
+async def seed_baseline(db: AsyncSession) -> dict[str, Role]:
+    """权限 + 角色 + 平台超管账号（不创建学校）。"""
     perms = await _upsert_permissions(db)
     roles = await _upsert_roles(db, perms)
 
-    if (await db.execute(select(School))).scalars().first():
-        return
+    admin = (
+        await db.execute(select(User).where(User.username == settings.DEFAULT_ADMIN_USERNAME))
+    ).scalar_one_or_none()
+    if admin is None:
+        db.add(
+            User(
+                username=settings.DEFAULT_ADMIN_USERNAME,
+                password_hash=hash_password(settings.DEFAULT_ADMIN_PASSWORD),
+                name="平台管理员",
+                is_superuser=True,
+                is_active=True,
+                school_id=None,
+                role_id=roles["super_admin"].id,
+            )
+        )
+        logger.info("已创建平台超管账号：%s", settings.DEFAULT_ADMIN_USERNAME)
+    await db.flush()
+    return roles
+
+
+async def run_seed(db: AsyncSession) -> None:
+    """应用启动时的幂等种子（仅基线数据，不再自动建校）。"""
+    await seed_baseline(db)
+
+
+async def seed_demo_school(db: AsyncSession) -> School | None:
+    """创建「启明大学」演示校；已存在则直接返回。"""
+    existing = (
+        await db.execute(select(School).where(School.code == D.SCHOOL["code"]))
+    ).scalar_one_or_none()
+    if existing is not None:
+        logger.info("演示学校已存在：%s", existing.name)
+        return existing
+
+    roles = {r.code: r for r in (await db.execute(select(Role))).scalars().all()}
+    if not roles:
+        roles = await _upsert_roles(db, await _upsert_permissions(db))
 
     school = School(
         **{k: v for k, v in D.SCHOOL.items() if k not in ("report_start", "report_end")},
         report_start=date.fromisoformat(D.SCHOOL["report_start"]),
         report_end=date.fromisoformat(D.SCHOOL["report_end"]),
+        status="active",
+        initialized_at=date.today(),
+        contact_name="学生工作处",
+        contact_phone=D.SCHOOL["phone"],
     )
     db.add(school)
     await db.flush()
+    sid = school.id
 
+    # ---- 校区 ----
     campuses: dict[str, Campus] = {}
     for item in D.CAMPUSES:
-        c = Campus(school_id=school.id, **item)
+        c = Campus(school_id=sid, **item)
         db.add(c)
         campuses[item["code"]] = c
     await db.flush()
@@ -76,7 +123,7 @@ async def run_seed(db: AsyncSession) -> None:
     dept_by_code: dict[str, Department] = {}
     for idx, (name, code, contact, phone, location, desc) in enumerate(D.DEPARTMENTS):
         d = Department(
-            campus_id=main.id, name=name, code=code, contact=contact,
+            school_id=sid, campus_id=main.id, name=name, code=code, contact=contact,
             phone=phone, location=location, description=desc, sort_order=idx,
         )
         db.add(d)
@@ -98,8 +145,9 @@ async def run_seed(db: AsyncSession) -> None:
     points: dict[str, CheckinPoint] = {}
     for name, code, ptype, addr, lng, lat, open_time, contact, phone in D.CHECKIN_POINTS:
         p = CheckinPoint(
-            campus_id=main.id, name=name, code=code, point_type=ptype, address=addr,
-            longitude=lng, latitude=lat, open_time=open_time, contact=contact, phone=phone,
+            school_id=sid, campus_id=main.id, name=name, code=code, point_type=ptype,
+            address=addr, longitude=lng, latitude=lat, open_time=open_time,
+            contact=contact, phone=phone,
         )
         db.add(p)
         points[name] = p
@@ -108,8 +156,8 @@ async def run_seed(db: AsyncSession) -> None:
     dorms: dict[str, DormBuilding] = {}
     for idx, (name, code, gender, floors, rooms, capacity) in enumerate(D.DORMS):
         b = DormBuilding(
-            campus_id=main.id, name=name, code=code, gender=gender, floors=floors,
-            rooms=rooms, capacity=capacity, sort_order=idx,
+            school_id=sid, campus_id=main.id, name=name, code=code, gender=gender,
+            floors=floors, rooms=rooms, capacity=capacity, sort_order=idx,
             checkin_point_id=points["南门新生接待总站"].id,
             longitude=118.9561 + idx * 0.0008, latitude=32.1131 + (idx % 3) * 0.0006,
         )
@@ -119,7 +167,7 @@ async def run_seed(db: AsyncSession) -> None:
 
     # ---- 迎新流程模板 ----
     template = FlowTemplate(
-        campus_id=main.id, name="2026 级新生报到流程", code="freshman-2026",
+        school_id=sid, campus_id=main.id, name="2026 级新生报到流程", code="freshman-2026",
         version=1, status="published", is_active=True, audience="all",
         description="覆盖线上信息确认、材料上传、宿舍确认、缴费与现场核验的完整报到链路。",
         published_at=datetime.now(timezone.utc),
@@ -148,9 +196,9 @@ async def run_seed(db: AsyncSession) -> None:
     map_points: dict[str, MapPoint] = {}
     for idx, (name, cat, lng, lat, desc, open_time, key_point) in enumerate(D.MAP_POINTS):
         mp = MapPoint(
-            campus_id=main.id, name=name, category=cat, longitude=lng, latitude=lat,
-            description=desc, open_time=open_time, is_key_point=key_point, sort_order=idx,
-            checkin_point_id=points[name].id if name in points else None,
+            school_id=sid, campus_id=main.id, name=name, category=cat, longitude=lng,
+            latitude=lat, description=desc, open_time=open_time, is_key_point=key_point,
+            sort_order=idx, checkin_point_id=points[name].id if name in points else None,
         )
         db.add(mp)
         map_points[name] = mp
@@ -167,32 +215,34 @@ async def run_seed(db: AsyncSession) -> None:
             item["waypoints"],
             item["route_type"],
         )
-        route = MapRoute(
-            campus_id=main.id, name=item["name"], route_type=item["route_type"],
+        db.add(MapRoute(
+            school_id=sid, campus_id=main.id, name=item["name"], route_type=item["route_type"],
             from_point_id=start.id, to_point_id=end.id,
             waypoints=item["waypoints"], distance_m=geometry["distance_m"],
             duration_min=geometry["duration_min"], polyline=geometry["polyline"],
-            description=item["description"],
-            steps=item["steps"], is_recommended=item["is_recommended"],
-        )
-        db.add(route)
+            description=item["description"], steps=item["steps"],
+            is_recommended=item["is_recommended"],
+        ))
 
     # ---- 公告与 FAQ ----
     now = datetime.now(timezone.utc)
     for title, summary, ntype, is_top, content in D.NOTICES:
         db.add(Notice(
-            campus_id=main.id, title=title, summary=summary, notice_type=ntype,
-            is_top=is_top, status="published", content=content, published_at=now,
-            author_name="学生工作处",
+            school_id=sid, campus_id=main.id, title=title, summary=summary,
+            notice_type=ntype, is_top=is_top, status="published", content=content,
+            published_at=now, author_name="学生工作处",
         ))
     for q, a, cat, kw, hot in D.FAQS:
-        db.add(Faq(campus_id=main.id, question=q, answer=a, category=cat, keywords=kw, is_hot=hot))
+        db.add(Faq(
+            school_id=sid, campus_id=main.id, question=q, answer=a,
+            category=cat, keywords=kw, is_hot=hot,
+        ))
 
     # ---- 新生 ----
     progress_plan = ["completed", "verified", "completed", "submitted", "in_progress", "pending", "pending"]
     for idx, (no, name, gender, id_card, phone, dept_code, major, cls, dorm, room, bed) in enumerate(D.DEMO_STUDENTS):
         stu = Student(
-            campus_id=main.id, department_id=dept_by_code[dept_code].id,
+            school_id=sid, campus_id=main.id, department_id=dept_by_code[dept_code].id,
             major_id=major_by_name[major].id, dorm_building_id=dorms[dorm].id,
             student_no=no, name=name, gender=gender,
             id_card_encrypted=encrypt_field(id_card), id_card_mask=mask_id_card(id_card),
@@ -215,17 +265,23 @@ async def run_seed(db: AsyncSession) -> None:
                 verified_at=now if plan_status in ("verified", "completed") else None,
             ))
 
-    # ---- 管理员账号 ----
-    db.add(User(
-        username=settings.DEFAULT_ADMIN_USERNAME,
-        password_hash=hash_password(settings.DEFAULT_ADMIN_PASSWORD),
-        name="系统管理员", is_superuser=True, is_active=True,
-        role_id=roles["super_admin"].id, campus_id=main.id, email="admin@qiming-demo.edu.cn",
-    ))
+    # ---- 学校管理员与辅导员 ----
+    if roles.get("school_admin"):
+        db.add(User(
+            username="qmu_admin",
+            password_hash=hash_password("School@12345"),
+            name="启明大学管理员",
+            is_active=True,
+            school_id=sid,
+            role_id=roles["school_admin"].id,
+            campus_id=main.id,
+            email="admin@qiming-demo.edu.cn",
+        ))
     db.add(User(
         username="counselor01", password_hash=hash_password("Counselor@123"),
         name="王辅导员", is_active=True, role_id=roles["counselor"].id,
-        campus_id=main.id, department_id=dept_by_code["CS"].id, phone="13800001111",
+        school_id=sid, campus_id=main.id, department_id=dept_by_code["CS"].id,
+        phone="13800001111",
     ))
 
     # ---- 演示知识库文档 ----
@@ -236,12 +292,16 @@ async def run_seed(db: AsyncSession) -> None:
         if not path.exists():
             path.write_text(content, encoding="utf-8")
         db.add(KbDocument(
-            campus_id=main.id, title=file_name.rsplit(".", 1)[0], category=category,
-            file_name=file_name, file_path=str(path), file_type="md",
+            school_id=sid, campus_id=main.id, title=file_name.rsplit(".", 1)[0],
+            category=category, file_name=file_name, file_path=str(path), file_type="md",
             file_size=len(content.encode("utf-8")), status="pending",
             checksum=hashlib.sha256(content.encode("utf-8")).hexdigest(),
             char_count=len(content),
         ))
 
     await db.flush()
-    logger.info("演示数据写入完成：学校=%s 校区=1 院系=%s 新生=%s", school.name, len(dept_by_code), len(D.DEMO_STUDENTS))
+    logger.info(
+        "演示学校写入完成：%s（院系 %s / 新生 %s）", school.name,
+        len(dept_by_code), len(D.DEMO_STUDENTS),
+    )
+    return school

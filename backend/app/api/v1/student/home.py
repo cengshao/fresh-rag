@@ -21,13 +21,21 @@ router = APIRouter(prefix="/home", tags=["学生端-首页"])
 async def home(
     student: Student = Depends(get_current_student), db: AsyncSession = Depends(get_db)
 ) -> HomeOverview:
-    school = (await db.execute(select(School).order_by(School.created_at))).scalars().first()
+    school = (
+        await db.execute(select(School).where(School.id == student.school_id))
+    ).scalar_one_or_none()
     campus = (
-        await db.execute(select(Campus).where(Campus.id == student.campus_id))
+        await db.execute(
+            select(Campus).where(
+                Campus.id == student.campus_id, Campus.school_id == student.school_id
+            )
+        )
     ).scalar_one_or_none()
     progress = await build_progress(db, student)
 
-    notice_stmt = select(Notice).where(Notice.status == "published")
+    notice_stmt = select(Notice).where(
+        Notice.school_id == student.school_id, Notice.status == "published"
+    )
     notice_stmt = notice_stmt.where(
         or_(Notice.campus_id == student.campus_id, Notice.campus_id.is_(None))
     )
@@ -40,7 +48,11 @@ async def home(
     faqs = (
         await db.execute(
             select(Faq)
-            .where(Faq.is_active.is_(True), Faq.is_hot.is_(True))
+            .where(
+                Faq.school_id == student.school_id,
+                Faq.is_active.is_(True),
+                Faq.is_hot.is_(True),
+            )
             .order_by(Faq.sort_order)
             .limit(6)
         )

@@ -81,11 +81,17 @@ async def run_evaluation(dataset_path: str | Path, campus_id: str | None = None)
     async with SessionFactory() as db:
         if campus_id:
             cid = uuid.UUID(campus_id)
+            campus = (
+                await db.execute(select(Campus).where(Campus.id == cid))
+            ).scalar_one_or_none()
+            if campus is None:
+                raise RuntimeError("校区不存在")
+            sid = campus.school_id
         else:
             campus = (await db.execute(select(Campus).order_by(Campus.sort_order))).scalars().first()
             if campus is None:
-                raise RuntimeError("没有可用校区，请先初始化数据")
-            cid = campus.id
+                raise RuntimeError("没有可用校区，请先执行 seed-demo 或创建学校")
+            cid, sid = campus.id, campus.school_id
 
         report = EvalReport(total=len(cases))
         ranks: list[int] = []
@@ -93,7 +99,7 @@ async def run_evaluation(dataset_path: str | Path, campus_id: str | None = None)
         keyword_hits = 0
 
         for case in cases:
-            hits, stats = await retrieve(db, case.question, cid)
+            hits, stats = await retrieve(db, case.question, sid, cid)
             latencies.append(stats.get("latency_ms", 0))
             titles = [h.document_title for h in hits]
             rank = 0

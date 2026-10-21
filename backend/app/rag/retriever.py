@@ -23,12 +23,18 @@ MAX_KEYWORD_CANDIDATES = 300
 
 
 async def _vector_recall(
-    db: AsyncSession, campus_id: uuid.UUID, query: str, top_k: int
+    db: AsyncSession,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID | None,
+    query: str,
+    top_k: int,
 ) -> list[tuple[uuid.UUID, float]]:
     vectors = await embed_texts([query])
     if not vectors:
         return []
-    return await get_vector_store().search(db, campus_id, vectors[0], top_k)
+    return await get_vector_store().search(
+        db, vectors[0], top_k, school_id=school_id, campus_id=campus_id
+    )
 
 
 def _query_terms(query: str, limit: int = 8) -> list[str]:
@@ -40,19 +46,25 @@ def _query_terms(query: str, limit: int = 8) -> list[str]:
 
 
 async def _keyword_recall(
-    db: AsyncSession, campus_id: uuid.UUID, query: str, top_k: int
+    db: AsyncSession,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID | None,
+    query: str,
+    top_k: int,
 ) -> list[tuple[uuid.UUID, float]]:
     terms = _query_terms(query)
     stmt = (
         select(KbChunk.id, KbChunk.content, KbChunk.heading)
         .join(KbDocument, KbDocument.id == KbChunk.document_id)
         .where(
-            KbChunk.campus_id == campus_id,
+            KbChunk.school_id == school_id,
             KbChunk.is_enabled.is_(True),
             KbDocument.is_enabled.is_(True),
             KbDocument.status == "ready",
         )
     )
+    if campus_id is not None:
+        stmt = stmt.where(KbChunk.campus_id == campus_id)
     if terms:
         stmt = stmt.where(or_(*[KbChunk.content.ilike(f"%{t}%") for t in terms]))
     rows = (await db.execute(stmt.limit(MAX_KEYWORD_CANDIDATES))).all()
@@ -81,7 +93,8 @@ def _rrf(vector_hits, keyword_hits) -> dict[uuid.UUID, float]:
 async def retrieve(
     db: AsyncSession,
     query: str,
-    campus_id: uuid.UUID,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID | None = None,
     *,
     top_k: int | None = None,
     rerank_top_n: int | None = None,
@@ -91,8 +104,10 @@ async def retrieve(
     top_k = top_k or settings.RETRIEVE_VECTOR_TOP_K
     query = query.strip()
 
-    vector_hits = await _vector_recall(db, campus_id, query, top_k)
-    keyword_hits = await _keyword_recall(db, campus_id, query, settings.RETRIEVE_KEYWORD_TOP_K)
+    vector_hits = await _vector_recall(db, school_id, campus_id, query, top_k)
+    keyword_hits = await _keyword_recall(
+        db, school_id, campus_id, query, settings.RETRIEVE_KEYWORD_TOP_K
+    )
     fused = _rrf(vector_hits, keyword_hits)
 
     if not fused:

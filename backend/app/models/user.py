@@ -57,6 +57,10 @@ class User(UUIDMixin, TimestampMixin, Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_login_ip: Mapped[str] = mapped_column(String(64), default="")
 
+    # 平台超管为 None；学校管理员与辅导员绑定到具体学校
+    school_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     role_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("roles.id", ondelete="SET NULL"), nullable=True
     )
@@ -68,6 +72,11 @@ class User(UUIDMixin, TimestampMixin, Base):
     )
 
     role: Mapped[Role | None] = relationship(lazy="selectin")
+
+    @property
+    def is_platform_admin(self) -> bool:
+        """平台超管：不隶属任何学校，可跨校管理与建校。"""
+        return bool(self.is_superuser and self.school_id is None)
 
     @property
     def permission_codes(self) -> set[str]:

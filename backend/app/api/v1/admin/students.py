@@ -1,4 +1,4 @@
-"""管理端—新生档案、报到进度与材料审核。"""
+"""管理端—新生档案、报到进度与材料审核（按学校隔离）。"""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from app.core.deps import require_perms
 from app.core.exceptions import ValidationError
 from app.core.pagination import Page, PageParams
 from app.core.security import encrypt_field, hash_password, mask_id_card
+from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import (
     Department, DormBuilding, Material, Student, StudentFlowProgress, User,
@@ -34,7 +35,14 @@ from app.services.student_service import (
 router = APIRouter(prefix="/students", tags=["管理端-新生管理"])
 
 
-def _base_filter(stmt, *, campus_id, department_id, dorm_id, checkin_status, q):
+def _school_cond(tenant: TenantContext):
+    return Student.school_id == tenant.school_id if tenant.school_id else None
+
+
+def _base_filter(stmt, tenant: TenantContext, *, campus_id, department_id, dorm_id, checkin_status, q):
+    cond = _school_cond(tenant)
+    if cond is not None:
+        stmt = stmt.where(cond)
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
     if department_id:
@@ -61,10 +69,12 @@ async def list_students(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     _: User = Depends(require_perms("student:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    campus_id = tenant.require_campus(campus_id)
     stmt = _base_filter(
-        select(Student), campus_id=campus_id, department_id=department_id,
+        select(Student), tenant, campus_id=campus_id, department_id=department_id,
         dorm_id=dorm_id, checkin_status=checkin_status, q=q,
     )
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
@@ -80,9 +90,11 @@ async def list_students(
 async def student_stats(
     campus_id: uuid.UUID | None = Query(None),
     _: User = Depends(require_perms("student:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ) -> StudentStats:
-    stmt = select(Student)
+    campus_id = tenant.require_campus(campus_id)
+    stmt = select(Student).where(Student.school_id == tenant.school_id)
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
     students = (await db.execute(stmt)).scalars().all()
@@ -102,13 +114,14 @@ async def student_stats(
         if s.checkin_status == "checked_in":
             item["checked_in"] += 1
 
-    pending = int(
-        (
-            await db.execute(
-                select(func.count()).select_from(Material).where(Material.status == "pending")
-            )
-        ).scalar_one()
+    pending_stmt = (
+        select(func.count())
+        .select_from(Material)
+        .join(Student, Student.id == Material.student_id)
+        .where(Material.status == "pending", Student.school_id == tenant.school_id)
     )
+    pending = int((await db.execute(pending_stmt)).scalar_one())
+
     trend: dict[str, int] = {}
     for s in students:
         if s.checkin_at:
@@ -156,8 +169,13 @@ async def import_student_list(
     template_id: uuid.UUID | None = Form(None),
     file: UploadFile = File(...),
     user: User = Depends(require_perms("student:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    tenant.ensure_writable()
+    campus_id = tenant.require_campus(campus_id)
+    if campus_id is None:
+        raise ValidationError("请先配置校区")
     name = file.filename or ""
     if not (name.lower().endswith(".xlsx") or name.lower().endswith(".csv")):
         raise ValidationError("仅支持 .xlsx 或 .csv 名单文件")
@@ -166,13 +184,15 @@ async def import_student_list(
         raise ValidationError("文件不能超过 20MB")
     try:
         result = await import_students(
-            db, campus_id=campus_id, filename=name, blob=blob, template_id=template_id
+            db, school_id=tenant.school_id, campus_id=campus_id, filename=name,
+            blob=blob, template_id=template_id,
         )
     except RuntimeError as exc:
         raise ValidationError(str(exc)) from exc
     await log_action(
         db, action="import", module="student", target=name,
         detail={k: v for k, v in result.items() if k != "errors"}, user=user, request=request,
+        school_id=tenant.school_id,
     )
     await db.commit()
     return ImportResult(**result)
@@ -182,11 +202,13 @@ async def import_student_list(
 async def export_students(
     campus_id: uuid.UUID | None = Query(None),
     _: User = Depends(require_perms("student:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
     from openpyxl import Workbook
 
-    stmt = select(Student)
+    campus_id = tenant.require_campus(campus_id)
+    stmt = select(Student).where(Student.school_id == tenant.school_id)
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
     students = (await db.execute(stmt.order_by(Student.student_no))).scalars().all()
@@ -219,16 +241,28 @@ async def create_student(
     payload: StudentCreate,
     request: Request,
     user: User = Depends(require_perms("student:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    tenant.ensure_writable()
+    campus_id = tenant.require_campus(payload.campus_id)
+    if campus_id is None:
+        raise ValidationError("请先配置校区")
     exists = (
-        await db.execute(select(Student).where(Student.student_no == payload.student_no))
+        await db.execute(
+            select(Student).where(
+                Student.school_id == tenant.school_id,
+                Student.student_no == payload.student_no,
+            )
+        )
     ).scalar_one_or_none()
     if exists:
         raise ValidationError("学号已存在")
     data = payload.model_dump(exclude={"id_card"})
+    data["campus_id"] = campus_id
     student = Student(
         **data,
+        school_id=tenant.school_id,
         id_card_encrypted=encrypt_field(payload.id_card) if payload.id_card else "",
         id_card_mask=mask_id_card(payload.id_card) if payload.id_card else "",
         password_hash=hash_password(payload.student_no[-6:] + "Qm"),
@@ -237,9 +271,12 @@ async def create_student(
     db.add(student)
     await db.flush()
     await ensure_progress_rows(db, student)
-    await log_action(db, action="create", module="student", target=student.student_no, user=user, request=request)
+    await log_action(
+        db, action="create", module="student", target=student.student_no,
+        user=user, request=request, school_id=tenant.school_id,
+    )
     await db.commit()
-    student = await get_student(db, student.id)
+    student = await get_student(db, student.id, tenant.school_id)
     return student_to_out(student)
 
 
@@ -247,13 +284,14 @@ async def create_student(
 async def read_student(
     student_id: uuid.UUID,
     _: User = Depends(require_perms("student:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    student = await get_student(db, student_id)
+    student = await get_student(db, student_id, tenant.school_id)
     await ensure_progress_rows(db, student)
     await build_progress(db, student)
     await db.commit()
-    student = await get_student(db, student_id)
+    student = await get_student(db, student_id, tenant.school_id)
     return student_to_out(student)
 
 
@@ -263,14 +301,19 @@ async def update_student(
     payload: StudentUpdate,
     request: Request,
     user: User = Depends(require_perms("student:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    student = await get_student(db, student_id)
+    tenant.ensure_writable()
+    student = await get_student(db, student_id, tenant.school_id)
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(student, k, v)
-    await log_action(db, action="update", module="student", target=student.student_no, user=user, request=request)
+    await log_action(
+        db, action="update", module="student", target=student.student_no,
+        user=user, request=request, school_id=tenant.school_id,
+    )
     await db.commit()
-    student = await get_student(db, student_id)
+    student = await get_student(db, student_id, tenant.school_id)
     return student_to_out(student)
 
 
@@ -279,11 +322,16 @@ async def delete_student(
     student_id: uuid.UUID,
     request: Request,
     user: User = Depends(require_perms("student:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    student = await get_student(db, student_id)
+    tenant.ensure_writable()
+    student = await get_student(db, student_id, tenant.school_id)
     await db.delete(student)
-    await log_action(db, action="delete", module="student", target=student.student_no, user=user, request=request)
+    await log_action(
+        db, action="delete", module="student", target=student.student_no,
+        user=user, request=request, school_id=tenant.school_id,
+    )
     await db.commit()
     return Message(message="已删除")
 
@@ -292,9 +340,10 @@ async def delete_student(
 async def student_progress(
     student_id: uuid.UUID,
     _: User = Depends(require_perms("student:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    student = await get_student(db, student_id)
+    student = await get_student(db, student_id, tenant.school_id)
     overview = await build_progress(db, student)
     materials = (
         await db.execute(select(Material).where(Material.student_id == student.id))
@@ -313,9 +362,10 @@ async def student_progress(
 async def student_materials(
     student_id: uuid.UUID,
     _: User = Depends(require_perms("student:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    await get_student(db, student_id)
+    await get_student(db, student_id, tenant.school_id)
     rows = (
         await db.execute(
             select(Material).where(Material.student_id == student_id).order_by(Material.created_at)
@@ -330,11 +380,14 @@ async def review_material_api(
     payload: ReviewRequest,
     request: Request,
     user: User = Depends(require_perms("student:review")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    tenant.ensure_writable()
     material = await review_material(
         db, material_id=material_id, status=payload.status,
         comment=payload.comment, reviewer=user, request=request,
+        school_id=tenant.school_id,
     )
     await db.commit()
     await db.refresh(material)
@@ -348,15 +401,17 @@ async def review_node_api(
     payload: NodeReviewRequest,
     request: Request,
     user: User = Depends(require_perms("student:review")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    student = await get_student(db, student_id)
+    tenant.ensure_writable()
+    student = await get_student(db, student_id, tenant.school_id)
     await review_node(
         db, student=student, node_id=node_id, status=payload.status,
         reason=payload.reason, reviewer=user, request=request,
     )
     await db.commit()
-    student = await get_student(db, student_id)
+    student = await get_student(db, student_id, tenant.school_id)
     return await build_progress(db, student)
 
 
@@ -364,22 +419,40 @@ async def review_node_api(
 async def pending_reviews(
     campus_id: uuid.UUID | None = Query(None),
     _: User = Depends(require_perms("student:review")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Material).where(Material.status == "pending")
+    campus_id = tenant.require_campus(campus_id)
+    stmt = (
+        select(Material)
+        .join(Student, Student.id == Material.student_id)
+        .where(Material.status == "pending", Student.school_id == tenant.school_id)
+    )
     if campus_id:
-        stmt = stmt.join(Student, Student.id == Material.student_id).where(Student.campus_id == campus_id)
+        stmt = stmt.where(Student.campus_id == campus_id)
     materials = (await db.execute(stmt.limit(50))).scalars().all()
     student_ids = {m.student_id for m in materials}
+
+    node_stmt = (
+        select(StudentFlowProgress)
+        .join(Student, Student.id == StudentFlowProgress.student_id)
+        .where(
+            StudentFlowProgress.status == "submitted",
+            Student.school_id == tenant.school_id,
+        )
+    )
+    if campus_id:
+        node_stmt = node_stmt.where(Student.campus_id == campus_id)
+    nodes = (await db.execute(node_stmt.limit(50))).scalars().all()
+
+    extra_ids = {n.student_id for n in nodes} - student_ids
+    all_ids = student_ids | extra_ids
     names: dict[uuid.UUID, tuple[str, str]] = {}
-    if student_ids:
+    if all_ids:
         rows = (
-            await db.execute(select(Student).where(Student.id.in_(student_ids)))
+            await db.execute(select(Student).where(Student.id.in_(all_ids)))
         ).scalars().all()
         names = {s.id: (s.name, s.student_no) for s in rows}
-
-    node_stmt = select(StudentFlowProgress).where(StudentFlowProgress.status == "submitted")
-    nodes = (await db.execute(node_stmt.limit(50))).scalars().all()
 
     node_names: dict[uuid.UUID, str] = {}
     if nodes:
@@ -391,14 +464,6 @@ async def pending_reviews(
             )
         ).scalars().all()
         node_names = {n.id: n.name for n in node_rows}
-
-    extra_ids = {n.student_id for n in nodes} - student_ids
-    if extra_ids:
-        rows = (
-            await db.execute(select(Student).where(Student.id.in_(extra_ids)))
-        ).scalars().all()
-        for s in rows:
-            names[s.id] = (s.name, s.student_no)
 
     return {
         "materials": [

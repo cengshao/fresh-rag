@@ -1,4 +1,4 @@
-"""问答编排：会话管理、检索、流式生成、引用与埋点。"""
+"""问答编排：会话管理、检索、流式生成、引用与埋点（按学校隔离）。"""
 
 from __future__ import annotations
 
@@ -20,25 +20,33 @@ from app.rag.retriever import retrieve
 logger = get_logger(__name__)
 
 
-async def _school_meta(db) -> tuple[str, str]:
-    school = (await db.execute(select(School).order_by(School.created_at))).scalars().first()
+async def _school_meta(db, school_id: uuid.UUID | None) -> tuple[str, str]:
+    if school_id is None:
+        return "学校", ""
+    school = (
+        await db.execute(select(School).where(School.id == school_id))
+    ).scalar_one_or_none()
     if school is None:
         return "学校", ""
     return school.name, school.hotline or school.phone
 
 
 async def _ensure_session(
-    db, session_id: uuid.UUID | None, *, campus_id: uuid.UUID | None,
+    db, session_id: uuid.UUID | None, *, school_id: uuid.UUID, campus_id: uuid.UUID | None,
     student_id: uuid.UUID | None, user_id: uuid.UUID | None, channel: str, question: str,
 ) -> ChatSession:
     if session_id:
         session = (
-            await db.execute(select(ChatSession).where(ChatSession.id == session_id))
+            await db.execute(
+                select(ChatSession).where(
+                    ChatSession.id == session_id, ChatSession.school_id == school_id
+                )
+            )
         ).scalar_one_or_none()
         if session:
             return session
     session = ChatSession(
-        campus_id=campus_id, student_id=student_id, user_id=user_id,
+        school_id=school_id, campus_id=campus_id, student_id=student_id, user_id=user_id,
         channel=channel, title=question[:40] or "新的对话",
     )
     db.add(session)
@@ -46,8 +54,10 @@ async def _ensure_session(
     return session
 
 
-async def _faq_suggestions(db, campus_id: uuid.UUID | None, question: str, limit: int = 3) -> list[dict]:
-    stmt = select(Faq).where(Faq.is_active.is_(True))
+async def _faq_suggestions(
+    db, school_id: uuid.UUID, campus_id: uuid.UUID | None, question: str, limit: int = 3
+) -> list[dict]:
+    stmt = select(Faq).where(Faq.school_id == school_id, Faq.is_active.is_(True))
     if campus_id:
         stmt = stmt.where(or_(Faq.campus_id == campus_id, Faq.campus_id.is_(None)))
     terms = [t for t in question.replace("？", " ").replace("?", " ").split() if len(t) >= 2]
@@ -68,7 +78,8 @@ async def _faq_suggestions(db, campus_id: uuid.UUID | None, question: str, limit
 async def stream_answer(
     *,
     question: str,
-    campus_id: uuid.UUID,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID | None,
     session_id: uuid.UUID | None = None,
     student_id: uuid.UUID | None = None,
     user_id: uuid.UUID | None = None,
@@ -83,7 +94,7 @@ async def stream_answer(
 
     async with SessionFactory() as db:
         session = await _ensure_session(
-            db, session_id, campus_id=campus_id, student_id=student_id,
+            db, session_id, school_id=school_id, campus_id=campus_id, student_id=student_id,
             user_id=user_id, channel=channel, question=question,
         )
         session_id_out = session.id
@@ -106,13 +117,13 @@ async def stream_answer(
         session.message_count = (session.message_count or 0) + 1
         await db.commit()
 
-        school_name, hotline = await _school_meta(db)
+        school_name, hotline = await _school_meta(db, school_id)
         try:
-            hits, stats = await retrieve(db, question, campus_id, top_k=top_k)
+            hits, stats = await retrieve(db, question, school_id, campus_id, top_k=top_k)
         except Exception as exc:
             logger.exception("检索失败: %s", exc)
             hits, stats = [], {"error": str(exc)}
-        faqs = await _faq_suggestions(db, campus_id, question) if not hits else []
+        faqs = await _faq_suggestions(db, school_id, campus_id, question) if not hits else []
 
     citations = build_citations(hits)
     yield {
@@ -181,13 +192,17 @@ async def stream_answer(
 
 
 async def answer_once(
-    *, question: str, campus_id: uuid.UUID, top_k: int | None = None
+    *,
+    question: str,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID | None,
+    top_k: int | None = None,
 ) -> dict[str, Any]:
     """非流式（管理端测试台/评测用）。"""
     async with SessionFactory() as db:
-        school_name, hotline = await _school_meta(db)
-        hits, stats = await retrieve(db, question, campus_id, top_k=top_k)
-        faqs = await _faq_suggestions(db, campus_id, question) if not hits else []
+        school_name, hotline = await _school_meta(db, school_id)
+        hits, stats = await retrieve(db, question, school_id, campus_id, top_k=top_k)
+        faqs = await _faq_suggestions(db, school_id, campus_id, question) if not hits else []
 
     if not hits:
         return {
@@ -210,27 +225,33 @@ async def answer_once(
     }
 
 
-async def chat_stats(db) -> dict:
-    total = int((await db.execute(select(func.count()).select_from(ChatMessage))).scalar_one())
-    avg_latency = (
-        await db.execute(
-            select(func.avg(ChatMessage.latency_ms)).where(ChatMessage.role == "assistant")
+async def chat_stats(db, school_id: uuid.UUID | None = None) -> dict:
+    msg_stmt = select(func.count()).select_from(ChatMessage)
+    if school_id is not None:
+        msg_stmt = msg_stmt.join(ChatSession, ChatSession.id == ChatMessage.session_id).where(
+            ChatSession.school_id == school_id
         )
-    ).scalar_one() or 0
-    up = int(
-        (
-            await db.execute(
-                select(func.count()).select_from(ChatMessage).where(ChatMessage.feedback == 1)
-            )
-        ).scalar_one()
+    total = int((await db.execute(msg_stmt)).scalar_one())
+
+    latency_stmt = select(func.avg(ChatMessage.latency_ms)).where(
+        ChatMessage.role == "assistant"
     )
-    down = int(
-        (
-            await db.execute(
-                select(func.count()).select_from(ChatMessage).where(ChatMessage.feedback == -1)
+    if school_id is not None:
+        latency_stmt = latency_stmt.join(
+            ChatSession, ChatSession.id == ChatMessage.session_id
+        ).where(ChatSession.school_id == school_id)
+    avg_latency = (await db.execute(latency_stmt)).scalar_one() or 0
+
+    def _feedback_stmt(value: int):
+        stmt = select(func.count()).select_from(ChatMessage).where(ChatMessage.feedback == value)
+        if school_id is not None:
+            stmt = stmt.join(ChatSession, ChatSession.id == ChatMessage.session_id).where(
+                ChatSession.school_id == school_id
             )
-        ).scalar_one()
-    )
+        return stmt
+
+    up = int((await db.execute(_feedback_stmt(1))).scalar_one())
+    down = int((await db.execute(_feedback_stmt(-1))).scalar_one())
     return {
         "total_queries": total,
         "avg_latency_ms": int(avg_latency),

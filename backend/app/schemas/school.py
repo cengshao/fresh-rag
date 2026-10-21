@@ -28,7 +28,9 @@ class SchoolUpdate(BaseModel):
     welcome_text: str | None = None
     service_hours: str | None = None
     hotline: str | None = None
-    is_active: bool | None = None
+    status: str | None = None
+    contact_name: str | None = None
+    contact_phone: str | None = None
 
     @model_validator(mode="after")
     def _check_period(self):
@@ -54,7 +56,12 @@ class SchoolOut(Timestamped):
     welcome_text: str = ""
     service_hours: str = ""
     hotline: str = ""
-    is_active: bool = True
+    status: str = "active"
+    contact_name: str = ""
+    contact_phone: str = ""
+    quota_students: int = 0
+    expire_at: date | None = None
+    initialized_at: date | None = None
 
 
 # ---------------- 校区 ----------------
@@ -241,3 +248,75 @@ class CheckinPointUpdate(BaseModel):
 
 class CheckinPointOut(Timestamped, CheckinPointBase):
     campus_id: uuid.UUID
+
+
+# ---------------- 平台：建校与学校列表 ----------------
+class SchoolCampusIn(BaseModel):
+    name: str = Field(default="主校区", max_length=80)
+    code: str = Field(default="MAIN", max_length=40)
+    address: str = ""
+    longitude: float = Field(default=116.397428, ge=-180, le=180)
+    latitude: float = Field(default=39.90923, ge=-90, le=90)
+    zoom: int = Field(default=16, ge=3, le=20)
+
+
+class SchoolAdminIn(BaseModel):
+    username: str = Field(min_length=3, max_length=64)
+    password: str = Field(min_length=8, max_length=64)
+    name: str = Field(default="学校管理员", max_length=64)
+    phone: str = ""
+
+
+class SchoolCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    code: str = Field(min_length=2, max_length=40, description="学校唯一代码，大写字母/数字/短横线")
+    short_name: str = Field(default="", max_length=40)
+    logo_url: str = ""
+    intro: str = ""
+    address: str = ""
+    website: str = ""
+    phone: str = ""
+    email: str = ""
+    theme_color: str = "#1E5EFF"
+    welcome_text: str = ""
+    hotline: str = ""
+    report_start: date | None = None
+    report_end: date | None = None
+    contact_name: str = ""
+    contact_phone: str = ""
+    status: str = "active"
+    campuses: list[SchoolCampusIn] = Field(default_factory=list)
+    init_mode: str = Field(default="template", pattern="^(template|clone|blank)$")
+    clone_from_school_id: uuid.UUID | None = None
+    admin: SchoolAdminIn | None = None
+
+    @model_validator(mode="after")
+    def _check(self):
+        if not self.code.replace("-", "").isalnum():
+            raise ValueError("学校代码只能包含字母、数字与短横线")
+        if self.report_start and self.report_end and self.report_end < self.report_start:
+            raise ValueError("报到结束日期不能早于开始日期")
+        if self.init_mode == "clone" and self.clone_from_school_id is None:
+            raise ValueError("克隆模式必须指定来源学校")
+        if not self.campuses:
+            self.campuses = [SchoolCampusIn()]
+        return self
+
+
+class SchoolListItem(SchoolOut):
+    campus_count: int = 0
+    student_count: int = 0
+    department_count: int = 0
+    document_count: int = 0
+    flow_status: str = "none"
+    last_active_at: str = ""
+
+
+class PlatformStats(BaseModel):
+    school_count: int = 0
+    active_school_count: int = 0
+    student_count: int = 0
+    checked_in_count: int = 0
+    checkin_rate: float = 0.0
+    document_count: int = 0
+    chunk_count: int = 0

@@ -14,6 +14,9 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 class Notice(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "notices"
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), nullable=True, index=True
     )
@@ -33,6 +36,9 @@ class Notice(UUIDMixin, TimestampMixin, Base):
 class Faq(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "faqs"
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), nullable=True, index=True
     )

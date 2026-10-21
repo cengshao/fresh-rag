@@ -15,7 +15,15 @@ const remember = ref(true)
 const showPassword = ref(false)
 const loading = ref(false)
 const error = ref('')
-const school = ref<{ name: string; short_name: string; report_start: string; report_end: string } | null>(null)
+interface SchoolBrief {
+  id: string
+  name: string
+  short_name: string
+  code: string
+  status: string
+  campus_count: number
+}
+const schools = ref<SchoolBrief[]>([])
 
 const features = [
   { icon: MapPin, title: '校园地图配置', desc: '建筑点位、报到路线与接驳车时刻，一处维护、多端生效。' },
@@ -25,9 +33,9 @@ const features = [
 
 onMounted(async () => {
   try {
-    school.value = await api.get('/public/school')
+    schools.value = await api.get<SchoolBrief[]>('/public/schools')
   } catch (err) {
-    console.error('[login] 读取学校信息失败', err)
+    console.error('[login] 读取学校列表失败', err)
   }
 })
 
@@ -39,9 +47,11 @@ async function submit(): Promise<void> {
   }
   loading.value = true
   try {
-    await login(username.value.trim(), password.value, remember.value)
-    const redirect = (route.query.redirect as string) || '/'
-    await router.replace(redirect)
+    const res = await login(username.value.trim(), password.value, remember.value)
+    const redirect = (route.query.redirect as string) || ''
+    // 平台超管先进入平台总览选择学校；学校管理员直接进本校
+    const target = redirect || (res.is_platform_admin ? '/platform' : '/')
+    await router.replace(target)
   } catch (err) {
     error.value = err instanceof Error ? err.message : '登录失败，请稍后重试'
   } finally {
@@ -124,11 +134,21 @@ async function submit(): Promise<void> {
         </div>
 
         <p class="eyebrow mb-2">管理员登录</p>
-        <h2 class="display text-[28px] leading-tight text-ink-900">
-          {{ school?.name || '高校迎新系统' }}
-        </h2>
+        <h2 class="display text-[28px] leading-tight text-ink-900">高校迎新多校平台</h2>
         <p class="mt-2 text-[13px] leading-relaxed text-slateish-500">
-          请使用管理员账号登录，配置本校的迎新信息与智能问答知识库。
+          平台管理员可创建并管理多所学校；学校管理员登录后直接进入本校迎新后台。
+        </p>
+        <p v-if="schools.length" class="mt-3 flex flex-wrap gap-1.5">
+          <span
+            v-for="s in schools.slice(0, 4)"
+            :key="s.id"
+            class="tag border border-paper-line bg-white text-[11px] text-slateish-500"
+          >
+            {{ s.short_name || s.name }}
+          </span>
+          <span v-if="schools.length > 4" class="tag text-[11px] text-slateish-400">
+            +{{ schools.length - 4 }}
+          </span>
         </p>
 
         <form class="mt-8 space-y-4" @submit.prevent="submit">
@@ -191,13 +211,14 @@ async function submit(): Promise<void> {
         <div class="mt-7 rounded-xl border border-dashed border-paper-line bg-white/60 px-4 py-3">
           <p class="text-[11px] font-medium text-slateish-600">演示账号</p>
           <p class="mt-1 text-[11px] leading-relaxed text-slateish-400">
-            超级管理员 <span class="num text-ink-800">admin / Admin@12345</span><br />
+            平台超管 <span class="num text-ink-800">admin / Admin@12345</span><br />
+            学校管理员 <span class="num text-ink-800">qmu_admin / School@12345</span><br />
             辅导员 <span class="num text-ink-800">counselor01 / Counselor@123</span>
           </p>
         </div>
 
         <p class="mt-6 text-center text-[11px] text-slateish-400">
-          {{ school ? `${school.name} · ${school.report_start} 至 ${school.report_end} 报到` : '迎新季 · 新生报到服务' }}
+          {{ schools.length ? `已接入 ${schools.length} 所学校 · 迎新季统一入口` : '迎新季 · 多校迎新服务' }}
         </p>
       </div>
     </section>

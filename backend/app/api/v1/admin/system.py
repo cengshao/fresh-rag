@@ -13,10 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.deps import require_perms
 from app.core.pagination import Page, PageParams
+from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import (
-    AuditLog, ChatMessage, KbDocument, Material, MapPoint, Notice, Student,
-    FlowTemplate, User,
+    AuditLog, ChatMessage, ChatSession, FlowTemplate, KbDocument, Material, MapPoint,
+    Notice, Student, User,
 )
 from app.schemas.user import AuditLogOut
 from app.schemas.common import Message
@@ -35,24 +36,48 @@ class ConfigItem(BaseModel):
 async def dashboard(
     campus_id: uuid.UUID | None = Query(None),
     _: User = Depends(require_perms("student:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    student_stmt = select(Student)
+    campus_id = tenant.require_campus(campus_id)
+    sid = tenant.school_id
+
+    student_stmt = select(Student).where(Student.school_id == sid)
     if campus_id:
         student_stmt = student_stmt.where(Student.campus_id == campus_id)
     students = (await db.execute(student_stmt)).scalars().all()
 
-    pending_materials = int(
-        (await db.execute(select(func.count()).select_from(Material).where(Material.status == "pending"))).scalar_one()
+    pending_stmt = (
+        select(func.count())
+        .select_from(Material)
+        .join(Student, Student.id == Material.student_id)
+        .where(Material.status == "pending", Student.school_id == sid)
     )
-    doc_count = int((await db.execute(select(func.count()).select_from(KbDocument))).scalar_one())
-    point_stmt = select(func.count()).select_from(MapPoint)
+    pending_materials = int((await db.execute(pending_stmt)).scalar_one())
+    doc_count = int(
+        (
+            await db.execute(
+                select(func.count()).select_from(KbDocument).where(KbDocument.school_id == sid)
+            )
+        ).scalar_one()
+    )
+    point_stmt = select(func.count()).select_from(MapPoint).where(MapPoint.school_id == sid)
     if campus_id:
         point_stmt = point_stmt.where(MapPoint.campus_id == campus_id)
     point_count = int((await db.execute(point_stmt)).scalar_one())
-    notice_count = int((await db.execute(select(func.count()).select_from(Notice))).scalar_one())
+    notice_count = int(
+        (
+            await db.execute(
+                select(func.count()).select_from(Notice).where(Notice.school_id == sid)
+            )
+        ).scalar_one()
+    )
     active_flow = (
-        await db.execute(select(FlowTemplate).where(FlowTemplate.is_active.is_(True)))
+        await db.execute(
+            select(FlowTemplate).where(
+                FlowTemplate.school_id == sid, FlowTemplate.is_active.is_(True)
+            )
+        )
     ).scalars().first()
 
     trend: dict[str, int] = {}
@@ -67,10 +92,13 @@ async def dashboard(
 
     recent = (
         await db.execute(
-            select(AuditLog).order_by(AuditLog.created_at.desc()).limit(8)
+            select(AuditLog)
+            .where(AuditLog.school_id == sid)
+            .order_by(AuditLog.created_at.desc())
+            .limit(8)
         )
     ).scalars().all()
-    chat = await chat_stats(db)
+    chat = await chat_stats(db, sid)
 
     return {
         "student": {
@@ -117,9 +145,10 @@ async def audit_logs(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     _: User = Depends(require_perms("audit:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(AuditLog)
+    stmt = select(AuditLog).where(AuditLog.school_id == tenant.school_id)
     if module:
         stmt = stmt.where(AuditLog.module == module)
     if action:
@@ -160,9 +189,14 @@ async def chat_messages(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     _: User = Depends(require_perms("knowledge:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(ChatMessage).where(ChatMessage.role == "assistant")
+    stmt = (
+        select(ChatMessage)
+        .join(ChatSession, ChatSession.id == ChatMessage.session_id)
+        .where(ChatMessage.role == "assistant", ChatSession.school_id == tenant.school_id)
+    )
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
     rows = (
         await db.execute(

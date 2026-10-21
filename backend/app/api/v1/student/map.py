@@ -19,7 +19,9 @@ router = APIRouter(prefix="/map", tags=["学生端-校园地图"])
 async def my_map(
     student: Student = Depends(get_current_student), db: AsyncSession = Depends(get_db)
 ):
-    return await public_map(campus_id=student.campus_id, db=db)
+    return await public_map(
+        campus_id=student.campus_id, school_id=student.school_id, db=db
+    )
 
 
 @router.get("/route-to", summary="查询前往某点位的推荐路线")
@@ -28,7 +30,9 @@ async def route_to(
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ):
-    data = await public_map(campus_id=student.campus_id, db=db)
+    data = await public_map(
+        campus_id=student.campus_id, school_id=student.school_id, db=db
+    )
     matched = [r for r in data["routes"] if r["to_point_id"] == str(target_point_id)]
     matched.sort(key=lambda r: (not r["is_recommended"], r["duration_min"]))
     point = next((p for p in data["points"] if p["id"] == str(target_point_id)), None)

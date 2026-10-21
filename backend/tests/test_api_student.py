@@ -98,11 +98,23 @@ async def test_chat_stream_returns_sse_frames(client, student_headers):
     assert "event: done" in text
 
 
-async def test_public_school_and_map(client):
+async def test_public_school_and_map(client, demo_school):
+    schools = await client.get("/api/v1/public/schools")
+    assert schools.status_code == 200
+    assert len(schools.json()) >= 2
+
+    # 多校时必须显式指定学校；不指定返回 404 而不是随便挑一所
     res = await client.get("/api/v1/public/school")
+    assert res.status_code == 404
+
+    res = await client.get("/api/v1/public/school", params={"school_id": str(demo_school["id"])})
     assert res.status_code == 200
-    assert res.json()["name"]
+    assert res.json()["code"] == "QMU"
     campus_id = res.json()["campuses"][0]["id"]
-    res = await client.get("/api/v1/public/map", params={"campus_id": campus_id})
+
+    res = await client.get(
+        "/api/v1/public/map",
+        params={"campus_id": campus_id, "school_id": str(demo_school["id"])},
+    )
     assert res.status_code == 200
     assert "points" in res.json()

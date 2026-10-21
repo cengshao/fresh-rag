@@ -21,7 +21,7 @@ from app.schemas.auth import (
 )
 from app.schemas.common import Message
 from app.services.audit import client_ip, log_action
-from app.services.auth_service import authenticate_student, student_tokens
+from app.services.auth_service import authenticate_student, school_brief, student_tokens
 
 router = APIRouter(prefix="/auth", tags=["学生端-认证"])
 
@@ -40,16 +40,19 @@ async def login(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
-    student = await authenticate_student(db, payload.student_no, payload.password)
+    student = await authenticate_student(
+        db, payload.school_id, payload.student_no, payload.password
+    )
     student.last_login_at = datetime.now(timezone.utc)
     if payload.consent and student.consent_at is None:
         student.consent_at = datetime.now(timezone.utc)
+    school = await school_brief(db, student.school_id)
     await log_action(
         db, action="login", module="student_auth", target=student.student_no,
         student=student, request=request,
     )
     await db.commit()
-    return TokenResponse(**student_tokens(student))
+    return TokenResponse(**student_tokens(student, school))
 
 
 @router.post("/refresh", response_model=TokenResponse, summary="刷新令牌")
@@ -62,7 +65,8 @@ async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -
     ).scalar_one_or_none()
     if student is None or not student.is_active:
         raise AuthError("账号不存在或已停用")
-    return TokenResponse(**student_tokens(student))
+    school = await school_brief(db, student.school_id)
+    return TokenResponse(**student_tokens(student, school))
 
 
 @router.get("/me", response_model=StudentMeResponse, summary="当前新生信息")

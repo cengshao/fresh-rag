@@ -20,7 +20,7 @@ from app.schemas.auth import (
 )
 from app.schemas.common import Message
 from app.services.audit import client_ip, log_action
-from app.services.auth_service import admin_tokens, authenticate_admin
+from app.services.auth_service import admin_tokens, authenticate_admin, school_brief
 
 router = APIRouter(prefix="/auth", tags=["管理端-认证"])
 
@@ -33,11 +33,13 @@ async def login(
 ) -> TokenResponse:
     user = await authenticate_admin(db, payload.username, payload.password)
     user.last_login_ip = client_ip(request)
+    school = await school_brief(db, user.school_id)
     await log_action(
-        db, action="login", module="auth", target=user.username, user=user, request=request
+        db, action="login", module="auth", target=user.username, user=user, request=request,
+        school_id=user.school_id, school_name=school.name if school else "",
     )
     await db.commit()
-    return TokenResponse(**admin_tokens(user))
+    return TokenResponse(**admin_tokens(user, school))
 
 
 @router.post("/refresh", response_model=TokenResponse, summary="刷新访问令牌")
@@ -50,13 +52,19 @@ async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -
     ).scalar_one_or_none()
     if user is None or not user.is_active:
         raise AuthError("账号不存在或已停用")
-    return TokenResponse(**admin_tokens(user))
+    school = await school_brief(db, user.school_id)
+    return TokenResponse(**admin_tokens(user, school))
 
 
 @router.get("/me", response_model=MeResponse, summary="当前登录管理员信息")
-async def me(user: User = Depends(get_current_user)) -> MeResponse:
+async def me(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> MeResponse:
     data = MeResponse.model_validate(user)
     data.permissions = sorted(user.permission_codes)
+    data.is_platform_admin = user.is_platform_admin
+    school = await school_brief(db, user.school_id)
+    data.school_name = school.name if school else ""
     return data
 
 

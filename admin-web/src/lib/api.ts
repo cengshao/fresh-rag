@@ -50,6 +50,27 @@ function buildUrl(path: string, query?: Query): string {
   return qs ? `${url}?${qs}` : url
 }
 
+/**
+ * 当前学校提供者：由 lib/school.ts 注册，避免 api ⇄ school 循环依赖。
+ * 平台超管切换学校后，所有请求自动带上 X-School-Id。
+ */
+let schoolProvider: () => string = () => ''
+let platformProvider: () => boolean = () => false
+
+export function setSchoolContext(provider: () => string, isPlatform: () => boolean): void {
+  schoolProvider = provider
+  platformProvider = isPlatform
+}
+
+function tenantHeaders(): Record<string, string> {
+  const schoolId = schoolProvider()
+  return schoolId ? { 'X-School-Id': schoolId } : {}
+}
+
+export function isPlatformAdmin(): boolean {
+  return platformProvider()
+}
+
 let refreshing: Promise<boolean> | null = null
 
 async function tryRefresh(): Promise<boolean> {
@@ -96,6 +117,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     headers: {
       ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...tenantHeaders(),
       ...headers,
     },
   }
@@ -135,9 +157,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   if (!res.ok) {
     const obj = (payload || {}) as Record<string, unknown>
+    const code = typeof obj.code === 'string' ? obj.code : 'HTTP_ERROR'
+    // 平台超管尚未选择学校：跳回平台总览引导选择
+    if (code === 'SCHOOL_REQUIRED' && !location.hash.includes('/platform')) {
+      location.hash = '#/platform'
+    }
     throw new ApiError(
       typeof obj.message === 'string' ? obj.message : `请求失败（${res.status}）`,
-      typeof obj.code === 'string' ? obj.code : 'HTTP_ERROR',
+      code,
       res.status,
       obj.detail ?? null,
     )
@@ -154,7 +181,10 @@ export const api = {
   async download(path: string, query?: Query, filename = 'download.xlsx'): Promise<void> {
     const token = getToken()
     const res = await fetch(buildUrl(path, query), {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...tenantHeaders(),
+      },
     })
     if (!res.ok) throw new ApiError('下载失败', 'DOWNLOAD_ERROR', res.status)
     const blob = await res.blob()

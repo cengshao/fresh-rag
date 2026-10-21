@@ -13,6 +13,7 @@ from app.api.v1.admin.crud import build_crud_router
 from app.core.config import settings
 from app.core.deps import require_perms
 from app.core.exceptions import NotFoundError, ValidationError
+from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import Campus, MapPoint, MapRoute, SystemConfig, User
 from app.schemas.map import (
@@ -75,21 +76,31 @@ router.include_router(
 )
 
 
-async def _get_config_value(db: AsyncSession, key: str) -> str:
+async def _get_config_value(db: AsyncSession, school_id: uuid.UUID, key: str) -> str:
     row = (
-        await db.execute(select(SystemConfig).where(SystemConfig.config_key == key))
+        await db.execute(
+            select(SystemConfig).where(
+                SystemConfig.school_id == school_id, SystemConfig.config_key == key
+            )
+        )
     ).scalars().first()
     return row.config_value if row else ""
 
 
-async def _set_config_value(db: AsyncSession, key: str, value: str, is_secret: bool = False) -> None:
+async def _set_config_value(
+    db: AsyncSession, school_id: uuid.UUID, key: str, value: str, is_secret: bool = False
+) -> None:
     row = (
-        await db.execute(select(SystemConfig).where(SystemConfig.config_key == key))
+        await db.execute(
+            select(SystemConfig).where(
+                SystemConfig.school_id == school_id, SystemConfig.config_key == key
+            )
+        )
     ).scalars().first()
     if row is None:
         db.add(
             SystemConfig(
-                config_key=key, config_value=value, group_name="map",
+                school_id=school_id, config_key=key, config_value=value, group_name="map",
                 description=CONFIG_KEYS.get(key, ""), is_secret=is_secret,
             )
         )
@@ -99,11 +110,14 @@ async def _set_config_value(db: AsyncSession, key: str, value: str, is_secret: b
 
 @router.get("/amap-config", response_model=AmapConfigOut, summary="读取高德地图配置")
 async def read_amap_config(
-    _: User = Depends(require_perms("map:read")), db: AsyncSession = Depends(get_db)
+    _: User = Depends(require_perms("map:read")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
 ):
-    js_key = await _get_config_value(db, "amap_js_key") or settings.AMAP_JS_KEY
-    security = await _get_config_value(db, "amap_security_code") or settings.AMAP_SECURITY_CODE
-    web_key = await _get_config_value(db, "amap_web_key") or settings.AMAP_WEB_KEY
+    sid = tenant.school_id
+    js_key = await _get_config_value(db, sid, "amap_js_key") or settings.AMAP_JS_KEY
+    security = await _get_config_value(db, sid, "amap_security_code") or settings.AMAP_SECURITY_CODE
+    web_key = await _get_config_value(db, sid, "amap_web_key") or settings.AMAP_WEB_KEY
     configured = bool(js_key)
     return AmapConfigOut(
         configured=configured,
@@ -119,13 +133,19 @@ async def save_amap_config(
     payload: AmapConfigUpdate,
     request: Request,
     user: User = Depends(require_perms("map:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    await _set_config_value(db, "amap_js_key", payload.js_key)
-    await _set_config_value(db, "amap_security_code", payload.security_code, True)
+    tenant.ensure_writable()
+    sid = tenant.school_id
+    await _set_config_value(db, sid, "amap_js_key", payload.js_key)
+    await _set_config_value(db, sid, "amap_security_code", payload.security_code, True)
     if payload.web_key:
-        await _set_config_value(db, "amap_web_key", payload.web_key, True)
-    await log_action(db, action="update", module="map", target="amap-config", user=user, request=request)
+        await _set_config_value(db, sid, "amap_web_key", payload.web_key, True)
+    await log_action(
+        db, action="update", module="map", target="amap-config",
+        user=user, request=request, school_id=sid,
+    )
     await db.commit()
     return AmapConfigOut(
         configured=bool(payload.js_key), js_key=payload.js_key,
@@ -138,10 +158,16 @@ async def save_amap_config(
 async def estimate_route_distance(
     route_id: uuid.UUID,
     user: User = Depends(require_perms("map:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    tenant.ensure_writable()
     route = (
-        await db.execute(select(MapRoute).where(MapRoute.id == route_id))
+        await db.execute(
+            select(MapRoute).where(
+                MapRoute.id == route_id, MapRoute.school_id == tenant.school_id
+            )
+        )
     ).scalar_one_or_none()
     if route is None:
         raise NotFoundError("路线不存在")
@@ -174,15 +200,25 @@ async def estimate_route_distance(
 
 @router.get("/summary", summary="地图配置概览")
 async def map_summary(
-    campus_id: uuid.UUID,
+    campus_id: uuid.UUID | None = None,
     _: User = Depends(require_perms("map:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    campus_id = tenant.require_campus(campus_id)
     points = (
-        await db.execute(select(MapPoint).where(MapPoint.campus_id == campus_id))
+        await db.execute(
+            select(MapPoint).where(
+                MapPoint.school_id == tenant.school_id, MapPoint.campus_id == campus_id
+            )
+        )
     ).scalars().all()
     routes = (
-        await db.execute(select(MapRoute).where(MapRoute.campus_id == campus_id))
+        await db.execute(
+            select(MapRoute).where(
+                MapRoute.school_id == tenant.school_id, MapRoute.campus_id == campus_id
+            )
+        )
     ).scalars().all()
     categories: dict[str, int] = {}
     for p in points:

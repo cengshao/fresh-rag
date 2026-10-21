@@ -1,4 +1,4 @@
-"""管理端—通知公告与常见问题。"""
+"""管理端—通知公告与常见问题（按学校隔离）。"""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from app.api.v1.admin.crud import build_crud_router
 from app.core.deps import require_perms
 from app.core.exceptions import NotFoundError
 from app.core.pagination import Page, PageParams
+from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import Faq, Notice, User
 from app.schemas.notice import (
@@ -31,9 +32,11 @@ async def list_notices(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     _: User = Depends(require_perms("notice:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Notice)
+    campus_id = tenant.require_campus(campus_id)
+    stmt = select(Notice).where(Notice.school_id == tenant.school_id)
     if campus_id:
         stmt = stmt.where(or_(Notice.campus_id == campus_id, Notice.campus_id.is_(None)))
     if status:
@@ -55,15 +58,39 @@ async def create_notice(
     payload: NoticeCreate,
     request: Request,
     user: User = Depends(require_perms("notice:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    notice = Notice(**payload.model_dump(), author_id=user.id, author_name=user.name or user.username)
+    tenant.ensure_writable()
+    data = payload.model_dump()
+    if data.get("campus_id") is not None:
+        data["campus_id"] = tenant.require_campus(data["campus_id"])
+    notice = Notice(
+        **data, school_id=tenant.school_id,
+        author_id=user.id, author_name=user.name or user.username,
+    )
     if notice.status == "published":
         notice.published_at = datetime.now(timezone.utc)
     db.add(notice)
-    await log_action(db, action="create", module="notice", target=notice.title, user=user, request=request)
+    await log_action(
+        db, action="create", module="notice", target=notice.title,
+        user=user, request=request, school_id=tenant.school_id,
+    )
     await db.commit()
     await db.refresh(notice)
+    return notice
+
+
+async def _load_notice(db: AsyncSession, tenant: TenantContext, notice_id: uuid.UUID) -> Notice:
+    notice = (
+        await db.execute(
+            select(Notice).where(
+                Notice.id == notice_id, Notice.school_id == tenant.school_id
+            )
+        )
+    ).scalar_one_or_none()
+    if notice is None:
+        raise NotFoundError("公告不存在")
     return notice
 
 
@@ -73,19 +100,22 @@ async def update_notice(
     payload: NoticeUpdate,
     request: Request,
     user: User = Depends(require_perms("notice:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    notice = (
-        await db.execute(select(Notice).where(Notice.id == notice_id))
-    ).scalar_one_or_none()
-    if notice is None:
-        raise NotFoundError("公告不存在")
+    tenant.ensure_writable()
+    notice = await _load_notice(db, tenant, notice_id)
     data = payload.model_dump(exclude_unset=True)
+    if data.get("campus_id") is not None:
+        data["campus_id"] = tenant.require_campus(data["campus_id"])
     for k, v in data.items():
         setattr(notice, k, v)
     if data.get("status") == "published" and notice.published_at is None:
         notice.published_at = datetime.now(timezone.utc)
-    await log_action(db, action="update", module="notice", target=notice.title, user=user, request=request)
+    await log_action(
+        db, action="update", module="notice", target=notice.title,
+        user=user, request=request, school_id=tenant.school_id,
+    )
     await db.commit()
     await db.refresh(notice)
     return notice
@@ -96,15 +126,16 @@ async def delete_notice(
     notice_id: uuid.UUID,
     request: Request,
     user: User = Depends(require_perms("notice:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    notice = (
-        await db.execute(select(Notice).where(Notice.id == notice_id))
-    ).scalar_one_or_none()
-    if notice is None:
-        raise NotFoundError("公告不存在")
+    tenant.ensure_writable()
+    notice = await _load_notice(db, tenant, notice_id)
     await db.delete(notice)
-    await log_action(db, action="delete", module="notice", target=notice.title, user=user, request=request)
+    await log_action(
+        db, action="delete", module="notice", target=notice.title,
+        user=user, request=request, school_id=tenant.school_id,
+    )
     await db.commit()
     return {"success": True}
 

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import require_perms
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.pagination import Page, PageParams
+from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import FlowNode, FlowTemplate, Student, StudentFlowProgress, User
 from app.schemas.flow import (
@@ -25,10 +26,11 @@ from app.services.flow_service import replace_nodes, validate_nodes
 router = APIRouter(prefix="/flow", tags=["管理端-流程配置"])
 
 
-async def _load(db: AsyncSession, template_id: uuid.UUID) -> FlowTemplate:
-    tpl = (
-        await db.execute(select(FlowTemplate).where(FlowTemplate.id == template_id))
-    ).scalar_one_or_none()
+async def _load(db: AsyncSession, tenant: TenantContext, template_id: uuid.UUID) -> FlowTemplate:
+    stmt = select(FlowTemplate).where(FlowTemplate.id == template_id)
+    if tenant.school_id is not None:
+        stmt = stmt.where(FlowTemplate.school_id == tenant.school_id)
+    tpl = (await db.execute(stmt)).scalar_one_or_none()
     if tpl is None:
         raise NotFoundError("流程模板不存在")
     return tpl
@@ -77,9 +79,11 @@ async def list_templates(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     _: User = Depends(require_perms("flow:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(FlowTemplate)
+    stmt = select(FlowTemplate).where(FlowTemplate.school_id == tenant.school_id)
+    campus_id = tenant.require_campus(campus_id)
     if campus_id:
         stmt = stmt.where(FlowTemplate.campus_id == campus_id)
     if status:
@@ -111,9 +115,10 @@ async def list_templates(
 async def template_detail(
     template_id: uuid.UUID,
     _: User = Depends(require_perms("flow:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    tpl = await _load(db, template_id)
+    tpl = await _load(db, tenant, template_id)
     count = int(
         (
             await db.execute(
@@ -129,16 +134,23 @@ async def create_template(
     payload: FlowTemplateCreate,
     request: Request,
     user: User = Depends(require_perms("flow:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    tenant.ensure_writable()
     if payload.nodes:
         result = validate_nodes(payload.nodes)
         if not result.valid:
             raise ValidationError("流程配置校验未通过", detail=[e.model_dump() for e in result.errors])
+    campus_id = tenant.require_campus(payload.campus_id)
+    if campus_id is None:
+        raise ValidationError("请先配置校区")
     exists = (
         await db.execute(
             select(FlowTemplate).where(
-                FlowTemplate.campus_id == payload.campus_id, FlowTemplate.code == payload.code
+                FlowTemplate.school_id == tenant.school_id,
+                FlowTemplate.campus_id == campus_id,
+                FlowTemplate.code == payload.code,
             )
         )
     ).scalars().first()
@@ -147,7 +159,9 @@ async def create_template(
         max_version = (
             await db.execute(
                 select(func.max(FlowTemplate.version)).where(
-                    FlowTemplate.campus_id == payload.campus_id, FlowTemplate.code == payload.code
+                    FlowTemplate.school_id == tenant.school_id,
+                    FlowTemplate.campus_id == campus_id,
+                    FlowTemplate.code == payload.code,
                 )
             )
         ).scalar_one()
@@ -156,9 +170,9 @@ async def create_template(
             raise ConflictError("该编码已存在已发布的流程，请使用「复制为新版本」")
 
     tpl = FlowTemplate(
-        campus_id=payload.campus_id, name=payload.name, code=payload.code, version=version,
-        description=payload.description, audience=payload.audience, status="draft",
-        created_by=user.id,
+        school_id=tenant.school_id, campus_id=campus_id, name=payload.name, code=payload.code,
+        version=version, description=payload.description, audience=payload.audience,
+        status="draft", created_by=user.id,
     )
     db.add(tpl)
     await db.flush()
@@ -170,7 +184,7 @@ async def create_template(
         user=user, request=request,
     )
     await db.commit()
-    tpl = await _load(db, tpl.id)
+    tpl = await _load(db, tenant, tpl.id)
     return _to_detail(tpl)
 
 
@@ -180,9 +194,11 @@ async def update_template(
     payload: FlowTemplateUpdate,
     request: Request,
     user: User = Depends(require_perms("flow:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    tpl = await _load(db, template_id)
+    tenant.ensure_writable()
+    tpl = await _load(db, tenant, template_id)
     data = payload.model_dump(exclude_unset=True, exclude={"nodes"})
     if tpl.is_active and data.get("status") == "draft":
         raise ValidationError("启用中的流程不能回退为草稿，请先停用")
@@ -198,7 +214,7 @@ async def update_template(
         user=user, request=request,
     )
     await db.commit()
-    tpl = await _load(db, tpl.id)
+    tpl = await _load(db, tenant, tpl.id)
     return _to_detail(tpl)
 
 
@@ -206,9 +222,10 @@ async def update_template(
 async def validate_template(
     template_id: uuid.UUID,
     _: User = Depends(require_perms("flow:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    tpl = await _load(db, template_id)
+    tpl = await _load(db, tenant, template_id)
     deps = _deps_map(tpl)
     nodes = [
         FlowNodeIn(
@@ -225,9 +242,11 @@ async def publish_template(
     template_id: uuid.UUID,
     request: Request,
     user: User = Depends(require_perms("flow:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    tpl = await _load(db, template_id)
+    tenant.ensure_writable()
+    tpl = await _load(db, tenant, template_id)
     if not tpl.nodes:
         raise ValidationError("流程至少需要一个节点才能发布")
     deps = _deps_map(tpl)
@@ -252,15 +271,19 @@ async def activate_template(
     template_id: uuid.UUID,
     request: Request,
     user: User = Depends(require_perms("flow:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    tpl = await _load(db, template_id)
+    tenant.ensure_writable()
+    tpl = await _load(db, tenant, template_id)
     if not tpl.nodes:
         raise ValidationError("流程为空，无法启用")
     others = (
         await db.execute(
             select(FlowTemplate).where(
-                FlowTemplate.campus_id == tpl.campus_id, FlowTemplate.id != tpl.id
+                FlowTemplate.school_id == tenant.school_id,
+                FlowTemplate.campus_id == tpl.campus_id,
+                FlowTemplate.id != tpl.id,
             )
         )
     ).scalars().all()
@@ -276,7 +299,9 @@ async def activate_template(
     students = (
         await db.execute(
             select(Student).where(
-                Student.campus_id == tpl.campus_id, Student.template_id.is_(None)
+                Student.school_id == tenant.school_id,
+                Student.campus_id == tpl.campus_id,
+                Student.template_id.is_(None),
             )
         )
     ).scalars().all()
@@ -310,20 +335,25 @@ async def duplicate_template(
     template_id: uuid.UUID,
     request: Request,
     user: User = Depends(require_perms("flow:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    src = await _load(db, template_id)
+    tenant.ensure_writable()
+    src = await _load(db, tenant, template_id)
     deps = _deps_map(src)
     max_version = (
         await db.execute(
             select(func.max(FlowTemplate.version)).where(
-                FlowTemplate.campus_id == src.campus_id, FlowTemplate.code == src.code
+                FlowTemplate.school_id == tenant.school_id,
+                FlowTemplate.campus_id == src.campus_id,
+                FlowTemplate.code == src.code,
             )
         )
     ).scalar_one()
     tpl = FlowTemplate(
-        campus_id=src.campus_id, name=src.name, code=src.code, version=int(max_version or 1) + 1,
-        description=src.description, audience=src.audience, status="draft", created_by=user.id,
+        school_id=tenant.school_id, campus_id=src.campus_id, name=src.name, code=src.code,
+        version=int(max_version or 1) + 1, description=src.description,
+        audience=src.audience, status="draft", created_by=user.id,
     )
     db.add(tpl)
     await db.flush()
@@ -344,7 +374,7 @@ async def duplicate_template(
         detail={"version": tpl.version}, user=user, request=request,
     )
     await db.commit()
-    tpl = await _load(db, tpl.id)
+    tpl = await _load(db, tenant, tpl.id)
     return _to_detail(tpl)
 
 
@@ -353,9 +383,11 @@ async def delete_template(
     template_id: uuid.UUID,
     request: Request,
     user: User = Depends(require_perms("flow:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    tpl = await _load(db, template_id)
+    tenant.ensure_writable()
+    tpl = await _load(db, tenant, template_id)
     if tpl.is_active:
         raise ConflictError("启用中的流程不能删除，请先启用其他流程")
     used = int(

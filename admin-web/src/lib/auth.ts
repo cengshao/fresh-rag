@@ -17,11 +17,25 @@ export interface CurrentUser {
   email: string
   avatar: string
   is_superuser: boolean
+  is_platform_admin: boolean
+  school_id: string | null
+  school_name: string
   campus_id: string | null
   department_id: string | null
   role: RoleBrief | null
   permissions: string[]
   last_login_at: string | null
+}
+
+export interface LoginResult {
+  access_token: string
+  refresh_token: string
+  must_change_password: boolean
+  school_id: string | null
+  school_name: string
+  school_status: string
+  is_platform_admin: boolean
+  need_school_select: boolean
 }
 
 interface AuthState {
@@ -47,14 +61,15 @@ export function hasPerm(code: string | string[]): boolean {
   return list.some((c) => perms.includes(c))
 }
 
-export async function login(username: string, password: string, remember = false): Promise<void> {
-  const data = await api.post<{
-    access_token: string
-    refresh_token: string
-    must_change_password: boolean
-  }>('/admin/auth/login', { username, password, remember })
+export async function login(
+  username: string,
+  password: string,
+  remember = false,
+): Promise<LoginResult> {
+  const data = await api.post<LoginResult>('/admin/auth/login', { username, password, remember })
   setTokens(data.access_token, data.refresh_token)
   await loadMe(true)
+  return data
 }
 
 export async function loadMe(force = false): Promise<CurrentUser | null> {
@@ -86,6 +101,9 @@ export async function logout(): Promise<void> {
     console.error('[auth] 退出登录接口异常', err)
   }
   clearTokens()
+  // 退出时清掉租户与校区选择，避免下一个账号带着上一个账号的上下文
+  localStorage.removeItem('fresh_admin_school')
+  localStorage.removeItem('fresh_admin_campus')
   auth.user = null
   auth.loaded = false
 }

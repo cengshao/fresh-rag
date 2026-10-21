@@ -74,7 +74,11 @@ async def node_detail(
     node, progress, overview = await _resolve_node(db, student, node_id)
     item = next(i for i in overview.items if i.node_id == node_id)
     uploaded = (
-        await db.execute(select(Material).where(Material.node_id == node_id))
+        await db.execute(
+            select(Material).where(
+                Material.node_id == node_id, Material.student_id == student.id
+            )
+        )
     ).scalars().all()
     item.material_count = len(uploaded)
     item.form_data = progress.form_data or {}

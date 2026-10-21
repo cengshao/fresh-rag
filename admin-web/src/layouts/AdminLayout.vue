@@ -2,11 +2,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  BookOpen, ChevronDown, GitBranch, LayoutDashboard, LogOut, Map as MapIcon,
-  Megaphone, Menu, Network, PanelLeftClose, School, ScrollText, ShieldCheck, Users,
+  BookOpen, Building2, ChevronDown, GitBranch, LayoutDashboard, LogOut, Map as MapIcon,
+  Megaphone, Menu, Network, PanelLeftClose, School, ShieldCheck, Users,
 } from 'lucide-vue-next'
+import SchoolSwitcher from '@/components/SchoolSwitcher.vue'
 import { auth, displayName, logout, roleName } from '@/lib/auth'
 import { campusState, currentCampus, loadCampuses, setCampus } from '@/lib/campus'
+import { currentSchool, hasSchool, isPlatformAdmin, loadSchools } from '@/lib/school'
 import { toast } from '@/lib/toast'
 
 const route = useRoute()
@@ -14,13 +16,25 @@ const router = useRouter()
 const collapsed = ref(false)
 const menuOpen = ref(false)
 
+const PLATFORM_PATHS = ['/platform', '/schools']
+
 const groups = [
   {
-    label: '运营总览',
+    label: '平台运营',
+    platformOnly: true,
+    items: [
+      { to: '/platform', label: '平台总览', icon: LayoutDashboard, hint: '跨校汇总与状态' },
+      { to: '/schools', label: '学校管理', icon: Building2, hint: '建校、启停与配置克隆' },
+    ],
+  },
+  {
+    label: '本校运营',
+    platformOnly: false,
     items: [{ to: '/', label: '数据概览', icon: LayoutDashboard, hint: '报到进度与系统状态' }],
   },
   {
     label: '学校配置',
+    platformOnly: false,
     items: [
       { to: '/school', label: '学校信息', icon: School, hint: '校名、校区与报到时间' },
       { to: '/org', label: '组织架构', icon: Network, hint: '院系、专业、宿舍、报到点' },
@@ -28,6 +42,7 @@ const groups = [
   },
   {
     label: '迎新业务',
+    platformOnly: false,
     items: [
       { to: '/flows', label: '迎新流程', icon: GitBranch, hint: '编排环节与依赖' },
       { to: '/map', label: '校园地图', icon: MapIcon, hint: '点位、路线与导航' },
@@ -36,6 +51,7 @@ const groups = [
   },
   {
     label: '智能服务',
+    platformOnly: false,
     items: [
       { to: '/knowledge', label: '知识库', icon: BookOpen, hint: '文档索引与问答测试' },
       { to: '/notices', label: '公告与 FAQ', icon: Megaphone, hint: '对外信息发布' },
@@ -43,13 +59,26 @@ const groups = [
   },
   {
     label: '系统',
+    platformOnly: false,
     items: [
       { to: '/system', label: '账号与审计', icon: ShieldCheck, hint: '角色权限与操作留痕' },
     ],
   },
 ]
 
+const visibleGroups = computed(() =>
+  groups.filter((g) => !g.platformOnly || isPlatformAdmin.value),
+)
+
+const isPlatformPage = computed(() => PLATFORM_PATHS.includes(route.path))
+
 const currentTitle = computed(() => (route.meta.title as string) || '数据概览')
+
+const contextLabel = computed(() => {
+  if (isPlatformPage.value) return '多校平台 · 运营中'
+  const name = currentSchool.value?.name
+  return name ? `${name} · 迎新管理` : '未选择学校'
+})
 
 async function doLogout(): Promise<void> {
   await logout()
@@ -58,7 +87,15 @@ async function doLogout(): Promise<void> {
 }
 
 onMounted(async () => {
-  await loadCampuses()
+  await loadSchools()
+  // 平台超管没有选中学校且不在平台页时，引导去平台总览选择
+  if (isPlatformAdmin.value && !hasSchool.value && !isPlatformPage.value) {
+    router.replace('/platform')
+    return
+  }
+  if (!isPlatformPage.value && hasSchool.value) {
+    await loadCampuses()
+  }
 })
 
 function pickCampus(id: string): void {
@@ -90,7 +127,7 @@ function pickCampus(id: string): void {
       </div>
 
       <nav class="relative flex-1 overflow-y-auto scrollbar-none px-2.5 pb-4">
-        <div v-for="group in groups" :key="group.label" class="mb-4">
+        <div v-for="group in visibleGroups" :key="group.label" class="mb-4">
           <p v-if="!collapsed" class="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/30">
             {{ group.label }}
           </p>
@@ -134,12 +171,15 @@ function pickCampus(id: string): void {
           </button>
 
           <div class="min-w-0 flex-1">
-            <p class="eyebrow hidden sm:block">启明大学 · 迎新管理</p>
+            <p class="eyebrow hidden truncate sm:block">{{ contextLabel }}</p>
             <h2 class="truncate text-[15px] font-semibold text-ink-900">{{ currentTitle }}</h2>
           </div>
 
+          <!-- 学校切换（仅平台超管） -->
+          <SchoolSwitcher v-if="isPlatformAdmin" />
+
           <!-- 校区切换 -->
-          <div class="relative">
+          <div v-if="!isPlatformPage && campusState.items.length" class="relative">
             <select
               :value="currentCampus?.id || ''"
               class="cursor-pointer appearance-none rounded-lg border border-paper-line bg-white/80 py-1.5 pl-8 pr-8 text-[13px] text-ink-800 transition hover:border-brand-200 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
@@ -171,7 +211,7 @@ function pickCampus(id: string): void {
 
         <!-- 移动端菜单 -->
         <div v-if="menuOpen" class="animate-fade-in border-t border-paper-line bg-white px-4 py-3 lg:hidden">
-          <div v-for="group in groups" :key="group.label" class="mb-2">
+          <div v-for="group in visibleGroups" :key="group.label" class="mb-2">
             <p class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slateish-400">{{ group.label }}</p>
             <RouterLink
               v-for="item in group.items"

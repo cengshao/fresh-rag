@@ -1,4 +1,4 @@
-"""管理端—知识库管理与问答测试台。"""
+"""管理端—知识库管理与问答测试台（按学校隔离）。"""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.deps import require_perms
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.pagination import Page, PageParams
+from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import KbChunk, KbDocument, User
 from app.rag.indexer import index_document, remove_document_index
@@ -38,6 +39,22 @@ def _safe_filename(name: str) -> str:
     return cleaned[:120]
 
 
+def _doc_query(tenant: TenantContext):
+    stmt = select(KbDocument)
+    if tenant.school_id is not None:
+        stmt = stmt.where(KbDocument.school_id == tenant.school_id)
+    return stmt
+
+
+async def _load_doc(db: AsyncSession, tenant: TenantContext, doc_id: uuid.UUID) -> KbDocument:
+    doc = (
+        await db.execute(_doc_query(tenant).where(KbDocument.id == doc_id))
+    ).scalar_one_or_none()
+    if doc is None:
+        raise NotFoundError("文档不存在")
+    return doc
+
+
 @router.get("/documents", response_model=Page[KbDocumentOut], summary="文档列表")
 async def list_documents(
     campus_id: uuid.UUID | None = Query(None),
@@ -47,9 +64,11 @@ async def list_documents(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     _: User = Depends(require_perms("knowledge:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(KbDocument)
+    stmt = _doc_query(tenant)
+    campus_id = tenant.require_campus(campus_id)
     if campus_id:
         stmt = stmt.where(KbDocument.campus_id == campus_id)
     if status:
@@ -77,8 +96,14 @@ async def upload_document(
     category: str = Form("general"),
     file: UploadFile = File(...),
     user: User = Depends(require_perms("knowledge:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    tenant.ensure_writable()
+    campus_id = tenant.require_campus(campus_id)
+    if campus_id is None:
+        raise ValidationError("请先配置校区")
+
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in settings.allowed_doc_ext:
         raise ValidationError(f"不支持的文件类型 {suffix}，支持：{settings.ALLOWED_DOC_EXT}")
@@ -94,7 +119,9 @@ async def upload_document(
     exists = (
         await db.execute(
             select(KbDocument).where(
-                KbDocument.campus_id == campus_id, KbDocument.checksum == checksum,
+                KbDocument.school_id == tenant.school_id,
+                KbDocument.campus_id == campus_id,
+                KbDocument.checksum == checksum,
                 KbDocument.status == "ready",
             )
         )
@@ -110,14 +137,16 @@ async def upload_document(
     target.write_bytes(blob)
 
     doc = KbDocument(
-        id=doc_id, campus_id=campus_id, title=(title or Path(safe_name).stem)[:200],
-        category=category, file_name=safe_name, file_path=str(target), file_type=suffix.lstrip("."),
-        file_size=len(blob), checksum=checksum, status="pending", uploaded_by=user.id,
+        id=doc_id, school_id=tenant.school_id, campus_id=campus_id,
+        title=(title or Path(safe_name).stem)[:200], category=category, file_name=safe_name,
+        file_path=str(target), file_type=suffix.lstrip("."), file_size=len(blob),
+        checksum=checksum, status="pending", uploaded_by=user.id,
     )
     db.add(doc)
     await log_action(
         db, action="upload", module="knowledge", target=doc.title,
         detail={"size": len(blob), "type": suffix}, user=user, request=request,
+        school_id=tenant.school_id,
     )
     await db.commit()
     await db.refresh(doc)
@@ -132,11 +161,11 @@ async def update_document(
     payload: KbDocumentUpdate,
     request: Request,
     user: User = Depends(require_perms("knowledge:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    doc = (await db.execute(select(KbDocument).where(KbDocument.id == doc_id))).scalar_one_or_none()
-    if doc is None:
-        raise NotFoundError("文档不存在")
+    tenant.ensure_writable()
+    doc = await _load_doc(db, tenant, doc_id)
     data = payload.model_dump(exclude_unset=True)
     for k, v in data.items():
         setattr(doc, k, v)
@@ -144,7 +173,10 @@ async def update_document(
         doc.status = "disabled"
     elif data.get("is_enabled") is True and doc.status == "disabled":
         doc.status = "ready" if doc.chunk_count else "pending"
-    await log_action(db, action="update", module="knowledge", target=doc.title, user=user, request=request)
+    await log_action(
+        db, action="update", module="knowledge", target=doc.title,
+        user=user, request=request, school_id=tenant.school_id,
+    )
     await db.commit()
     await db.refresh(doc)
     return doc
@@ -155,15 +187,18 @@ async def delete_document(
     doc_id: uuid.UUID,
     request: Request,
     user: User = Depends(require_perms("knowledge:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    doc = (await db.execute(select(KbDocument).where(KbDocument.id == doc_id))).scalar_one_or_none()
-    if doc is None:
-        raise NotFoundError("文档不存在")
+    tenant.ensure_writable()
+    doc = await _load_doc(db, tenant, doc_id)
     title = doc.title
     await remove_document_index(doc_id)
     await db.delete(doc)
-    await log_action(db, action="delete", module="knowledge", target=title, user=user, request=request)
+    await log_action(
+        db, action="delete", module="knowledge", target=title,
+        user=user, request=request, school_id=tenant.school_id,
+    )
     await db.commit()
     return Message(message="文档与索引已删除")
 
@@ -173,11 +208,11 @@ async def reindex_document(
     doc_id: uuid.UUID,
     background: BackgroundTasks,
     user: User = Depends(require_perms("knowledge:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    doc = (await db.execute(select(KbDocument).where(KbDocument.id == doc_id))).scalar_one_or_none()
-    if doc is None:
-        raise NotFoundError("文档不存在")
+    tenant.ensure_writable()
+    doc = await _load_doc(db, tenant, doc_id)
     doc.status = "pending"
     doc.error_message = ""
     await db.commit()
@@ -191,8 +226,10 @@ async def list_chunks(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     _: User = Depends(require_perms("knowledge:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    await _load_doc(db, tenant, doc_id)
     stmt = select(KbChunk).where(KbChunk.document_id == doc_id).order_by(KbChunk.chunk_index)
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
     rows = (
@@ -205,13 +242,12 @@ async def list_chunks(
 async def search_test(
     payload: SearchRequest,
     user: User = Depends(require_perms("knowledge:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    campus_id = payload.campus_id
-    if campus_id is None:
-        raise ValidationError("请指定校区")
+    campus_id = tenant.require_campus(payload.campus_id)
     hits, stats = await retrieve(
-        db, payload.query, campus_id, top_k=payload.top_k,
+        db, payload.query, tenant.school_id, campus_id, top_k=payload.top_k,
         rerank_top_n=payload.rerank_top_n, apply_threshold=False,
     )
     return SearchResponse(
@@ -235,12 +271,13 @@ async def search_test(
 async def ask_test(
     payload: AskRequest,
     user: User = Depends(require_perms("knowledge:chat")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    if payload.campus_id is None:
-        raise ValidationError("请指定校区")
+    campus_id = tenant.require_campus(payload.campus_id)
     return await answer_once(
-        question=payload.question, campus_id=payload.campus_id, top_k=payload.top_k
+        question=payload.question, school_id=tenant.school_id, campus_id=campus_id,
+        top_k=payload.top_k,
     )
 
 
@@ -248,16 +285,20 @@ async def ask_test(
 async def knowledge_stats(
     campus_id: uuid.UUID | None = Query(None),
     _: User = Depends(require_perms("knowledge:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    doc_stmt = select(KbDocument)
-    chunk_stmt = select(func.count()).select_from(KbChunk)
+    campus_id = tenant.require_campus(campus_id)
+    doc_stmt = _doc_query(tenant)
+    chunk_stmt = select(func.count()).select_from(KbChunk).where(
+        KbChunk.school_id == tenant.school_id
+    )
     if campus_id:
         doc_stmt = doc_stmt.where(KbDocument.campus_id == campus_id)
         chunk_stmt = chunk_stmt.where(KbChunk.campus_id == campus_id)
     docs = (await db.execute(doc_stmt)).scalars().all()
     chunk_count = int((await db.execute(chunk_stmt)).scalar_one())
-    chat = await chat_stats(db)
+    chat = await chat_stats(db, tenant.school_id)
     return KbStats(
         document_count=len(docs),
         ready_count=sum(1 for d in docs if d.status == "ready"),

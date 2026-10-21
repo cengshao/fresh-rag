@@ -13,8 +13,21 @@ from app.rag.store import get_vector_store
 logger = get_logger(__name__)
 
 
-async def init_db() -> None:
+async def reset_db() -> None:
+    """清空全部业务表与向量表（多校改造后用于从零开始）。"""
     import app.models  # noqa: F401  确保所有表注册到 metadata
+
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.execute(text("DROP TABLE IF EXISTS rag_vectors"))
+    logger.warning("数据库已清空")
+
+
+async def init_db(reset: bool = False) -> None:
+    import app.models  # noqa: F401  确保所有表注册到 metadata
+
+    if reset:
+        await reset_db()
 
     async with engine.begin() as conn:
         if not settings.is_sqlite:
@@ -31,11 +44,11 @@ async def init_db() -> None:
         except Exception as exc:
             logger.error("向量表初始化失败: %s", exc)
 
-    if settings.SEED_ON_STARTUP:
-        from app.db.seed import run_seed
+    if settings.SEED_ON_STARTUP or reset:
+        from app.db.seed import seed_baseline
 
         async with session_scope() as db:
-            await run_seed(db)
+            await seed_baseline(db)
 
     logger.info("数据库初始化完成 backend=%s", settings.vector_backend)
 

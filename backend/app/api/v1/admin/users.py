@@ -12,6 +12,7 @@ from app.core.deps import require_perms
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.pagination import Page, PageParams
 from app.core.security import hash_password, password_strength_error
+from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import Permission, Role, User
 from app.schemas.common import Message
@@ -29,6 +30,16 @@ def _user_out(user: User) -> UserOut:
     return data
 
 
+async def _load_user(db: AsyncSession, tenant: TenantContext, user_id: uuid.UUID) -> User:
+    stmt = select(User).where(User.id == user_id)
+    if tenant.school_id is not None:
+        stmt = stmt.where(User.school_id == tenant.school_id)
+    user = (await db.execute(stmt)).scalar_one_or_none()
+    if user is None:
+        raise NotFoundError("账号不存在")
+    return user
+
+
 @router.get("", response_model=Page[UserOut], summary="管理员列表")
 async def list_users(
     q: str | None = Query(None),
@@ -36,9 +47,12 @@ async def list_users(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     _: User = Depends(require_perms("system:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = select(User)
+    if tenant.school_id is not None:
+        stmt = stmt.where(User.school_id == tenant.school_id)
     if role_id:
         stmt = stmt.where(User.role_id == role_id)
     if q:
@@ -59,8 +73,10 @@ async def create_user(
     payload: UserCreate,
     request: Request,
     operator: User = Depends(require_perms("system:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    tenant.ensure_writable()
     err = password_strength_error(payload.password)
     if err:
         raise ValidationError(err)
@@ -69,12 +85,15 @@ async def create_user(
     ).scalar_one_or_none()
     if exists:
         raise ConflictError("用户名已存在")
-    user = User(
-        **payload.model_dump(exclude={"password"}),
-        password_hash=hash_password(payload.password),
-    )
+    data = payload.model_dump(exclude={"password"})
+    data["school_id"] = tenant.school_id
+    data["is_superuser"] = False
+    user = User(**data, password_hash=hash_password(payload.password))
     db.add(user)
-    await log_action(db, action="create", module="system", target=user.username, user=operator, request=request)
+    await log_action(
+        db, action="create", module="system", target=user.username, user=operator,
+        request=request, school_id=tenant.school_id,
+    )
     await db.commit()
     await db.refresh(user)
     return _user_out(user)
@@ -86,11 +105,11 @@ async def update_user(
     payload: UserUpdate,
     request: Request,
     operator: User = Depends(require_perms("system:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
-    if user is None:
-        raise NotFoundError("账号不存在")
+    tenant.ensure_writable()
+    user = await _load_user(db, tenant, user_id)
     if user.is_superuser and payload.is_active is False:
         raise ValidationError("不能停用超级管理员")
     for k, v in payload.model_dump(exclude_unset=True).items():
@@ -106,11 +125,11 @@ async def delete_user(
     user_id: uuid.UUID,
     request: Request,
     operator: User = Depends(require_perms("system:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
-    if user is None:
-        raise NotFoundError("账号不存在")
+    tenant.ensure_writable()
+    user = await _load_user(db, tenant, user_id)
     if user.is_superuser:
         raise ValidationError("不能删除超级管理员")
     if user.id == operator.id:
@@ -127,14 +146,14 @@ async def reset_password(
     payload: ResetPasswordRequest,
     request: Request,
     operator: User = Depends(require_perms("system:write")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    tenant.ensure_writable()
     err = password_strength_error(payload.new_password)
     if err:
         raise ValidationError(err)
-    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
-    if user is None:
-        raise NotFoundError("账号不存在")
+    user = await _load_user(db, tenant, user_id)
     user.password_hash = hash_password(payload.new_password)
     user.must_change_password = True
     user.failed_attempts = 0

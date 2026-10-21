@@ -66,6 +66,22 @@ class RateLimitError(AppError):
     message = "操作过于频繁，请稍后再试"
 
 
+class SchoolRequiredError(AppError):
+    """平台超管访问租户接口但未指定学校。"""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    code = "SCHOOL_REQUIRED"
+    message = "请先选择要管理的学校"
+
+
+class SchoolSuspendedError(AppError):
+    """学校已停用/归档，禁止访问。"""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "SCHOOL_SUSPENDED"
+    message = "该学校已停用，请联系平台管理员"
+
+
 def _payload(code: str, message: str, detail: Any = None) -> dict[str, Any]:
     body: dict[str, Any] = {"code": code, "message": message}
     if detail is not None:

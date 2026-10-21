@@ -1,11 +1,15 @@
-"""无需鉴权的公开接口：登录页学校信息、公告、FAQ、地图底图配置。"""
+"""无需鉴权的公开接口：学校选择、登录页信息、公告、FAQ、地图。
+
+多校场景下所有接口都必须显式按学校隔离：学校列表只返回启用中的学校，
+学校详情、公告、FAQ、地图 Key 一律按 ``school_id`` 过滤，避免串校。
+"""
 
 from __future__ import annotations
 
 import uuid
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -15,20 +19,83 @@ from app.models import Campus, Faq, MapPoint, MapRoute, Notice, School, SystemCo
 
 router = APIRouter(prefix="/public", tags=["公开接口"])
 
+PUBLIC_STATUS = ("active", "trial")
+
+
+@router.get("/schools", summary="学校列表（H5 选校、登录页用）")
+async def public_schools(
+    q: str | None = Query(None, description="按校名/简称/代码搜索"),
+    limit: int = Query(50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(School).where(School.status.in_(PUBLIC_STATUS))
+    if q:
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(School.name.ilike(like), School.short_name.ilike(like), School.code.ilike(like))
+        )
+    schools = (await db.execute(stmt.order_by(School.name).limit(limit))).scalars().all()
+
+    counts = dict(
+        (
+            await db.execute(
+                select(Campus.school_id, func.count())
+                .where(Campus.is_active.is_(True))
+                .group_by(Campus.school_id)
+            )
+        ).all()
+    )
+    return [
+        {
+            "id": str(s.id),
+            "name": s.name,
+            "short_name": s.short_name,
+            "code": s.code,
+            "logo_url": s.logo_url,
+            "theme_color": s.theme_color,
+            "status": s.status,
+            "campus_count": int(counts.get(s.id, 0)),
+        }
+        for s in schools
+    ]
+
+
+async def _resolve_school(db: AsyncSession, school_id: uuid.UUID | None) -> School:
+    stmt = select(School)
+    if school_id is not None:
+        stmt = stmt.where(School.id == school_id)
+    else:
+        # 兼容单校部署：未传 school_id 时取唯一可用学校，多校时必须显式指定
+        schools = (
+            await db.execute(stmt.where(School.status.in_(PUBLIC_STATUS)).limit(2))
+        ).scalars().all()
+        if len(schools) != 1:
+            raise NotFoundError("请指定学校")
+        return schools[0]
+    school = (await db.execute(stmt)).scalar_one_or_none()
+    if school is None or school.status not in PUBLIC_STATUS:
+        raise NotFoundError("学校不存在或已停用")
+    return school
+
 
 @router.get("/school", summary="学校基础信息（登录页展示）")
-async def public_school(db: AsyncSession = Depends(get_db)) -> dict:
-    school = (await db.execute(select(School).order_by(School.created_at))).scalars().first()
-    if school is None:
-        raise NotFoundError("学校信息未初始化")
+async def public_school(
+    school_id: uuid.UUID | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    school = await _resolve_school(db, school_id)
     campuses = (
         await db.execute(
-            select(Campus).where(Campus.is_active.is_(True)).order_by(Campus.sort_order)
+            select(Campus)
+            .where(Campus.school_id == school.id, Campus.is_active.is_(True))
+            .order_by(Campus.sort_order)
         )
     ).scalars().all()
     return {
+        "id": str(school.id),
         "name": school.name,
         "short_name": school.short_name,
+        "code": school.code,
         "logo_url": school.logo_url,
         "cover_url": school.cover_url,
         "intro": school.intro,
@@ -49,31 +116,55 @@ async def public_school(db: AsyncSession = Depends(get_db)) -> dict:
 
 
 @router.get("/config", summary="前端所需公开配置")
-async def public_config(db: AsyncSession = Depends(get_db)) -> dict:
-    rows = (
-        await db.execute(
-            select(SystemConfig).where(SystemConfig.config_key.in_(("amap_js_key", "amap_security_code")))
-        )
-    ).scalars().all()
+async def public_config(
+    school_id: uuid.UUID | None = Query(None),
+    campus_id: uuid.UUID | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    school = await _resolve_school(db, school_id)
+    stmt = select(SystemConfig).where(
+        SystemConfig.school_id == school.id,
+        SystemConfig.config_key.in_(("amap_js_key", "amap_security_code")),
+    )
+    rows = (await db.execute(stmt)).scalars().all()
     values = {r.config_key: r.config_value for r in rows}
+
+    campus_key = ""
+    if campus_id is not None:
+        campus = (
+            await db.execute(
+                select(Campus).where(Campus.id == campus_id, Campus.school_id == school.id)
+            )
+        ).scalar_one_or_none()
+        campus_key = campus.map_key if campus else ""
+
+    js_key = values.get("amap_js_key") or campus_key or settings.AMAP_JS_KEY
     return {
-        "amap_js_key": values.get("amap_js_key") or settings.AMAP_JS_KEY,
+        "amap_js_key": js_key,
         "amap_security_code": values.get("amap_security_code") or settings.AMAP_SECURITY_CODE,
-        "map_enabled": bool(values.get("amap_js_key") or settings.AMAP_JS_KEY),
+        "map_enabled": bool(js_key),
+        "theme_color": school.theme_color,
+        "school_name": school.name,
     }
 
 
 @router.get("/notices", summary="公告列表")
 async def public_notices(
+    school_id: uuid.UUID | None = Query(None),
     campus_id: uuid.UUID | None = Query(None),
     limit: int = Query(10, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Notice).where(Notice.status == "published")
+    school = await _resolve_school(db, school_id)
+    stmt = select(Notice).where(
+        Notice.school_id == school.id, Notice.status == "published"
+    )
     if campus_id:
         stmt = stmt.where(or_(Notice.campus_id == campus_id, Notice.campus_id.is_(None)))
     rows = (
-        await db.execute(stmt.order_by(Notice.is_top.desc(), Notice.published_at.desc()).limit(limit))
+        await db.execute(
+            stmt.order_by(Notice.is_top.desc(), Notice.published_at.desc()).limit(limit)
+        )
     ).scalars().all()
     return [
         {
@@ -90,7 +181,7 @@ async def public_notice_detail(notice_id: uuid.UUID, db: AsyncSession = Depends(
     notice = (
         await db.execute(select(Notice).where(Notice.id == notice_id))
     ).scalar_one_or_none()
-    if notice is None:
+    if notice is None or notice.status != "published":
         raise NotFoundError("公告不存在")
     notice.view_count = (notice.view_count or 0) + 1
     await db.commit()
@@ -104,11 +195,13 @@ async def public_notice_detail(notice_id: uuid.UUID, db: AsyncSession = Depends(
 
 @router.get("/faqs", summary="常见问题")
 async def public_faqs(
+    school_id: uuid.UUID | None = Query(None),
     campus_id: uuid.UUID | None = Query(None),
     limit: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(Faq).where(Faq.is_active.is_(True))
+    school = await _resolve_school(db, school_id)
+    stmt = select(Faq).where(Faq.school_id == school.id, Faq.is_active.is_(True))
     if campus_id:
         stmt = stmt.where(or_(Faq.campus_id == campus_id, Faq.campus_id.is_(None)))
     rows = (
@@ -124,22 +217,48 @@ async def public_faqs(
 
 
 @router.get("/map", summary="校园地图数据（点位与路线）")
-async def public_map(campus_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> dict:
-    campus = (
-        await db.execute(select(Campus).where(Campus.id == campus_id))
-    ).scalar_one_or_none()
+async def public_map(
+    campus_id: uuid.UUID | None = Query(None),
+    school_id: uuid.UUID | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    school = await _resolve_school(db, school_id)
+    if campus_id is None:
+        campus = (
+            await db.execute(
+                select(Campus)
+                .where(Campus.school_id == school.id, Campus.is_active.is_(True))
+                .order_by(Campus.sort_order)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+    else:
+        campus = (
+            await db.execute(
+                select(Campus).where(Campus.id == campus_id, Campus.school_id == school.id)
+            )
+        ).scalar_one_or_none()
     if campus is None:
         raise NotFoundError("校区不存在")
+
     points = (
         await db.execute(
             select(MapPoint)
-            .where(MapPoint.campus_id == campus_id, MapPoint.is_public.is_(True))
+            .where(
+                MapPoint.school_id == school.id,
+                MapPoint.campus_id == campus.id,
+                MapPoint.is_public.is_(True),
+            )
             .order_by(MapPoint.sort_order)
         )
     ).scalars().all()
     routes = (
         await db.execute(
-            select(MapRoute).where(MapRoute.campus_id == campus_id, MapRoute.is_active.is_(True))
+            select(MapRoute).where(
+                MapRoute.school_id == school.id,
+                MapRoute.campus_id == campus.id,
+                MapRoute.is_active.is_(True),
+            )
         )
     ).scalars().all()
     return {

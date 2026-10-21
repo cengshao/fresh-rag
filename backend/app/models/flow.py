@@ -18,6 +18,9 @@ class FlowTemplate(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "flow_templates"
     __table_args__ = (UniqueConstraint("campus_id", "code", "version", name="uq_flow_template_version"),)
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), index=True
     )

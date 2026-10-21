@@ -1,37 +1,61 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Eye, EyeOff, IdCard, LockKeyhole, ShieldCheck } from 'lucide-vue-next'
+import {
+  ArrowRight, ChevronRight, Eye, EyeOff, IdCard, LockKeyhole, School as SchoolIcon, ShieldCheck,
+} from 'lucide-vue-next'
+import SchoolPicker from '@/components/SchoolPicker.vue'
 import { api } from '@/lib/api'
-import { loginStudent, reportError } from '@/lib/store'
+import {
+  fetchSchools, lastSchoolId, loginStudent, rememberSchool, reportError, type SchoolBrief,
+} from '@/lib/store'
 
 const router = useRouter()
 const route = useRoute()
 
-const studentNo = ref('2026010101')
-const password = ref('010101Qm')
+const schools = ref<SchoolBrief[]>([])
+const selected = ref<SchoolBrief | null>(null)
+const pickerOpen = ref(false)
+const studentNo = ref('')
+const password = ref('')
 const consent = ref(true)
 const showPwd = ref(false)
 const loading = ref(false)
 const error = ref('')
-const school = ref<{
-  name: string
-  welcome_text: string
-  theme_color: string
-  report_start: string
-  hotline: string
-} | null>(null)
+
+const themeColor = computed(() => selected.value?.theme_color || '#1E5EFF')
+const profile = ref<{ welcome_text: string; report_start: string; hotline: string } | null>(null)
+
+async function selectSchool(school: SchoolBrief): Promise<void> {
+  selected.value = school
+  rememberSchool(school.id)
+  profile.value = null
+  try {
+    profile.value = await api.get('/public/school', { school_id: school.id })
+  } catch (err) {
+    console.error('[h5-login] 读取学校详情失败', err)
+  }
+}
 
 onMounted(async () => {
   try {
-    school.value = await api.get('/public/school')
+    schools.value = await fetchSchools()
   } catch (err) {
-    console.error('[h5-login] 读取学校信息失败', err)
+    console.error('[h5-login] 读取学校列表失败', err)
   }
+  const last = lastSchoolId()
+  const hit = schools.value.find((s) => s.id === last)
+  if (hit) await selectSchool(hit)
+  else if (schools.value.length === 1) await selectSchool(schools.value[0])
 })
 
 async function submit(): Promise<void> {
   error.value = ''
+  if (!selected.value) {
+    error.value = '请先选择你就读的学校'
+    pickerOpen.value = true
+    return
+  }
   if (!studentNo.value.trim() || !password.value) {
     error.value = '请输入学号与密码'
     return
@@ -42,7 +66,7 @@ async function submit(): Promise<void> {
   }
   loading.value = true
   try {
-    await loginStudent(studentNo.value.trim(), password.value, true)
+    await loginStudent(selected.value.id, studentNo.value.trim(), password.value, true)
     await router.replace((route.query.redirect as string) || '/')
   } catch (err) {
     error.value = err instanceof Error ? err.message : '登录失败'
@@ -57,10 +81,8 @@ async function submit(): Promise<void> {
   <div class="relative min-h-screen overflow-hidden bg-ink-900">
     <!-- 顶部渐变 + 校园剪影 -->
     <div
-      class="absolute inset-x-0 top-0 h-[62vh]"
-      :style="{
-        background: `linear-gradient(160deg, ${school?.theme_color || '#1E5EFF'} 0%, #0B2A76 62%, #070C16 100%)`,
-      }"
+      class="absolute inset-x-0 top-0 h-[58vh] transition-[background] duration-500"
+      :style="{ background: `linear-gradient(160deg, ${themeColor} 0%, #0B2A76 62%, #070C16 100%)` }"
     >
       <div class="grain absolute inset-0 opacity-[0.35]" />
       <div class="absolute -right-16 top-10 h-52 w-52 rounded-full bg-teal-500/25 blur-3xl" />
@@ -76,25 +98,54 @@ async function submit(): Promise<void> {
       </svg>
     </div>
 
-    <div class="relative px-6 pt-14 text-white">
+    <div class="relative px-6 pt-12 text-white">
       <p class="text-[11px] uppercase tracking-[0.3em] text-white/50">Freshman Check-in</p>
-      <h1 class="display mt-3 text-[30px] leading-tight">{{ school?.name || '新生报到服务' }}</h1>
+      <h1 class="display mt-3 text-[28px] leading-tight transition-all duration-300">
+        {{ selected?.name || '迎新多校平台' }}
+      </h1>
       <p class="mt-2 max-w-[17rem] text-[13px] leading-relaxed text-white/60">
-        {{ school?.welcome_text || '欢迎你，新同学。登录后可办理报到、查看校园地图并向 AI 助手提问。' }}
+        {{ profile?.welcome_text || '欢迎你，新同学。选择学校后登录，即可办理报到、查看校园地图并向 AI 助手提问。' }}
       </p>
       <div class="mt-4 flex items-center gap-2">
-        <span class="chip bg-white/12 text-white/80">报到 {{ school?.report_start || '9 月 5 日' }} 起</span>
+        <span class="chip bg-white/12 text-white/80">报到 {{ profile?.report_start || '以学校通知为准' }} 起</span>
         <span class="chip bg-white/12 text-white/80">线上办理免排队</span>
       </div>
     </div>
 
     <!-- 表单卡片 -->
-    <div class="relative mt-[9vh] px-4 pb-10">
+    <div class="relative mt-[7vh] px-4 pb-10">
       <div class="card animate-fade-up p-5">
         <h2 class="text-[16px] font-semibold text-ink-900">新生登录</h2>
-        <p class="mt-1 text-[12px] text-muted-500">使用学号与初始密码登录，初始密码为学号后 6 位加 Qm</p>
+        <p class="mt-1 text-[12px] text-muted-500">先选择学校，再输入学号与初始密码（学号后 6 位 + Qm）</p>
 
-        <form class="mt-5 space-y-3.5" @submit.prevent="submit">
+        <!-- 学校选择 -->
+        <button
+          class="mt-4 flex w-full items-center gap-3 rounded-xl2 border px-3.5 py-3 text-left transition active:scale-[0.995]"
+          :class="selected ? 'border-paper-line bg-white' : 'border-dashed border-brand-200 bg-brand-50/40'"
+          @click="pickerOpen = true"
+        >
+          <span
+            v-if="selected"
+            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[12px] font-semibold text-white"
+            :style="{ background: themeColor }"
+          >
+            {{ selected.short_name?.slice(0, 1) || selected.name.slice(0, 1) }}
+          </span>
+          <span v-else class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-600">
+            <SchoolIcon class="h-4 w-4" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[13.5px] font-medium" :class="selected ? 'text-ink-900' : 'text-brand-600'">
+              {{ selected?.name || '请选择学校' }}
+            </span>
+            <span class="mt-0.5 block truncate text-[11px] text-muted-400">
+              {{ selected ? `${selected.short_name || selected.code} · 点击更换` : '搜索校名后选择，可记住选择结果' }}
+            </span>
+          </span>
+          <ChevronRight class="h-4 w-4 shrink-0 text-muted-400" />
+        </button>
+
+        <form class="mt-4 space-y-3.5" @submit.prevent="submit">
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">学号</span>
             <div class="relative">
@@ -104,7 +155,7 @@ async function submit(): Promise<void> {
                 type="text"
                 inputmode="numeric"
                 class="field pl-11"
-                placeholder="请输入 10 位学号"
+                placeholder="请输入录取通知书上的学号"
                 autocomplete="username"
               />
             </div>
@@ -162,14 +213,22 @@ async function submit(): Promise<void> {
       <div class="mt-4 rounded-2xl bg-white/70 px-4 py-3 backdrop-blur">
         <p class="text-[11px] font-medium text-ink-800">遇到问题？</p>
         <p class="mt-0.5 text-[11px] leading-relaxed text-muted-500">
-          拨打迎新热线 <span class="num text-brand-600">{{ school?.hotline || '025-8888 0123' }}</span>，
-          或到南门新生接待总站现场咨询。
+          拨打迎新热线
+          <span class="num text-brand-600">{{ profile?.hotline || '学校总机' }}</span>，
+          或到校内新生接待点现场咨询。
         </p>
       </div>
 
       <p class="mt-6 text-center text-[10px] text-muted-400">
-        登录即代表你已了解报到流程与材料要求
+        共 {{ schools.length }} 所学校接入 · 登录即代表你已了解报到流程与材料要求
       </p>
     </div>
+
+    <SchoolPicker
+      :open="pickerOpen"
+      :selected-id="selected?.id || ''"
+      @close="pickerOpen = false"
+      @pick="selectSchool"
+    />
   </div>
 </template>

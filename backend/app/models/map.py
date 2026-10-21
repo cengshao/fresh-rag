@@ -19,6 +19,9 @@ POINT_CATEGORIES = (
 class MapPoint(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "map_points"
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), index=True
     )
@@ -45,6 +48,9 @@ class MapPoint(UUIDMixin, TimestampMixin, Base):
 class MapRoute(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "map_routes"
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), index=True
     )

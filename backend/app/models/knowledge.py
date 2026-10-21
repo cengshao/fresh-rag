@@ -16,6 +16,9 @@ DOC_STATUS = ("pending", "parsing", "indexing", "ready", "failed", "disabled")
 class KbDocument(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "kb_documents"
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), index=True
     )
@@ -47,6 +50,8 @@ class KbChunk(UUIDMixin, TimestampMixin, Base):
     document_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("kb_documents.id", ondelete="CASCADE"), index=True
     )
+    # 向量检索直接在 SQL 层按 school_id 预过滤，因此该表必须冗余一列
+    school_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True)
     campus_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True)
     chunk_index: Mapped[int] = mapped_column(Integer, default=0)
     content: Mapped[str] = mapped_column(Text)
@@ -67,6 +72,9 @@ class ChatSession(UUIDMixin, TimestampMixin, Base):
 
     student_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), index=True, nullable=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    school_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True, nullable=True
+    )
     campus_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), index=True, nullable=True)
     title: Mapped[str] = mapped_column(String(120), default="新的对话")
     channel: Mapped[str] = mapped_column(String(20), default="h5")  # h5/admin

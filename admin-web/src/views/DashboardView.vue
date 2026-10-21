@@ -12,6 +12,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import { api } from '@/lib/api'
 import { auth } from '@/lib/auth'
 import { currentCampus, hasCampus } from '@/lib/campus'
+import { currentSchool } from '@/lib/school'
 import { formatDate, relativeTime } from '@/lib/format'
 import { reportError } from '@/lib/toast'
 
@@ -36,7 +37,7 @@ const reviews = ref<{ materials: Record<string, unknown>[]; nodes: Record<string
   nodes: [],
 })
 
-const school = ref<{ name: string; report_start: string; report_end: string } | null>(null)
+const school = currentSchool
 
 const checkinRate = computed(() => {
   const s = data.value?.student
@@ -57,7 +58,7 @@ const greeting = computed(() => {
 async function load(): Promise<void> {
   loading.value = true
   try {
-    const [dash, reveal, pub] = await Promise.all([
+    const [dash, reveal] = await Promise.all([
       api.get<Dashboard>('/admin/system/dashboard', { campus_id: currentCampus.value?.id }),
       api
         .get<{ materials: Record<string, unknown>[]; nodes: Record<string, unknown>[] }>(
@@ -65,13 +66,9 @@ async function load(): Promise<void> {
           { campus_id: currentCampus.value?.id },
         )
         .catch(() => ({ materials: [], nodes: [] })),
-      api
-        .get<{ name: string; report_start: string; report_end: string }>('/public/school')
-        .catch(() => null),
     ])
     data.value = dash
     reviews.value = reveal
-    if (pub) school.value = pub
   } catch (err) {
     reportError(err, '加载概览数据失败')
   } finally {
@@ -88,7 +85,7 @@ onMounted(load)
     <PageHeader
       eyebrow="Operation Overview"
       :title="`${greeting}，${auth.user?.name || '管理员'}`"
-      :description="`${school?.name || '本校'} 迎新季配置与报到进度一览${school ? `，报到窗口 ${formatDate(school.report_start)} 至 ${formatDate(school.report_end)}` : ''}。`"
+      :description="`${school?.name || '本校'} 迎新季配置与报到进度一览${school?.report_start ? `，报到窗口 ${formatDate(school.report_start)} 至 ${formatDate(school.report_end || '')}` : ''}。`"
     >
       <UiButton variant="outline" size="sm" :loading="loading" @click="load">
         <template #icon><RefreshCw class="h-3.5 w-3.5" /></template>

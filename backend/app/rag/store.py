@@ -2,6 +2,9 @@
 
 设计取舍：业务表与向量表分离，pgvector 表由原生 DDL 管理，避免 ORM 方言耦合；
 Python 后端复用同一份 chunk 表，把向量序列化在 embedding_json 里，并用进程内缓存避免每次全表加载。
+
+多校注意：向量表冗余 ``school_id``，检索时必须先在 SQL 层按学校过滤再按距离排序，
+否则会出现「排序完成才发现是别校数据」导致召回为空。
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ class VectorStore(Protocol):
         self,
         db: AsyncSession,
         chunk_id: uuid.UUID,
+        school_id: uuid.UUID,
         campus_id: uuid.UUID,
         document_id: uuid.UUID,
         embedding: Sequence[float],
@@ -40,13 +44,15 @@ class VectorStore(Protocol):
     async def search(
         self,
         db: AsyncSession,
-        campus_id: uuid.UUID,
         embedding: Sequence[float],
         top_k: int,
+        *,
+        school_id: uuid.UUID,
+        campus_id: uuid.UUID | None = None,
         chunk_ids: list[uuid.UUID] | None = None,
     ) -> list[tuple[uuid.UUID, float]]: ...
 
-    def invalidate(self, campus_id: uuid.UUID | None = None) -> None: ...
+    def invalidate(self, school_id: uuid.UUID | None = None) -> None: ...
 
 
 def _to_pg_vector(vec: Sequence[float]) -> str:
@@ -63,6 +69,7 @@ class PgVectorStore:
                 f"""
                 CREATE TABLE IF NOT EXISTS {VECTOR_TABLE} (
                     chunk_id UUID PRIMARY KEY,
+                    school_id UUID NOT NULL,
                     campus_id UUID NOT NULL,
                     document_id UUID NOT NULL,
                     embedding vector({settings.EMBEDDING_DIM}) NOT NULL
@@ -70,12 +77,14 @@ class PgVectorStore:
                 """
             )
         )
+        # 兼容旧库：缺列时补上（新库 CREATE TABLE 已包含）
         await conn.execute(
-            text(f"CREATE INDEX IF NOT EXISTS ix_{VECTOR_TABLE}_campus ON {VECTOR_TABLE} (campus_id)")
+            text(f"ALTER TABLE {VECTOR_TABLE} ADD COLUMN IF NOT EXISTS school_id UUID")
         )
-        await conn.execute(
-            text(f"CREATE INDEX IF NOT EXISTS ix_{VECTOR_TABLE}_doc ON {VECTOR_TABLE} (document_id)")
-        )
+        for col in ("school_id", "campus_id", "document_id"):
+            await conn.execute(
+                text(f"CREATE INDEX IF NOT EXISTS ix_{VECTOR_TABLE}_{col} ON {VECTOR_TABLE} ({col})")
+            )
         await conn.execute(
             text(
                 f"CREATE INDEX IF NOT EXISTS ix_{VECTOR_TABLE}_hnsw ON {VECTOR_TABLE} "
@@ -84,17 +93,18 @@ class PgVectorStore:
         )
         logger.info("pgvector 向量表就绪，维度=%s", settings.EMBEDDING_DIM)
 
-    async def upsert(self, db, chunk_id, campus_id, document_id, embedding) -> None:
+    async def upsert(self, db, chunk_id, school_id, campus_id, document_id, embedding) -> None:
         await db.execute(
             text(
                 f"""
-                INSERT INTO {VECTOR_TABLE} (chunk_id, campus_id, document_id, embedding)
-                VALUES (:chunk_id, :campus_id, :document_id, CAST(:embedding AS vector))
+                INSERT INTO {VECTOR_TABLE} (chunk_id, school_id, campus_id, document_id, embedding)
+                VALUES (:chunk_id, :school_id, :campus_id, :document_id, CAST(:embedding AS vector))
                 ON CONFLICT (chunk_id) DO UPDATE SET embedding = EXCLUDED.embedding
                 """
             ),
             {
                 "chunk_id": str(chunk_id),
+                "school_id": str(school_id),
                 "campus_id": str(campus_id),
                 "document_id": str(document_id),
                 "embedding": _to_pg_vector(embedding),
@@ -106,15 +116,18 @@ class PgVectorStore:
             text(f"DELETE FROM {VECTOR_TABLE} WHERE document_id = :doc"), {"doc": str(document_id)}
         )
 
-    async def search(self, db, campus_id, embedding, top_k, chunk_ids=None):
+    async def search(self, db, embedding, top_k, *, school_id, campus_id=None, chunk_ids=None):
         params = {
-            "campus_id": str(campus_id),
+            "school_id": str(school_id),
             "embedding": _to_pg_vector(embedding),
             "k": top_k,
         }
         filter_sql = ""
+        if campus_id is not None:
+            filter_sql += " AND campus_id = :campus_id"
+            params["campus_id"] = str(campus_id)
         if chunk_ids:
-            filter_sql = " AND chunk_id = ANY(:ids)"
+            filter_sql += " AND chunk_id = ANY(:ids)"
             params["ids"] = [str(c) for c in chunk_ids]
         await db.execute(text("SET LOCAL hnsw.ef_search = 40"))
         rows = await db.execute(
@@ -122,7 +135,7 @@ class PgVectorStore:
                 f"""
                 SELECT chunk_id, 1 - (embedding <=> CAST(:embedding AS vector)) AS score
                 FROM {VECTOR_TABLE}
-                WHERE campus_id = :campus_id{filter_sql}
+                WHERE school_id = :school_id{filter_sql}
                 ORDER BY embedding <=> CAST(:embedding AS vector)
                 LIMIT :k
                 """
@@ -131,7 +144,7 @@ class PgVectorStore:
         )
         return [(uuid.UUID(str(r[0])), float(r[1])) for r in rows.all()]
 
-    def invalidate(self, campus_id=None) -> None:  # pgvector 无需进程内缓存
+    def invalidate(self, school_id=None) -> None:  # pgvector 无需进程内缓存
         return None
 
 
@@ -145,31 +158,35 @@ class PythonVectorStore:
     async def init_schema(self, conn) -> None:
         return None
 
-    async def upsert(self, db, chunk_id, campus_id, document_id, embedding) -> None:
+    async def upsert(self, db, chunk_id, school_id, campus_id, document_id, embedding) -> None:
         # 向量随 chunk 一起写入业务表，由 indexer 负责
-        self.invalidate(campus_id)
+        self.invalidate(school_id)
 
     async def delete_document(self, db, document_id) -> None:
-        self._cache.clear()
+        with self._lock:
+            self._cache.clear()
 
-    async def _load(self, db: AsyncSession, campus_id: uuid.UUID):
-        key = str(campus_id)
+    async def _load(self, db: AsyncSession, school_id: uuid.UUID, campus_id: uuid.UUID | None):
+        key = f"{school_id}:{campus_id or '*'}"
         cached = self._cache.get(key)
         if cached is not None:
             return cached
         from app.models import KbChunk, KbDocument
 
-        rows = await db.execute(
+        stmt = (
             select(KbChunk.id, KbChunk.embedding_json)
             .join(KbDocument, KbDocument.id == KbChunk.document_id)
             .where(
-                KbChunk.campus_id == campus_id,
+                KbChunk.school_id == school_id,
                 KbChunk.is_enabled.is_(True),
                 KbChunk.embedding_json.is_not(None),
                 KbDocument.is_enabled.is_(True),
                 KbDocument.status == "ready",
             )
         )
+        if campus_id is not None:
+            stmt = stmt.where(KbChunk.campus_id == campus_id)
+        rows = await db.execute(stmt)
         ids: list[uuid.UUID] = []
         vectors: list[list[float]] = []
         for chunk_id, raw in rows.all():
@@ -189,11 +206,11 @@ class PythonVectorStore:
             matrix = matrix / np.clip(norms, 1e-8, None)
         with self._lock:
             self._cache[key] = (ids, matrix)
-        logger.info("载入向量缓存 campus=%s chunks=%s", campus_id, len(ids))
+        logger.info("载入向量缓存 school=%s chunks=%s", school_id, len(ids))
         return ids, matrix
 
-    async def search(self, db, campus_id, embedding, top_k, chunk_ids=None):
-        ids, matrix = await self._load(db, campus_id)
+    async def search(self, db, embedding, top_k, *, school_id, campus_id=None, chunk_ids=None):
+        ids, matrix = await self._load(db, school_id, campus_id)
         if not ids or not len(matrix):
             return []
         q = np.asarray(embedding, dtype=np.float32)
@@ -208,12 +225,12 @@ class PythonVectorStore:
         idx = idx[np.argsort(-scores[idx])]
         return [(ids[int(i)], float(scores[int(i)])) for i in idx]
 
-    def invalidate(self, campus_id=None) -> None:
+    def invalidate(self, school_id=None) -> None:
         with self._lock:
-            if campus_id is None:
+            if school_id is None:
                 self._cache.clear()
             else:
-                self._cache.pop(str(campus_id), None)
+                self._cache.pop(str(school_id), None)
 
 
 _store: VectorStore | None = None

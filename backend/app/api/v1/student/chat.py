@@ -40,7 +40,8 @@ async def ask_stream(
         try:
             async for chunk in stream_answer(
                 question=payload.question,
-                campus_id=payload.campus_id or student.campus_id,
+                school_id=student.school_id,
+                campus_id=student.campus_id,
                 session_id=payload.session_id,
                 student_id=student.id,
                 channel="h5",
@@ -63,7 +64,10 @@ async def my_sessions(
     rows = (
         await db.execute(
             select(ChatSession)
-            .where(ChatSession.student_id == student.id)
+            .where(
+                ChatSession.student_id == student.id,
+                ChatSession.school_id == student.school_id,
+            )
             .order_by(ChatSession.updated_at.desc())
             .limit(30)
         )
@@ -146,7 +150,7 @@ async def suggestions(
     rows = (
         await db.execute(
             select(Faq)
-            .where(Faq.is_active.is_(True))
+            .where(Faq.school_id == student.school_id, Faq.is_active.is_(True))
             .order_by(Faq.is_hot.desc(), Faq.sort_order)
             .limit(limit)
         )

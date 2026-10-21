@@ -11,12 +11,21 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, TimestampMixin, UUIDMixin
 
 
+SCHOOL_STATUS = ("trial", "active", "suspended", "archived")
+
+
 class School(UUIDMixin, TimestampMixin, Base):
+    """学校：多租户体系的唯一租户根。
+
+    所有租户表通过 ``school_id`` 显式挂载，查询一律先按 ``school_id`` 过滤，
+    再按 ``campus_id`` 做校区级二级筛选。
+    """
+
     __tablename__ = "schools"
 
-    name: Mapped[str] = mapped_column(String(120))
+    name: Mapped[str] = mapped_column(String(120), index=True)
     short_name: Mapped[str] = mapped_column(String(40), default="")
-    code: Mapped[str] = mapped_column(String(40), default="")
+    code: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     logo_url: Mapped[str] = mapped_column(String(255), default="")
     cover_url: Mapped[str] = mapped_column(String(255), default="")
     intro: Mapped[str] = mapped_column(Text, default="")
@@ -30,11 +39,22 @@ class School(UUIDMixin, TimestampMixin, Base):
     welcome_text: Mapped[str] = mapped_column(Text, default="")
     service_hours: Mapped[str] = mapped_column(String(120), default="8:00-22:00")
     hotline: Mapped[str] = mapped_column(String(40), default="")
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # 平台侧字段
+    status: Mapped[str] = mapped_column(String(20), default="active", index=True)
+    contact_name: Mapped[str] = mapped_column(String(60), default="")
+    contact_phone: Mapped[str] = mapped_column(String(40), default="")
+    quota_students: Mapped[int] = mapped_column(Integer, default=0)
+    expire_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    initialized_at: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     campuses: Mapped[list["Campus"]] = relationship(
         back_populates="school", cascade="all, delete-orphan", lazy="selectin"
     )
+
+    @property
+    def is_active(self) -> bool:
+        """兼容旧代码：仅 active / trial 视为可用。"""
+        return self.status in ("active", "trial")
 
 
 class Campus(UUIDMixin, TimestampMixin, Base):
@@ -63,6 +83,9 @@ class Campus(UUIDMixin, TimestampMixin, Base):
 class Department(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "departments"
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), index=True
     )
@@ -101,6 +124,9 @@ class Major(UUIDMixin, TimestampMixin, Base):
 class DormBuilding(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "dorm_buildings"
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), index=True
     )
@@ -124,6 +150,9 @@ class DormBuilding(UUIDMixin, TimestampMixin, Base):
 class CheckinPoint(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "checkin_points"
 
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    )
     campus_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), index=True
     )

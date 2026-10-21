@@ -1,20 +1,34 @@
-"""认证业务逻辑：登录、锁定、令牌签发。"""
+"""认证业务逻辑：登录、锁定、令牌签发（含租户声明）。"""
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.exceptions import AuthError
+from app.core.exceptions import AuthError, SchoolSuspendedError
 from app.core.security import create_token, verify_password
-from app.models import Student, User
+from app.models import School, Student, User
+
+USABLE_STATUS = ("active", "trial")
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+async def _assert_school_usable(db: AsyncSession, school_id: uuid.UUID) -> School:
+    school = (
+        await db.execute(select(School).where(School.id == school_id))
+    ).scalar_one_or_none()
+    if school is None:
+        raise AuthError("所属学校不存在，请联系平台管理员")
+    if school.status not in USABLE_STATUS:
+        raise SchoolSuspendedError()
+    return school
 
 
 async def authenticate_admin(db: AsyncSession, username: str, password: str) -> User:
@@ -35,6 +49,11 @@ async def authenticate_admin(db: AsyncSession, username: str, password: str) -> 
             user.failed_attempts = 0
         await db.flush()
         raise AuthError("用户名或密码错误")
+
+    # 学校管理员登录时校验学校状态
+    if user.school_id is not None:
+        await _assert_school_usable(db, user.school_id)
+
     user.failed_attempts = 0
     user.locked_until = None
     user.last_login_at = _now()
@@ -42,9 +61,19 @@ async def authenticate_admin(db: AsyncSession, username: str, password: str) -> 
     return user
 
 
-async def authenticate_student(db: AsyncSession, student_no: str, password: str) -> Student:
+async def authenticate_student(
+    db: AsyncSession, school_id: uuid.UUID | None, student_no: str, password: str
+) -> Student:
+    if school_id is None:
+        raise AuthError("请先选择学校")
+    await _assert_school_usable(db, school_id)
     student = (
-        await db.execute(select(Student).where(Student.student_no == student_no.strip()))
+        await db.execute(
+            select(Student).where(
+                Student.school_id == school_id,
+                Student.student_no == student_no.strip(),
+            )
+        )
     ).scalar_one_or_none()
     if student is None or not student.is_active:
         raise AuthError("学号或密码错误")
@@ -55,29 +84,51 @@ async def authenticate_student(db: AsyncSession, student_no: str, password: str)
     return student
 
 
-def admin_tokens(user: User) -> dict:
-    access = create_token(
-        str(user.id),
-        "access",
-        {"scope": "admin", "role": user.role.code if user.role else ""},
-    )
-    refresh = create_token(str(user.id), "refresh", {"scope": "admin"})
+async def school_brief(db: AsyncSession, school_id: uuid.UUID | None) -> School | None:
+    if school_id is None:
+        return None
+    return (
+        await db.execute(select(School).where(School.id == school_id))
+    ).scalar_one_or_none()
+
+
+def admin_tokens(user: User, school: School | None = None) -> dict:
+    claims = {
+        "scope": "admin",
+        "role": user.role.code if user.role else "",
+        "sid": str(user.school_id) if user.school_id else "",
+    }
+    access = create_token(str(user.id), "access", claims)
+    refresh = create_token(str(user.id), "refresh", claims)
+    is_platform = user.is_superuser and user.school_id is None
     return {
         "access_token": access,
         "refresh_token": refresh,
         "token_type": "bearer",
         "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         "must_change_password": user.must_change_password,
+        "school_id": user.school_id,
+        "school_name": school.name if school else "",
+        "school_status": school.status if school else "",
+        "is_platform_admin": is_platform,
+        # 平台超管需要先选学校才能进入租户页面
+        "need_school_select": is_platform,
     }
 
 
-def student_tokens(student: Student) -> dict:
-    access = create_token(str(student.id), "access", {"scope": "student"})
-    refresh = create_token(str(student.id), "refresh", {"scope": "student"})
+def student_tokens(student: Student, school: School | None = None) -> dict:
+    claims = {"scope": "student", "sid": str(student.school_id)}
+    access = create_token(str(student.id), "access", claims)
+    refresh = create_token(str(student.id), "refresh", claims)
     return {
         "access_token": access,
         "refresh_token": refresh,
         "token_type": "bearer",
         "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         "must_change_password": student.must_change_password,
+        "school_id": student.school_id,
+        "school_name": school.name if school else "",
+        "school_status": school.status if school else "",
+        "is_platform_admin": False,
+        "need_school_select": False,
     }

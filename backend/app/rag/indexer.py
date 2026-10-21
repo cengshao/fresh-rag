@@ -42,6 +42,7 @@ async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
         if doc.status == "ready" and not force:
             return {"doc_id": str(doc_id), "status": "ready", "skipped": True}
         file_path, campus_id, title = doc.file_path, doc.campus_id, doc.title
+        school_id = doc.school_id
         doc.status = "parsing"
         doc.error_message = ""
         await db.commit()
@@ -71,6 +72,7 @@ async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
             for idx, (chunk, vec) in enumerate(zip(chunks, vectors, strict=False)):
                 row = KbChunk(
                     document_id=doc_id,
+                    school_id=school_id,
                     campus_id=campus_id,
                     chunk_index=idx,
                     content=chunk.content,
@@ -85,7 +87,7 @@ async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
             await db.flush()
 
             for row, vec in zip(new_chunks, vectors, strict=False):
-                await store.upsert(db, row.id, campus_id, doc_id, vec)
+                await store.upsert(db, row.id, school_id, campus_id, doc_id, vec)
 
             doc = (await db.execute(select(KbDocument).where(KbDocument.id == doc_id))).scalar_one()
             doc.status = "ready"
@@ -95,7 +97,7 @@ async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
             doc.indexed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
             doc.version = (doc.version or 1)
             await db.commit()
-        store.invalidate(campus_id)
+        store.invalidate(school_id)
         logger.info("索引完成 doc=%s chunks=%s", doc_id, len(chunks))
         return {"doc_id": str(doc_id), "status": "ready", "chunks": len(chunks), "chars": parsed.char_count}
     except Exception as exc:

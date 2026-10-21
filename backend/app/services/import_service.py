@@ -81,7 +81,13 @@ def _read_rows(filename: str, blob: bytes) -> list[dict[str, Any]]:
 
 
 async def import_students(
-    db: AsyncSession, *, campus_id: uuid.UUID, filename: str, blob: bytes, template_id: uuid.UUID | None = None
+    db: AsyncSession,
+    *,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID,
+    filename: str,
+    blob: bytes,
+    template_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
     rows = _read_rows(filename, blob)
     if not rows:
@@ -93,16 +99,31 @@ async def import_students(
     depts = {
         d.name: d.id
         for d in (
-            await db.execute(select(Department).where(Department.campus_id == campus_id))
+            await db.execute(
+                select(Department).where(
+                    Department.school_id == school_id, Department.campus_id == campus_id
+                )
+            )
         ).scalars().all()
     }
     majors = {
-        m.name: m.id for m in (await db.execute(select(Major))).scalars().all()
+        m.name: m.id
+        for m in (
+            await db.execute(
+                select(Major)
+                .join(Department, Department.id == Major.department_id)
+                .where(Department.school_id == school_id)
+            )
+        ).scalars().all()
     }
     dorms = {
         b.name: b.id
         for b in (
-            await db.execute(select(DormBuilding).where(DormBuilding.campus_id == campus_id))
+            await db.execute(
+                select(DormBuilding).where(
+                    DormBuilding.school_id == school_id, DormBuilding.campus_id == campus_id
+                )
+            )
         ).scalars().all()
     }
 
@@ -118,7 +139,11 @@ async def import_students(
             continue
 
         existing = (
-            await db.execute(select(Student).where(Student.student_no == student_no))
+            await db.execute(
+                select(Student).where(
+                    Student.school_id == school_id, Student.student_no == student_no
+                )
+            )
         ).scalar_one_or_none()
         payload = {
             "name": name,
@@ -147,6 +172,7 @@ async def import_students(
                 target = existing
             else:
                 target = Student(
+                    school_id=school_id,
                     campus_id=campus_id,
                     student_no=student_no,
                     template_id=template_id,

@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import { getToken } from '@/lib/api'
 import { auth, loadMe } from '@/lib/auth'
+import { hasSchool, loadSchools } from '@/lib/school'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -13,6 +14,18 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('@/layouts/AdminLayout.vue'),
     children: [
+      {
+        path: 'platform',
+        name: 'platform',
+        component: () => import('@/views/PlatformView.vue'),
+        meta: { title: '平台总览', platformOnly: true },
+      },
+      {
+        path: 'schools',
+        name: 'schools',
+        component: () => import('@/views/SchoolsView.vue'),
+        meta: { title: '学校管理', platformOnly: true },
+      },
       {
         path: '',
         name: 'dashboard',
@@ -93,6 +106,17 @@ router.beforeEach(async (to) => {
   if (!auth.loaded) {
     const me = await loadMe()
     if (!me) return { path: '/login' }
+  }
+
+  const platformAdmin = Boolean(auth.user?.is_platform_admin)
+  // 平台级页面只允许平台超管
+  if (to.meta.platformOnly && !platformAdmin) {
+    return { path: '/' }
+  }
+  // 租户页面需要已选学校：平台超管未选校时回平台总览
+  if (!to.meta.platformOnly && platformAdmin) {
+    await loadSchools()
+    if (!hasSchool.value) return { path: '/platform' }
   }
   return true
 })

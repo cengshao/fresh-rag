@@ -51,6 +51,7 @@ export default {
         card: '0 1px 2px rgba(11,18,32,0.04), 0 8px 24px -12px rgba(11,18,32,0.12)',
         lift: '0 2px 6px rgba(11,18,32,0.06), 0 18px 48px -20px rgba(11,18,32,0.24)',
         glow: '0 0 0 1px rgba(30,94,255,0.25), 0 12px 32px -12px rgba(30,94,255,0.45)',
+        pop: '0 2px 8px rgba(11,18,32,0.06), 0 24px 48px -18px rgba(11,18,32,0.28)',
       },
       borderRadius: {
         xl2: '1.125rem',

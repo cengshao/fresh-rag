@@ -32,10 +32,13 @@ def student_to_out(
     return data
 
 
-async def get_student(db: AsyncSession, student_id: uuid.UUID) -> Student:
-    student = (
-        await db.execute(select(Student).where(Student.id == student_id))
-    ).scalar_one_or_none()
+async def get_student(
+    db: AsyncSession, student_id: uuid.UUID, school_id: uuid.UUID | None = None
+) -> Student:
+    stmt = select(Student).where(Student.id == student_id)
+    if school_id is not None:
+        stmt = stmt.where(Student.school_id == school_id)
+    student = (await db.execute(stmt)).scalar_one_or_none()
     if student is None:
         raise NotFoundError("新生不存在")
     return student
@@ -49,10 +52,14 @@ async def review_material(
     comment: str,
     reviewer: User,
     request: Request | None = None,
+    school_id: uuid.UUID | None = None,
 ) -> Material:
-    material = (
-        await db.execute(select(Material).where(Material.id == material_id))
-    ).scalar_one_or_none()
+    stmt = select(Material).where(Material.id == material_id)
+    if school_id is not None:
+        stmt = stmt.join(Student, Student.id == Material.student_id).where(
+            Student.school_id == school_id
+        )
+    material = (await db.execute(stmt)).scalar_one_or_none()
     if material is None:
         raise NotFoundError("材料不存在")
     material.status = status

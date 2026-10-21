@@ -74,6 +74,8 @@ class RoleOut(Timestamped):
 
 
 class AuditLogOut(Timestamped):
+    school_id: uuid.UUID | None = None
+    school_name: str = ""
     username: str = ""
     actor_type: str = "admin"
     action: str = ""
