@@ -135,7 +135,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     throw new ApiError('网络连接失败，请检查后端服务是否启动', 'NETWORK_ERROR', 0, err)
   }
 
-  if (res.status === 401 && !retried) {
+  // 登录接口的 401 是「账号或密码错误」，不要当成令牌过期处理
+  const isAuthPath = path.startsWith('/admin/auth/login') || path.startsWith('/admin/auth/refresh')
+
+  if (res.status === 401 && !retried && !isAuthPath) {
     const ok = await tryRefresh()
     if (ok) return request<T>(path, { ...options, retried: true })
     clearTokens()

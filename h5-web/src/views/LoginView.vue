@@ -234,7 +234,17 @@ async function submit(): Promise<void> {
             </span>
           </label>
 
-          <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-600">{{ error }}</p>
+          <div v-if="error" class="rounded-lg bg-red-50 px-3 py-2">
+            <p class="text-[12px] leading-relaxed text-red-600">{{ error }}</p>
+            <button
+              v-if="error.includes('学校')"
+              type="button"
+              class="mt-1 text-[11.5px] font-medium text-brand-600 underline"
+              @click="pickerOpen = true"
+            >
+              重新选择学校
+            </button>
+          </div>
 
           <button type="submit" class="btn-primary" :disabled="loading">
             <template v-if="loading">登录中…</template>

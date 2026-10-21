@@ -76,9 +76,15 @@ async def authenticate_student(
         )
     ).scalar_one_or_none()
     if student is None or not student.is_active:
-        raise AuthError("学号或密码错误")
+        # 该学号可能在别的学校：不泄露具体学校，只提示检查学校选择
+        elsewhere = (
+            await db.execute(select(Student.id).where(Student.student_no == student_no.strip()))
+        ).first()
+        if elsewhere is not None:
+            raise AuthError("该学号不属于所选学校，请返回上一步确认学校是否选对")
+        raise AuthError("学号或密码错误，请检查学号与初始密码（学号后 6 位 + Qm）")
     if not student.password_hash or not verify_password(password, student.password_hash):
-        raise AuthError("学号或密码错误")
+        raise AuthError("学号或密码错误，请检查学号与初始密码（学号后 6 位 + Qm）")
     student.last_login_at = _now()
     await db.flush()
     return student

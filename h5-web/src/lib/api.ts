@@ -95,7 +95,11 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
     throw new ApiError('网络连接失败，请检查网络后重试', 'NETWORK_ERROR')
   }
 
-  if (res.status === 401 && !retried) {
+  // 登录/刷新接口的 401 是「账号或密码错误」，不能当成令牌过期去续期和跳转，
+  // 否则会把真实原因（学号不对/选错学校）掩盖成「登录已过期」。
+  const isAuthPath = path.startsWith('/student/auth/login') || path.startsWith('/student/auth/refresh')
+
+  if (res.status === 401 && !retried && !isAuthPath) {
     if (await tryRefresh()) return request<T>(path, { ...options, retried: true })
     clearTokens()
     if (!location.hash.includes('/login')) location.hash = '#/login'
