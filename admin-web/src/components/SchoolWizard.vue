@@ -31,6 +31,7 @@ const form = reactive({
   longitude: 116.397428,
   latitude: 39.90923,
   init_mode: 'template' as 'template' | 'clone' | 'blank',
+  template_key: 'comprehensive',
   clone_from_school_id: '',
   admin_username: '',
   admin_password: '',
@@ -44,6 +45,12 @@ const MODES = [
 ]
 
 const otherSchools = computed(() => schoolState.items)
+
+const TEMPLATE_OPTIONS = [
+  { key: 'comprehensive', name: '综合类院校', desc: '文理工管兼备' },
+  { key: 'medical', name: '医药类院校', desc: '含体检与白大衣环节' },
+  { key: 'arts', name: '艺术类院校', desc: '含作品集与乐器搬运' },
+]
 
 const STAT_LABELS: Record<string, string> = {
   departments: '院系',
@@ -110,6 +117,7 @@ async function submit(): Promise<void> {
         longitude: Number(form.longitude), latitude: Number(form.latitude),
       }],
       init_mode: form.init_mode,
+      template_key: form.template_key,
       clone_from_school_id: form.init_mode === 'clone' ? form.clone_from_school_id : null,
       admin: form.admin_username.trim()
         ? {
@@ -276,6 +284,21 @@ async function copyPassword(): Promise<void> {
                 </span>
                 <Check v-if="form.init_mode === m.key" class="ml-auto h-4 w-4 shrink-0 text-brand-500" />
               </button>
+
+              <div v-if="form.init_mode === 'template'" class="mt-3 space-y-1.5">
+                <span class="block text-[12px] font-medium text-ink-800">模板类型</span>
+                <button
+                  v-for="t in TEMPLATE_OPTIONS"
+                  :key="t.key"
+                  class="flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12px] transition"
+                  :class="form.template_key === t.key ? 'border-brand-300 bg-brand-50/60 text-brand-700' : 'border-paper-line text-slateish-500'"
+                  @click="form.template_key = t.key"
+                >
+                  <span class="font-medium">{{ t.name }}</span>
+                  <span class="truncate text-[11px] text-slateish-400">{{ t.desc }}</span>
+                  <Check v-if="form.template_key === t.key" class="ml-auto h-3.5 w-3.5" />
+                </button>
+              </div>
 
               <label v-if="form.init_mode === 'clone'" class="mt-3 block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">来源学校 *</span>

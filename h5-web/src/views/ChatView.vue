@@ -63,6 +63,7 @@ async function send(text?: string): Promise<void> {
           sessionStorage.setItem('fresh_chat_session', sessionId.value)
         }
         answer.citations = (meta.citations as ChatCitation[]) || []
+        answer.actions = (meta.actions as ChatBubble['actions']) || []
         answer.suggestions = (meta.suggestions as ChatBubble['suggestions']) || []
         answer.id = String(meta.session_id || answer.id)
         scrollToBottom()
@@ -213,6 +214,18 @@ onBeforeUnmount(() => {
                     <p class="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-muted-500">{{ c.snippet }}</p>
                   </div>
                 </div>
+              </div>
+
+              <!-- 可点击办理 -->
+              <div v-if="b.actions && b.actions.length" class="mt-2.5 flex flex-wrap gap-2">
+                <button
+                  v-for="a in b.actions"
+                  :key="a.type"
+                  class="rounded-lg border border-brand-200 bg-brand-50/70 px-2.5 py-1.5 text-[11px] font-medium text-brand-600 active:scale-[0.98]"
+                  @click="router.push(a.path)"
+                >
+                  {{ a.label }} →
+                </button>
               </div>
 
               <!-- 兜底建议 -->

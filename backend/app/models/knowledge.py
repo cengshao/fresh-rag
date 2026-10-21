@@ -101,5 +101,9 @@ class ChatMessage(UUIDMixin, TimestampMixin, Base):
     model: Mapped[str] = mapped_column(String(60), default="")
     feedback: Mapped[int] = mapped_column(Integer, default=0)  # 1 赞 / -1 踩
     is_fallback: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 结构化动作（跳地图/上传材料/办理环节），供 H5 渲染卡片按钮
+    actions: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    # 未命中问题的运营处理结果：faq / document / ignored / 空
+    resolved_action: Mapped[str] = mapped_column(String(20), default="")
 
     session: Mapped[ChatSession] = relationship(back_populates="messages")

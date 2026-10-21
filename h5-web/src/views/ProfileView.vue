@@ -2,8 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  BedDouble, Bell, Building2, ChevronRight, GraduationCap, IdCard, KeyRound, LogOut, Phone,
-  ShieldCheck, X,
+  BedDouble, Bell, Building2, ChevronRight, GraduationCap, HeartHandshake, IdCard, KeyRound,
+  LogOut, Phone, ShieldCheck, Train, X,
 } from 'lucide-vue-next'
 import { api } from '@/lib/api'
 import { PROGRESS } from '@/lib/format'
@@ -199,6 +199,16 @@ onMounted(load)
         <button class="flex w-full items-center gap-3 px-4 py-3.5" @click="router.push('/dorm')">
           <BedDouble class="h-4 w-4 text-muted-400" />
           <span class="flex-1 text-left text-[12.5px] text-ink-800">我的床位</span>
+          <ChevronRight class="h-4 w-4 text-muted-300" />
+        </button>
+        <button class="flex w-full items-center gap-3 px-4 py-3.5" @click="router.push('/arrival')">
+          <Train class="h-4 w-4 text-muted-400" />
+          <span class="flex-1 text-left text-[12.5px] text-ink-800">到站登记</span>
+          <ChevronRight class="h-4 w-4 text-muted-300" />
+        </button>
+        <button class="flex w-full items-center gap-3 px-4 py-3.5" @click="router.push('/request')">
+          <HeartHandshake class="h-4 w-4 text-muted-400" />
+          <span class="flex-1 text-left text-[12.5px] text-ink-800">绿色通道申请</span>
           <ChevronRight class="h-4 w-4 text-muted-300" />
         </button>
         <button class="flex w-full items-center gap-3 px-4 py-3.5" @click="router.push('/messages')">

@@ -45,6 +45,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '消息与催办' },
       },
       {
+        path: 'requests',
+        name: 'requests',
+        component: () => import('@/views/RequestsView.vue'),
+        meta: { title: '申请与接站' },
+      },
+      {
+        path: 'reports',
+        name: 'reports',
+        component: () => import('@/views/ReportsView.vue'),
+        meta: { title: '报表与预警' },
+      },
+      {
         path: '',
         name: 'dashboard',
         component: () => import('@/views/DashboardView.vue'),

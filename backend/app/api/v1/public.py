@@ -180,8 +180,10 @@ async def public_notices(
     db: AsyncSession = Depends(get_db),
 ):
     school = await _resolve_school(db, school_id)
+    # 本校公告 + 平台公告（school_id 为空）一起返回
     stmt = select(Notice).where(
-        Notice.school_id == school.id, Notice.status == "published"
+        or_(Notice.school_id == school.id, Notice.school_id.is_(None)),
+        Notice.status == "published",
     )
     if campus_id:
         stmt = stmt.where(or_(Notice.campus_id == campus_id, Notice.campus_id.is_(None)))

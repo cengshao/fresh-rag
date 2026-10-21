@@ -50,6 +50,18 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '消息中心' },
   },
   {
+    path: '/arrival',
+    name: 'arrival',
+    component: () => import('@/views/ArrivalView.vue'),
+    meta: { title: '到站登记' },
+  },
+  {
+    path: '/request',
+    name: 'request',
+    component: () => import('@/views/RequestView.vue'),
+    meta: { title: '绿色通道' },
+  },
+  {
     path: '/chat',
     name: 'chat',
     component: () => import('@/views/ChatView.vue'),

@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Request, UploadFile
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -307,3 +308,105 @@ async def knowledge_stats(
         char_count=sum(d.char_count for d in docs),
         **chat,
     )
+
+
+# ---------------- 未命中问题运营闭环 ----------------
+
+
+@router.get("/unresolved", summary="未解决问题列表")
+async def unresolved_questions(
+    limit: int = Query(50, ge=1, le=200),
+    _: User = Depends(require_perms("knowledge:read")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    """列出触发兜底回答的问题，供运营补充 FAQ 或知识文档。"""
+    from app.models import ChatMessage, ChatSession
+
+    rows = (
+        await db.execute(
+            select(ChatMessage, ChatSession)
+            .join(ChatSession, ChatSession.id == ChatMessage.session_id)
+            .where(
+                ChatSession.school_id == tenant.school_id,
+                ChatMessage.role == "assistant",
+                ChatMessage.is_fallback.is_(True),
+                ChatMessage.resolved_action == "",
+            )
+            .order_by(ChatMessage.created_at.desc())
+            .limit(limit)
+        )
+    ).all()
+
+    questions: list[dict] = []
+    for msg, session in rows:
+        prev = (
+            await db.execute(
+                select(ChatMessage)
+                .where(
+                    ChatMessage.session_id == session.id,
+                    ChatMessage.role == "user",
+                    ChatMessage.created_at <= msg.created_at,
+                )
+                .order_by(ChatMessage.created_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        questions.append(
+            {
+                "message_id": str(msg.id),
+                "question": prev.content if prev else "",
+                "created_at": msg.created_at.isoformat() if msg.created_at else "",
+                "answered": (msg.content or "")[:160],
+            }
+        )
+    return {"total": len(questions), "items": questions}
+
+
+class ResolveRequest(BaseModel):
+    action: str = "faq"            # faq / ignored
+    answer: str = ""               # 转 FAQ 时的答案
+    question: str = ""
+
+
+@router.post("/unresolved/{message_id}/resolve", summary="处理未解决问题")
+async def resolve_unresolved(
+    message_id: uuid.UUID,
+    payload: ResolveRequest,
+    request: Request,
+    user: User = Depends(require_perms("knowledge:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    from datetime import datetime, timezone
+
+    from app.models import ChatMessage, Faq
+
+    tenant.ensure_writable()
+    msg = await db.get(ChatMessage, message_id)
+    if msg is None:
+        raise NotFoundError("消息不存在")
+    if payload.action not in ("faq", "ignored"):
+        raise ValidationError("action 只能是 faq 或 ignored")
+
+    if payload.action == "faq":
+        if not payload.question.strip() or not payload.answer.strip():
+            raise ValidationError("转为 FAQ 需要填写问题与答案")
+        db.add(
+            Faq(
+                school_id=tenant.school_id, campus_id=tenant.main_campus_id,
+                question=payload.question.strip()[:200],
+                answer=payload.answer.strip(),
+                category="未命中补充", keywords=payload.question.strip()[:60],
+                is_active=True, sort_order=99,
+            )
+        )
+
+    msg.resolved_action = payload.action
+    await log_action(
+        db, action=f"resolve_question_{payload.action}", module="knowledge",
+        target=payload.question[:40], user=user, request=request,
+        school_id=tenant.school_id,
+    )
+    await db.commit()
+    return {"message": "已转为 FAQ" if payload.action == "faq" else "已标记忽略"}

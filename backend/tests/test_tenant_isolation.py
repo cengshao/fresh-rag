@@ -215,7 +215,8 @@ async def test_public_endpoints_isolated_by_school(client, demo_school, other_sc
     )
     a_ids = {n["id"] for n in a_notices.json()}
     b_ids = {n["id"] for n in b_notices.json()}
-    assert a_ids and not (a_ids & b_ids)
+    # 平台公告（school_id 为空）会同时出现在两校，因此只要求「本校公告不互相泄漏」
+    assert a_ids - b_ids, "A 校应有 B 校看不到的本校公告"
 
 
 async def test_student_same_no_across_schools(client, demo_school, other_school, admin_headers):

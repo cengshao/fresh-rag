@@ -14,9 +14,11 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 class Notice(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "notices"
 
-    school_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
+    # 平台公告为 NULL（对所有学校可见），校级公告绑定 school_id
+    school_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    scope: Mapped[str] = mapped_column(String(16), default="school")  # school / platform
     campus_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("campuses.id", ondelete="CASCADE"), nullable=True, index=True
     )

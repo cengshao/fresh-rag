@@ -159,11 +159,18 @@ export interface ChatCitation {
   score: number
 }
 
+export interface ChatAction {
+  type: string
+  label: string
+  path: string
+}
+
 export interface ChatBubble {
   id: string
   role: 'user' | 'assistant'
   content: string
   citations?: ChatCitation[]
+  actions?: ChatAction[]
   suggestions?: { id: string; question: string; answer: string }[]
   streaming?: boolean
   isFallback?: boolean

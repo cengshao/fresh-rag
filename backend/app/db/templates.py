@@ -106,6 +106,53 @@ NEW_SCHOOL_FAQS: list[tuple[str, str, str, str, bool]] = [
     ("如何申请绿色通道？", "家庭经济困难新生可在报到现场「绿色通道」办理缓缴手续，需携带相关证明材料。", "资助", "绿色通道,助学,贷款", False),
 ]
 
+# ---------------- 多套建校模板 ----------------
+# 不同学科门类的学校，院系结构与高频问题差异明显，建校时可选模板。
+
+TEMPLATE_VARIANTS: dict[str, dict] = {
+    "comprehensive": {
+        "key": "comprehensive",
+        "name": "综合类院校",
+        "description": "文理工管兼备，适合多数综合性大学与学院",
+        "departments": NEW_SCHOOL_DEPARTMENTS,
+        "extra_faqs": [],
+    },
+    "medical": {
+        "key": "medical",
+        "name": "医药类院校",
+        "description": "含附属医院与临床教学安排，报到流程强调体检与白大衣发放",
+        "departments": [
+            ("临床医学院", "CLIN", ["临床医学", "麻醉学"]),
+            ("护理学院", "NURS", ["护理学", "助产学"]),
+            ("药学院", "PHARM", ["药学", "临床药学"]),
+        ],
+        "extra_faqs": [
+            ("医学类新生在哪个校区报到？", "临床医学与护理学专业在主校区报到，药学专业在分校区报到，以录取通知书标注为准。", "报到", "校区,医学,报到点", True),
+            ("新生体检什么时候做？", "报到后一周内统一安排体检，需空腹，具体时间由辅导员在班级群通知。", "体检", "体检,空腹,时间", True),
+            ("白大衣什么时候发？", "军训期间统一发放，尺码在报到流程中登记。", "物资", "白大衣,服装,尺码", False),
+        ],
+    },
+    "arts": {
+        "key": "arts",
+        "name": "艺术类院校",
+        "description": "按专业方向分设学院，报到环节包含作品集与乐器搬运指引",
+        "departments": [
+            ("美术学院", "FA", ["绘画", "视觉传达设计"]),
+            ("音乐学院", "MUS", ["音乐表演", "作曲与作曲技术理论"]),
+            ("传媒学院", "MEDIA", ["播音与主持艺术", "广播电视编导"]),
+        ],
+        "extra_faqs": [
+            ("乐器怎么搬运进校？", "大件乐器可凭录取通知书从北门专用通道进校，志愿者可协助搬运。", "交通", "乐器,搬运,北门", False),
+            ("作品集需要带原件吗？", "复试作品集需携带原件核验，建议同时准备电子版备份。", "材料", "作品集,原件,复试", False),
+        ],
+    },
+}
+
+
+def get_variant(key: str | None) -> dict:
+    return TEMPLATE_VARIANTS.get(key or "comprehensive", TEMPLATE_VARIANTS["comprehensive"])
+
+
 # 知识库分类骨架（仅分类，不含文档）
 KB_CATEGORIES: list[tuple[str, str]] = [
     ("general", "综合"),

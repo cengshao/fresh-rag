@@ -126,12 +126,14 @@ async def stream_answer(
         faqs = await _faq_suggestions(db, school_id, campus_id, question) if not hits else []
 
     citations = build_citations(hits)
+    actions = build_actions(question, hits)
     yield {
         "event": "meta",
         "session_id": str(session_id_out),
         "citations": citations,
         "stats": stats,
         "suggestions": faqs,
+        "actions": actions,
         "model": get_provider().name,
     }
 
@@ -171,6 +173,7 @@ async def stream_answer(
             latency_ms=total_latency,
             model=get_provider().name,
             is_fallback=is_fallback,
+            actions=actions,
             tokens=len(answer),
         )
         db.add(msg)
@@ -261,3 +264,40 @@ async def chat_stats(db, school_id: uuid.UUID | None = None) -> dict:
         "embedding_dim": settings.EMBEDDING_DIM,
         "vector_backend": settings.vector_backend,
     }
+
+
+# ---------------- 结构化动作 ----------------
+# 把「一句话回答」升级为「可点击办理」：按问题意图给出 1-2 个动作，
+# 前端渲染成卡片按钮，点击直达地图 / 材料上传 / 选床 / 报到码等页面。
+
+_ACTION_RULES: tuple[tuple[tuple[str, ...], dict], ...] = (
+    (("地图", "怎么走", "在哪里", "位置", "导航", "路线"),
+     {"type": "map", "label": "查看校园地图", "path": "/map"}),
+    (("报到码", "二维码", "核验", "现场"),
+     {"type": "checkin", "label": "打开报到码", "path": "/checkin-code"}),
+    (("宿舍", "床位", "几人间"),
+     {"type": "dorm", "label": "选择宿舍床位", "path": "/dorm"}),
+    (("材料", "证件", "照片", "上传", "录取通知书"),
+     {"type": "flow", "label": "去上传材料", "path": "/flow"}),
+    (("接站", "到站", "车站", "班车"),
+     {"type": "arrival", "label": "登记到站信息", "path": "/arrival"}),
+    (("绿色通道", "缓交", "助学贷款", "困难"),
+     {"type": "request", "label": "申请绿色通道", "path": "/request"}),
+    (("缴费", "学费", "费用"),
+     {"type": "flow", "label": "查看缴费环节", "path": "/flow"}),
+)
+
+
+def build_actions(question: str, hits: list) -> list[dict]:
+    """按关键词意图给出可点击动作；无明确意图时给一个兜底入口。"""
+    text = question or ""
+    found: list[dict] = []
+    for keywords, action in _ACTION_RULES:
+        if any(k in text for k in keywords):
+            found.append(dict(action))
+        if len(found) >= 2:
+            break
+
+    if not found and hits:
+        found.append({"type": "flow", "label": "查看我的报到流程", "path": "/flow"})
+    return found

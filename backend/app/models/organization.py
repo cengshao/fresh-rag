@@ -35,6 +35,7 @@ class School(UUIDMixin, TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(120), default="")
     report_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     report_end: Mapped[date | None] = mapped_column(Date, nullable=True)
+    template_key: Mapped[str] = mapped_column(String(30), default="comprehensive")
     theme_color: Mapped[str] = mapped_column(String(20), default="#1E5EFF")
     welcome_text: Mapped[str] = mapped_column(Text, default="")
     service_hours: Mapped[str] = mapped_column(String(120), default="8:00-22:00")

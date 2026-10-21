@@ -25,10 +25,13 @@ from app.services.flow_service import replace_nodes
 logger = get_logger(__name__)
 
 
-async def _init_from_template(db: AsyncSession, school: School, campus: Campus) -> dict[str, int]:
+async def _init_from_template(
+    db: AsyncSession, school: School, campus: Campus, template_key: str = "comprehensive"
+) -> dict[str, int]:
     stats = {"departments": 0, "majors": 0, "flow_templates": 1, "flow_nodes": 0, "faqs": 0}
+    variant = T.get_variant(template_key)
 
-    for idx, (name, code, majors) in enumerate(T.NEW_SCHOOL_DEPARTMENTS):
+    for idx, (name, code, majors) in enumerate(variant["departments"]):
         dept = Department(
             school_id=school.id, campus_id=campus.id, name=name, code=code,
             sort_order=idx, description="模板示例，可在组织架构中修改或删除",
@@ -56,7 +59,7 @@ async def _init_from_template(db: AsyncSession, school: School, campus: Campus) 
     ])
     stats["flow_nodes"] = len(T.NEW_SCHOOL_NODES)
 
-    for question, answer, category, keywords, is_hot in T.NEW_SCHOOL_FAQS:
+    for question, answer, category, keywords, is_hot in [*T.NEW_SCHOOL_FAQS, *variant["extra_faqs"]]:
         db.add(Faq(
             school_id=school.id, campus_id=campus.id, question=question, answer=answer,
             category=category, keywords=keywords, is_hot=is_hot,
@@ -108,6 +111,7 @@ async def create_school(
         contact_name=payload.contact_name,
         contact_phone=payload.contact_phone,
         status=payload.status,
+        template_key=payload.template_key,
         initialized_at=date.today(),
     )
     db.add(school)
@@ -127,7 +131,7 @@ async def create_school(
 
     stats: dict[str, int] = {}
     if payload.init_mode == "template":
-        stats = await _init_from_template(db, school, main)
+        stats = await _init_from_template(db, school, main, payload.template_key or "comprehensive")
     elif payload.init_mode == "clone":
         stats = await clone_school_config(
             db, source_school_id=payload.clone_from_school_id,  # type: ignore[arg-type]

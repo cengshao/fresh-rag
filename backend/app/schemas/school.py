@@ -287,6 +287,7 @@ class SchoolCreate(BaseModel):
     status: str = "active"
     campuses: list[SchoolCampusIn] = Field(default_factory=list)
     init_mode: str = Field(default="template", pattern="^(template|clone|blank)$")
+    template_key: str = Field(default="comprehensive", max_length=30)
     clone_from_school_id: uuid.UUID | None = None
     admin: SchoolAdminIn | None = None
 

@@ -7,6 +7,9 @@ from app.models.flow import FlowNode, FlowNodeDependency, FlowTemplate, NODE_TYP
 from app.models.knowledge import ChatMessage, ChatSession, DOC_STATUS, KbChunk, KbDocument
 from app.models.map import MapPoint, MapRoute, POINT_CATEGORIES
 from app.models.message import CATEGORIES, Message, MessageRead
+from app.models.request import (
+    REQUEST_STATUS, REQUEST_TYPES, ArrivalPlan, StudentRequest, SupplyOrder,
+)
 from app.models.notice import Faq, Notice
 from app.models.organization import Campus, CheckinPoint, Department, DormBuilding, Major, School
 from app.models.student import Material, PROGRESS_STATUS, Student, StudentFlowProgress
@@ -15,6 +18,7 @@ from app.models.user import Permission, Role, User, role_permissions
 
 __all__ = [
     "Appointment",
+    "ArrivalPlan",
     "AuditLog",
     "BED_STATUS",
     "Base",
@@ -41,6 +45,10 @@ __all__ = [
     "MapRoute",
     "Message",
     "MessageRead",
+    "REQUEST_STATUS",
+    "REQUEST_TYPES",
+    "StudentRequest",
+    "SupplyOrder",
     "Material",
     "NODE_TYPES",
     "Notice",
