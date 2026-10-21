@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import time
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
 from app.core.config import settings
@@ -69,8 +67,8 @@ async def timing_middleware(request: Request, call_next):
     return response
 
 
+# 上传目录不再静态暴露：所有文件必须经 /api/v1/files/* 网关鉴权后读取
 settings.upload_path.mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=Path(settings.upload_path)), name="uploads")
 
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 

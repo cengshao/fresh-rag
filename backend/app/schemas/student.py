@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import ORMModel, Timestamped
 
@@ -132,11 +132,20 @@ class MaterialOut(Timestamped):
     material_key: str = ""
     label: str = ""
     file_name: str = ""
-    file_path: str = ""
     file_size: int = 0
     mime: str = ""
     status: str = "pending"
     review_comment: str = ""
+    url: str = ""
+
+    @model_validator(mode="after")
+    def _fill_url(self):
+        """统一注入带签名的访问地址，前端不再拼接 /uploads 路径。"""
+        if not self.url and self.id:
+            from app.services.files import signed_url
+
+            self.url = signed_url("material", str(self.id))
+        return self
 
 
 class ReviewRequest(BaseModel):

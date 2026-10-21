@@ -10,7 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_student
-from app.core.exceptions import AuthError
+from app.core.exceptions import AuthError, ConsentRequiredError
+from app.core.policies import CONSENT_VERSION
 from app.core.security import (
     create_token, decode_token, hash_password, password_strength_error, verify_password,
 )
@@ -43,9 +44,18 @@ async def login(
     student = await authenticate_student(
         db, payload.school_id, payload.student_no, payload.password
     )
+    # 告知同意校验：未勾选或版本已更新时拒绝登录，前端据此弹出全文
+    if not payload.consent:
+        raise ConsentRequiredError(detail={"version": CONSENT_VERSION})
+    if payload.consent_version and payload.consent_version != CONSENT_VERSION:
+        raise ConsentRequiredError(
+            "个人信息处理告知已更新，请重新阅读并同意",
+            detail={"version": CONSENT_VERSION, "accepted": payload.consent_version},
+        )
     student.last_login_at = datetime.now(timezone.utc)
-    if payload.consent and student.consent_at is None:
+    if student.consent_at is None:
         student.consent_at = datetime.now(timezone.utc)
+    student.consent_version = CONSENT_VERSION
     school = await school_brief(db, student.school_id)
     await log_action(
         db, action="login", module="student_auth", target=student.student_no,
@@ -109,7 +119,7 @@ async def consent(
     db_student = (
         await db.execute(select(Student).where(Student.id == student.id))
     ).scalar_one()
-    if db_student.consent_at is None:
-        db_student.consent_at = datetime.now(timezone.utc)
-        await db.commit()
+    db_student.consent_at = db_student.consent_at or datetime.now(timezone.utc)
+    db_student.consent_version = CONSENT_VERSION
+    await db.commit()
     return Message(message="已记录同意")

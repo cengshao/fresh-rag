@@ -1,0 +1,195 @@
+<script setup lang="ts">
+/** 消息群发：全校/院系/个人三档受众 + 一键催办。 */
+import { onMounted, reactive, ref } from 'vue'
+import { BellRing, Send, Users } from 'lucide-vue-next'
+import PageHeader from '@/components/PageHeader.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import { api } from '@/lib/api'
+import { reportError, toast } from '@/lib/toast'
+
+interface SentItem {
+  id: string
+  title: string
+  category: string
+  audience: string
+  is_auto: boolean
+  sender_name: string
+  created_at: string
+}
+
+const list = ref<SentItem[]>([])
+const total = ref(0)
+const sending = ref(false)
+const reminding = ref(false)
+const departments = ref<{ id: string; name: string }[]>([])
+
+const form = reactive({
+  title: '',
+  body: '',
+  category: 'notice',
+  audience: 'all',
+  department_id: '',
+})
+
+const CATEGORY_LABEL: Record<string, string> = {
+  notice: '公告',
+  todo: '待办',
+  approval: '审批',
+  system: '系统',
+}
+
+async function load(): Promise<void> {
+  try {
+    const data = await api.get<{ items: SentItem[]; total: number }>('/admin/messages', { size: 30 })
+    list.value = data.items
+    total.value = data.total
+  } catch (err) {
+    reportError(err, '读取消息失败')
+  }
+}
+
+async function loadDepartments(): Promise<void> {
+  try {
+    departments.value = await api.get<{ id: string; name: string }[]>(
+      '/admin/school/departments/all',
+    )
+  } catch (err) {
+    console.error('[messages] 读取院系失败', err)
+  }
+}
+
+async function submit(): Promise<void> {
+  if (form.title.trim().length < 2) {
+    toast.error('请输入标题')
+    return
+  }
+  sending.value = true
+  try {
+    await api.post('/admin/messages', {
+      title: form.title.trim(),
+      body: form.body.trim(),
+      category: form.category,
+      audience: form.audience,
+      department_id: form.audience === 'dept' ? form.department_id : null,
+    })
+    toast.success('消息已发送')
+    form.title = ''
+    form.body = ''
+    await load()
+  } catch (err) {
+    reportError(err, '发送失败')
+  } finally {
+    sending.value = false
+  }
+}
+
+async function remind(): Promise<void> {
+  reminding.value = true
+  try {
+    const res = await api.post<{ sent: number; message: string }>('/admin/messages/remind')
+    toast.success(res.message)
+    await load()
+  } catch (err) {
+    reportError(err, '催办失败')
+  } finally {
+    reminding.value = false
+  }
+}
+
+onMounted(() => {
+  void load()
+  void loadDepartments()
+})
+</script>
+
+<template>
+  <div>
+    <PageHeader
+      eyebrow="MESSAGES"
+      title="消息与催办"
+      description="给全校、某个院系或单个新生推送站内消息。学生登录后会在消息中心与首页看到未读提醒。"
+    >
+      <UiButton variant="outline" :loading="reminding" @click="remind">
+        <template #icon><BellRing class="h-3.5 w-3.5" /></template>
+        一键催办未开始的新生
+      </UiButton>
+    </PageHeader>
+
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,420px)_1fr]">
+      <section class="card p-5">
+        <h2 class="text-[14px] font-semibold text-ink-900">发送新消息</h2>
+        <div class="mt-4 space-y-3">
+          <label class="block">
+            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">标题</span>
+            <input v-model="form.title" class="field" placeholder="例如：报到当天请携带录取通知书" />
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">正文</span>
+            <textarea v-model="form.body" rows="4" class="field resize-none" placeholder="说明时间、地点与注意事项" />
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="mb-1.5 block text-[12px] font-medium text-ink-800">类型</span>
+              <select v-model="form.category" class="field">
+                <option value="notice">公告</option>
+                <option value="todo">待办</option>
+                <option value="approval">审批</option>
+                <option value="system">系统</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="mb-1.5 block text-[12px] font-medium text-ink-800">受众</span>
+              <select v-model="form.audience" class="field">
+                <option value="all">全校新生</option>
+                <option value="dept">指定院系</option>
+              </select>
+            </label>
+          </div>
+          <label v-if="form.audience === 'dept'" class="block">
+            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">院系</span>
+            <select v-model="form.department_id" class="field">
+              <option value="">请选择</option>
+              <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
+            </select>
+          </label>
+          <UiButton block :loading="sending" @click="submit">
+            <template #icon><Send class="h-3.5 w-3.5" /></template>
+            发送
+          </UiButton>
+        </div>
+      </section>
+
+      <section class="card overflow-hidden">
+        <div class="flex items-center justify-between border-b border-paper-line/70 px-5 py-3.5">
+          <h2 class="text-[14px] font-semibold text-ink-900">已发送</h2>
+          <span class="tag bg-paper-soft text-[10px] text-slateish-500">
+            <Users class="mr-1 inline h-3 w-3" />共 {{ total }} 条
+          </span>
+        </div>
+        <div class="max-h-[560px] overflow-y-auto">
+          <p v-if="!list.length" class="px-5 py-14 text-center text-[12px] text-slateish-400">
+            还没有发送过消息
+          </p>
+          <div
+            v-for="item in list"
+            :key="item.id"
+            class="border-b border-paper-line/50 px-5 py-3 last:border-0"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <p class="min-w-0 flex-1 truncate text-[13px] text-ink-900">{{ item.title }}</p>
+              <span class="tag shrink-0 bg-paper-soft text-[10px] text-slateish-500">
+                {{ CATEGORY_LABEL[item.category] || item.category }}
+              </span>
+            </div>
+            <p class="mt-1 text-[11px] text-slateish-400">
+              {{ item.audience === 'all' ? '全校' : item.audience === 'dept' ? '指定院系' : '个人' }}
+              · {{ item.sender_name }}
+              <span v-if="item.is_auto" class="ml-1 text-amber-600">自动</span>
+              · {{ item.created_at.slice(5, 16).replace('T', ' ') }}
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>

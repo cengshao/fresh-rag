@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  ArrowRight, Bell, ChevronRight, CircleAlert, Clock3, MapPin, Sparkles, Upload,
+  ArrowRight, Bell, ChevronRight, CircleAlert, Clock3, MapPin, QrCode, Sparkles, Upload,
 } from 'lucide-vue-next'
 import ProgressRing from '@/components/ProgressRing.vue'
 import { api } from '@/lib/api'
@@ -38,10 +38,11 @@ const countdownText = computed(() => {
 })
 
 const quickActions = [
-  { label: '地图导航', desc: '找报到点', icon: MapPin, to: '/map', color: 'from-brand-500 to-brand-600' },
-  { label: 'AI 助手', desc: '随时提问', icon: Sparkles, to: '/chat', color: 'from-teal-500 to-teal-600' },
-  { label: '材料上传', desc: '证件拍照', icon: Upload, to: '/flow', color: 'from-amber-500 to-amber-600' },
-  { label: '通知公告', desc: '报到须知', icon: Bell, to: '/notices', color: 'from-ink-700 to-ink-900' },
+  { label: '报到码', desc: '向工作人员出示', icon: QrCode, to: '/checkin-code', color: 'from-brand-500 to-brand-600', wide: true },
+  { label: '地图导航', desc: '找报到点', icon: MapPin, to: '/map', color: 'from-teal-500 to-teal-600', wide: false },
+  { label: 'AI 助手', desc: '随时提问', icon: Sparkles, to: '/chat', color: 'from-amber-500 to-amber-600', wide: false },
+  { label: '材料上传', desc: '证件拍照', icon: Upload, to: '/flow', color: 'from-amber-500 to-amber-600', wide: false },
+  { label: '通知公告', desc: '报到须知', icon: Bell, to: '/notices', color: 'from-ink-700 to-ink-900', wide: false },
 ]
 
 async function load(): Promise<void> {
@@ -133,7 +134,13 @@ onMounted(load)
 
     <!-- 快捷入口 -->
     <section class="mt-4 grid grid-cols-2 gap-3 px-4">
-      <RouterLink v-for="a in quickActions" :key="a.label" :to="a.to" class="card tap flex items-center gap-3 p-3.5">
+      <RouterLink
+        v-for="a in quickActions"
+        :key="a.label"
+        :to="a.to"
+        class="card tap flex items-center gap-3 p-3.5"
+        :class="a.wide ? 'col-span-2' : ''"
+      >
         <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white" :class="a.color">
           <component :is="a.icon" class="h-[18px] w-[18px]" />
         </div>

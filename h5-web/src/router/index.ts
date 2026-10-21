@@ -26,6 +26,30 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '环节办理' },
   },
   {
+    path: '/password',
+    name: 'password',
+    component: () => import('@/views/PasswordView.vue'),
+    meta: { title: '设置新密码' },
+  },
+  {
+    path: '/checkin-code',
+    name: 'checkin-code',
+    component: () => import('@/views/CheckinCodeView.vue'),
+    meta: { title: '电子报到单' },
+  },
+  {
+    path: '/dorm',
+    name: 'dorm',
+    component: () => import('@/views/DormView.vue'),
+    meta: { title: '选择床位' },
+  },
+  {
+    path: '/messages',
+    name: 'messages',
+    component: () => import('@/views/MessagesView.vue'),
+    meta: { title: '消息中心' },
+  },
+  {
     path: '/chat',
     name: 'chat',
     component: () => import('@/views/ChatView.vue'),
@@ -53,6 +77,10 @@ router.beforeEach(async (to) => {
   if (!session.loaded) {
     const me = await loadMe()
     if (!me) return { path: '/login' }
+  }
+  // 首次登录必须改密：拦截其它所有页面
+  if (session.me?.must_change_password && to.path !== '/password') {
+    return { path: '/password', query: { first: '1' } }
   }
   return true
 })

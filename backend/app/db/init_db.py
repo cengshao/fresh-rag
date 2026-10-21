@@ -37,6 +37,11 @@ async def init_db(reset: bool = False) -> None:
                 logger.warning("pgvector 扩展不可用，向量检索将退化: %s", exc)
         await conn.run_sync(Base.metadata.create_all)
 
+    from app.db.light_migrate import ensure_columns
+
+    async with engine.begin() as conn:
+        await ensure_columns(conn)
+
     if settings.vector_backend == "pgvector":
         try:
             async with engine.begin() as conn:

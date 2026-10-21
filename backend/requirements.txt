@@ -28,3 +28,6 @@ pypdf==5.1.0
 python-docx==1.1.2
 openpyxl==3.1.5
 beautifulsoup4==4.12.3
+
+# ---- 二维码（电子报到单）----
+qrcode==8.0

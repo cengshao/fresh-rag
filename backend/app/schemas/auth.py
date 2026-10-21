@@ -21,6 +21,7 @@ class StudentLoginRequest(BaseModel):
     student_no: str = Field(min_length=4, max_length=40)
     password: str = Field(min_length=6, max_length=64)
     consent: bool = False
+    consent_version: str = Field(default="", description="已阅读并同意的告知版本号")
 
 
 class TokenResponse(BaseModel):

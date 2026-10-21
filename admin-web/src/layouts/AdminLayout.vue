@@ -2,8 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  BookOpen, Building2, ChevronDown, GitBranch, LayoutDashboard, LogOut, Map as MapIcon,
-  Megaphone, Menu, Network, PanelLeftClose, School, ShieldCheck, Users,
+  BedDouble, BellRing, BookOpen, Building2, ChevronDown, GitBranch, LayoutDashboard, LogOut,
+  Map as MapIcon, Megaphone, Menu, Monitor, Network, PanelLeftClose, QrCode, School,
+  ShieldCheck, Users,
 } from 'lucide-vue-next'
 import SchoolSwitcher from '@/components/SchoolSwitcher.vue'
 import { auth, displayName, logout, roleName } from '@/lib/auth'
@@ -38,6 +39,16 @@ const groups = [
     items: [
       { to: '/school', label: '学校信息', icon: School, hint: '校名、校区与报到时间' },
       { to: '/org', label: '组织架构', icon: Network, hint: '院系、专业、宿舍、报到点' },
+    ],
+  },
+  {
+    label: '迎新现场',
+    platformOnly: false,
+    items: [
+      { to: '/checkin', label: '扫码核销', icon: QrCode, hint: '扫码或输码快速核验' },
+      { to: '/board', label: '现场大屏', icon: Monitor, hint: '实时人数与环节积压' },
+      { to: '/dorm', label: '宿舍床位', icon: BedDouble, hint: '床位占用与分配' },
+      { to: '/messages', label: '消息与催办', icon: BellRing, hint: '群发通知与催办' },
     ],
   },
   {

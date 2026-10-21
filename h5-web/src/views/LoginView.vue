@@ -2,12 +2,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  ArrowRight, ChevronRight, Eye, EyeOff, IdCard, LockKeyhole, School as SchoolIcon, ShieldCheck,
+  ArrowRight, ChevronRight, Eye, EyeOff, IdCard, LockKeyhole, School as SchoolIcon, ShieldCheck, X,
 } from 'lucide-vue-next'
 import SchoolPicker from '@/components/SchoolPicker.vue'
 import { api } from '@/lib/api'
 import {
-  fetchSchools, lastSchoolId, loginStudent, rememberSchool, reportError, type SchoolBrief,
+  fetchConsent, fetchSchools, lastSchoolId, loginStudent, rememberSchool, reportError,
+  type ConsentDoc, type SchoolBrief,
 } from '@/lib/store'
 
 const router = useRouter()
@@ -25,6 +26,23 @@ const error = ref('')
 
 const themeColor = computed(() => selected.value?.theme_color || '#1E5EFF')
 const profile = ref<{ welcome_text: string; report_start: string; hotline: string } | null>(null)
+const consentDoc = ref<ConsentDoc | null>(null)
+const consentOpen = ref(false)
+
+/** 把纯文本告知按标题拆块，避免在小屏上是一整坨文字。 */
+const consentBlocks = computed(() => {
+  const raw = consentDoc.value?.content || ''
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .map((line) => {
+      if (!line) return { kind: 'gap', text: '' }
+      if (line.startsWith('### ')) return { kind: 'h3', text: line.slice(4) }
+      if (line.startsWith('## ')) return { kind: 'h2', text: line.slice(3) }
+      if (line.startsWith('# ')) return { kind: 'h1', text: line.slice(2) }
+      return { kind: 'p', text: line }
+    })
+})
 
 async function selectSchool(school: SchoolBrief): Promise<void> {
   selected.value = school
@@ -34,6 +52,11 @@ async function selectSchool(school: SchoolBrief): Promise<void> {
     profile.value = await api.get('/public/school', { school_id: school.id })
   } catch (err) {
     console.error('[h5-login] 读取学校详情失败', err)
+  }
+  try {
+    consentDoc.value = await fetchConsent(school.id)
+  } catch (err) {
+    console.error('[h5-login] 读取个人信息处理告知失败', err)
   }
 }
 
@@ -47,6 +70,14 @@ onMounted(async () => {
   const hit = schools.value.find((s) => s.id === last)
   if (hit) await selectSchool(hit)
   else if (schools.value.length === 1) await selectSchool(schools.value[0])
+
+  if (!consentDoc.value) {
+    try {
+      consentDoc.value = await fetchConsent()
+    } catch (err) {
+      console.error('[h5-login] 读取个人信息处理告知失败', err)
+    }
+  }
 })
 
 async function submit(): Promise<void> {
@@ -66,7 +97,16 @@ async function submit(): Promise<void> {
   }
   loading.value = true
   try {
-    await loginStudent(selected.value.id, studentNo.value.trim(), password.value, true)
+    const { mustChangePassword } = await loginStudent(
+      selected.value.id,
+      studentNo.value.trim(),
+      password.value,
+      consentDoc.value?.version || '',
+    )
+    if (mustChangePassword) {
+      await router.replace({ path: '/password', query: { first: '1' } })
+      return
+    }
     await router.replace((route.query.redirect as string) || '/')
   } catch (err) {
     error.value = err instanceof Error ? err.message : '登录失败'
@@ -186,9 +226,10 @@ async function submit(): Promise<void> {
             <input v-model="consent" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-line text-brand-500" />
             <span class="text-[11px] leading-relaxed text-muted-500">
               我已阅读并同意
-              <button type="button" class="text-brand-600 underline" @click="consent = !consent">
+              <button type="button" class="text-brand-600 underline" @click="consentOpen = true">
                 《个人信息处理告知》
               </button>
+              <span v-if="consentDoc" class="num ml-1 text-[10px] text-muted-400">v{{ consentDoc.version }}</span>
               ，同意学校为办理报到采集身份证号、联系方式等必要信息。
             </span>
           </label>
@@ -230,5 +271,55 @@ async function submit(): Promise<void> {
       @close="pickerOpen = false"
       @pick="selectSchool"
     />
+
+    <!-- 个人信息处理告知全文 -->
+    <Teleport to="body">
+      <div
+        v-if="consentOpen"
+        class="fixed inset-0 z-[70] flex items-end bg-ink-950/45 backdrop-blur-[2px]"
+        @click.self="consentOpen = false"
+      >
+        <section class="flex max-h-[86vh] w-full flex-col rounded-t-[24px] bg-white">
+          <header class="flex items-start justify-between border-b border-paper-line/70 px-5 py-4">
+            <div>
+              <h2 class="text-[15px] font-semibold text-ink-900">
+                {{ consentDoc?.title || '个人信息处理告知' }}
+              </h2>
+              <p class="num mt-0.5 text-[10.5px] text-muted-400">
+                版本 {{ consentDoc?.version || '—' }} · 更新于 {{ consentDoc?.updated_at || '—' }}
+              </p>
+            </div>
+            <button class="rounded-full p-1.5 text-muted-500 active:bg-ink-900/5" @click="consentOpen = false">
+              <X class="h-4 w-4" />
+            </button>
+          </header>
+
+          <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <template v-for="(block, i) in consentBlocks" :key="i">
+              <p v-if="block.kind === 'gap'" class="h-2" />
+              <h3 v-else-if="block.kind === 'h1'" class="mb-2 text-[15px] font-semibold text-ink-900">
+                {{ block.text }}
+              </h3>
+              <h4 v-else-if="block.kind === 'h2'" class="mb-1.5 mt-3 text-[13px] font-semibold text-ink-900">
+                {{ block.text }}
+              </h4>
+              <p v-else class="mb-1.5 text-[12px] leading-relaxed text-muted-600">{{ block.text }}</p>
+            </template>
+            <p v-if="!consentBlocks.length" class="py-10 text-center text-[12px] text-muted-400">
+              告知内容加载中，请稍后重试
+            </p>
+          </div>
+
+          <footer class="border-t border-paper-line/70 px-5 py-3">
+            <button
+              class="btn-primary"
+              @click="consent = true; consentOpen = false"
+            >
+              我已阅读并同意
+            </button>
+          </footer>
+        </section>
+      </div>
+    </Teleport>
   </div>
 </template>

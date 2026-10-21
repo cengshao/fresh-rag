@@ -82,6 +82,14 @@ class SchoolSuspendedError(AppError):
     message = "该学校已停用，请联系平台管理员"
 
 
+class ConsentRequiredError(AppError):
+    """个人信息处理告知未同意或版本已更新。"""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    code = "CONSENT_REQUIRED"
+    message = "请先阅读并同意《个人信息处理告知》"
+
+
 def _payload(code: str, message: str, detail: Any = None) -> dict[str, Any]:
     body: dict[str, Any] = {"code": code, "message": message}
     if detail is not None:

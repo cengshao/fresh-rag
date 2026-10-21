@@ -14,7 +14,7 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-_EXEMPT_PREFIXES = ("/docs", "/openapi", "/redoc", "/healthz", "/readyz", "/uploads")
+_EXEMPT_PREFIXES = ("/docs", "/openapi", "/redoc", "/healthz", "/readyz")
 _CHAT_PATH_MARK = "/chat"
 
 _memory_hits: dict[str, deque[float]] = defaultdict(deque)

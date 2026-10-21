@@ -1,33 +1,106 @@
-"""轻量后台任务进程：兜底重试未完成的文档索引。
+"""轻量后台任务进程。
 
-文档上传时由 FastAPI BackgroundTasks 触发索引；若进程重启导致任务丢失，
-本进程会周期性扫描 pending/failed 状态文档并重试，保证最终一致。
+四类周期性任务，各自独立捕获异常，单任务失败不影响其它任务：
+1. 文档索引兜底重试（上传时 BackgroundTasks 失败或进程重启后丢失的任务）
+2. 床位锁回收（锁定 15 分钟未确认自动释放）
+3. 现场指标刷新（写入 metrics_daily，供大屏与报表读取）
+4. 未报到提醒（报到窗口内生成待办消息，见 services/notify.py）
 """
 
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import select
 
 from app.core.logging import get_logger
 from app.db.init_db import init_db
+from app.db.session import session_scope
+from app.models import School
 from app.rag.indexer import index_pending
 
 logger = get_logger(__name__)
 
-INTERVAL_SECONDS = 120
+INDEX_INTERVAL = 120
+LOCK_INTERVAL = 60
+METRICS_INTERVAL = 300
+REMIND_INTERVAL = 1800
+
+
+async def _index_loop() -> None:
+    while True:
+        try:
+            for item in await index_pending(limit=5):
+                logger.info("重试索引进度 %s", item)
+        except Exception:
+            logger.exception("索引重试任务异常")
+        await asyncio.sleep(INDEX_INTERVAL)
+
+
+async def _lock_loop() -> None:
+    from app.services.dorm import release_expired
+
+    while True:
+        try:
+            async with session_scope() as db:
+                freed = await release_expired(db)
+                await db.commit()
+            if freed:
+                logger.info("回收超时床位锁 %s 个", freed)
+        except Exception:
+            logger.exception("床位锁回收异常")
+        await asyncio.sleep(LOCK_INTERVAL)
+
+
+async def _metrics_loop() -> None:
+    from app.services.checkin import refresh_metrics
+
+    while True:
+        try:
+            async with session_scope() as db:
+                schools = (await db.execute(select(School.id))).scalars().all()
+                for school_id in schools:
+                    await refresh_metrics(db, school_id)
+                await db.commit()
+        except Exception:
+            logger.exception("指标刷新异常")
+        await asyncio.sleep(METRICS_INTERVAL)
+
+
+async def _remind_loop() -> None:
+    """报到窗口开启后，给仍未开始办理的新生推送一次站内提醒（每人每天最多一条）。"""
+    from app.services.message import push_reminder
+
+    while True:
+        try:
+            async with session_scope() as db:
+                now = datetime.now(timezone.utc)
+                schools = (
+                    await db.execute(
+                        select(School).where(School.report_start.is_not(None))
+                    )
+                ).scalars().all()
+                for school in schools:
+                    start = datetime.combine(
+                        school.report_start, datetime.min.time(), tzinfo=timezone.utc
+                    )
+                    if start - timedelta(days=3) <= now:
+                        await push_reminder(db, school.id)
+                await db.commit()
+        except Exception:
+            logger.exception("待办提醒异常")
+        await asyncio.sleep(REMIND_INTERVAL)
 
 
 async def main() -> None:
     await init_db()
-    logger.info("worker 启动，扫描间隔 %s 秒", INTERVAL_SECONDS)
-    while True:
-        try:
-            results = await index_pending(limit=5)
-            for item in results:
-                logger.info("重试索引进度 %s", item)
-        except Exception:
-            logger.exception("索引重试任务异常")
-        await asyncio.sleep(INTERVAL_SECONDS)
+    logger.info("worker 启动：索引 %ss / 床位锁 %ss / 指标 %ss / 提醒 %ss",
+                INDEX_INTERVAL, LOCK_INTERVAL, METRICS_INTERVAL, REMIND_INTERVAL)
+    await asyncio.gather(
+        _index_loop(), _lock_loop(), _metrics_loop(), _remind_loop(),
+        return_exceptions=True,
+    )
 
 
 if __name__ == "__main__":

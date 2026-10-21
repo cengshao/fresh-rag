@@ -27,6 +27,24 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '学校管理', platformOnly: true },
       },
       {
+        path: 'checkin',
+        name: 'checkin',
+        component: () => import('@/views/CheckinView.vue'),
+        meta: { title: '扫码核销' },
+      },
+      {
+        path: 'dorm',
+        name: 'dorm',
+        component: () => import('@/views/DormView.vue'),
+        meta: { title: '宿舍床位' },
+      },
+      {
+        path: 'messages',
+        name: 'messages',
+        component: () => import('@/views/MessagesView.vue'),
+        meta: { title: '消息与催办' },
+      },
+      {
         path: '',
         name: 'dashboard',
         component: () => import('@/views/DashboardView.vue'),
@@ -87,6 +105,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '账号权限与审计' },
       },
     ],
+  },
+  {
+    path: '/board',
+    name: 'board',
+    component: () => import('@/views/BoardView.vue'),
+    meta: { title: '现场大屏', fullscreen: true },
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]

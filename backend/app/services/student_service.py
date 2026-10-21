@@ -33,11 +33,17 @@ def student_to_out(
 
 
 async def get_student(
-    db: AsyncSession, student_id: uuid.UUID, school_id: uuid.UUID | None = None
+    db: AsyncSession,
+    student_id: uuid.UUID,
+    school_id: uuid.UUID | None = None,
+    department_id: uuid.UUID | None = None,
 ) -> Student:
     stmt = select(Student).where(Student.id == student_id)
     if school_id is not None:
         stmt = stmt.where(Student.school_id == school_id)
+    # 院系级角色只能访问本院系新生；越权统一按"不存在"处理，避免探测
+    if department_id is not None:
+        stmt = stmt.where(Student.department_id == department_id)
     student = (await db.execute(stmt)).scalar_one_or_none()
     if student is None:
         raise NotFoundError("新生不存在")
@@ -53,11 +59,16 @@ async def review_material(
     reviewer: User,
     request: Request | None = None,
     school_id: uuid.UUID | None = None,
+    department_id: uuid.UUID | None = None,
 ) -> Material:
     stmt = select(Material).where(Material.id == material_id)
     if school_id is not None:
         stmt = stmt.join(Student, Student.id == Material.student_id).where(
             Student.school_id == school_id
+        )
+    if department_id is not None:
+        stmt = stmt.join(Student, Student.id == Material.student_id).where(
+            Student.department_id == department_id
         )
     material = (await db.execute(stmt)).scalar_one_or_none()
     if material is None:

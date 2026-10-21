@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthError, SchoolSuspendedError
-from app.core.security import create_token, verify_password
+from app.core.security import create_token, password_version, verify_password
 from app.models import School, Student, User
 
 USABLE_STATUS = ("active", "trial")
@@ -97,6 +97,7 @@ def admin_tokens(user: User, school: School | None = None) -> dict:
         "scope": "admin",
         "role": user.role.code if user.role else "",
         "sid": str(user.school_id) if user.school_id else "",
+        "pv": password_version(user.password_hash),
     }
     access = create_token(str(user.id), "access", claims)
     refresh = create_token(str(user.id), "refresh", claims)
@@ -117,7 +118,11 @@ def admin_tokens(user: User, school: School | None = None) -> dict:
 
 
 def student_tokens(student: Student, school: School | None = None) -> dict:
-    claims = {"scope": "student", "sid": str(student.school_id)}
+    claims = {
+        "scope": "student",
+        "sid": str(student.school_id),
+        "pv": password_version(student.password_hash),
+    }
     access = create_token(str(student.id), "access", claims)
     refresh = create_token(str(student.id), "refresh", claims)
     return {

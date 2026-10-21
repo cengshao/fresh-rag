@@ -45,15 +45,33 @@ export async function loginStudent(
   schoolId: string,
   studentNo: string,
   password: string,
-  consent: boolean,
-): Promise<void> {
+  consentVersion: string,
+): Promise<{ mustChangePassword: boolean }> {
   const data = await api.post<{ access_token: string; refresh_token: string; must_change_password: boolean }>(
     '/student/auth/login',
-    { school_id: schoolId, student_no: studentNo, password, consent },
+    {
+      school_id: schoolId,
+      student_no: studentNo,
+      password,
+      consent: true,
+      consent_version: consentVersion,
+    },
   )
   setTokens(data.access_token, data.refresh_token)
   rememberSchool(schoolId)
   await loadMe(true)
+  return { mustChangePassword: Boolean(data.must_change_password) }
+}
+
+export interface ConsentDoc {
+  version: string
+  title: string
+  updated_at: string
+  content: string
+}
+
+export async function fetchConsent(schoolId?: string): Promise<ConsentDoc> {
+  return api.get<ConsentDoc>('/public/consent', { school_id: schoolId })
 }
 
 export async function loadMe(force = false): Promise<StudentMe | null> {

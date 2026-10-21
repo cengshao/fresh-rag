@@ -30,6 +30,11 @@ def verify_password(raw: str, hashed: str) -> bool:
         return False
 
 
+def password_version(password_hash: str | None) -> str:
+    """密码指纹：写入 JWT 的 `pv` 声明，改密后旧令牌立即失效。"""
+    return hashlib.sha256((password_hash or "").encode()).hexdigest()[:12]
+
+
 def password_strength_error(raw: str) -> str | None:
     """返回错误描述，None 表示通过。"""
     if len(raw) < settings.PASSWORD_MIN_LENGTH:
@@ -39,13 +44,22 @@ def password_strength_error(raw: str) -> str | None:
     return None
 
 
-TokenType = Literal["access", "refresh"]
+TokenType = Literal["access", "refresh", "checkin"]
 
 
-def create_token(subject: str, token_type: TokenType, extra: dict[str, Any] | None = None) -> str:
+def create_token(
+    subject: str,
+    token_type: TokenType,
+    extra: dict[str, Any] | None = None,
+    ttl_seconds: int | None = None,
+) -> str:
     now = datetime.now(timezone.utc)
-    if token_type == "access":
+    if ttl_seconds:
+        expire = now + timedelta(seconds=ttl_seconds)
+    elif token_type == "access":
         expire = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    elif token_type == "checkin":
+        expire = now + timedelta(seconds=60)
     else:
         expire = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     payload: dict[str, Any] = {

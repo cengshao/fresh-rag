@@ -165,6 +165,11 @@ async def seed_demo_school(db: AsyncSession) -> School | None:
         dorms[code] = b
     await db.flush()
 
+    # ---- 房间与床位（供选床与现场分配演示）----
+    from app.services.dorm import seed_rooms
+
+    await seed_rooms(db, sid, main.id)
+
     # ---- 迎新流程模板 ----
     template = FlowTemplate(
         school_id=sid, campus_id=main.id, name="2026 级新生报到流程", code="freshman-2026",

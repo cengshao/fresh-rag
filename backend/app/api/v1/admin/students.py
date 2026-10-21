@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_perms
+from app.core.deps import require_perms, scoped_department_id
 from app.core.exceptions import ValidationError
 from app.core.pagination import Page, PageParams
 from app.core.security import encrypt_field, hash_password, mask_id_card
@@ -39,13 +39,19 @@ def _school_cond(tenant: TenantContext):
     return Student.school_id == tenant.school_id if tenant.school_id else None
 
 
-def _base_filter(stmt, tenant: TenantContext, *, campus_id, department_id, dorm_id, checkin_status, q):
+def _base_filter(
+    stmt, tenant: TenantContext, *, campus_id, department_id, dorm_id, checkin_status, q,
+    dept_scope: uuid.UUID | None = None,
+):
     cond = _school_cond(tenant)
     if cond is not None:
         stmt = stmt.where(cond)
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
-    if department_id:
+    # 院系级角色强制收口：忽略前端传入的 department_id，只认本人院系
+    if dept_scope:
+        stmt = stmt.where(Student.department_id == dept_scope)
+    elif department_id:
         stmt = stmt.where(Student.department_id == department_id)
     if dorm_id:
         stmt = stmt.where(Student.dorm_building_id == dorm_id)
@@ -59,6 +65,15 @@ def _base_filter(stmt, tenant: TenantContext, *, campus_id, department_id, dorm_
     return stmt
 
 
+async def _load_student(
+    db: AsyncSession, student_id: uuid.UUID, tenant: TenantContext, user: User
+):
+    """按租户 + 院系范围加载新生，越权等同于不存在（404）。"""
+    return await get_student(
+        db, student_id, tenant.school_id, scoped_department_id(user)
+    )
+
+
 @router.get("", response_model=Page[StudentOut], summary="新生列表")
 async def list_students(
     campus_id: uuid.UUID | None = Query(None),
@@ -68,7 +83,7 @@ async def list_students(
     q: str | None = Query(None),
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
@@ -76,6 +91,7 @@ async def list_students(
     stmt = _base_filter(
         select(Student), tenant, campus_id=campus_id, department_id=department_id,
         dorm_id=dorm_id, checkin_status=checkin_status, q=q,
+        dept_scope=scoped_department_id(user),
     )
     total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
     rows = (
@@ -89,14 +105,17 @@ async def list_students(
 @router.get("/stats", response_model=StudentStats, summary="报到统计")
 async def student_stats(
     campus_id: uuid.UUID | None = Query(None),
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ) -> StudentStats:
     campus_id = tenant.require_campus(campus_id)
+    dept_scope = scoped_department_id(user)
     stmt = select(Student).where(Student.school_id == tenant.school_id)
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
+    if dept_scope:
+        stmt = stmt.where(Student.department_id == dept_scope)
     students = (await db.execute(stmt)).scalars().all()
 
     by_dept: dict[str, dict] = {}
@@ -120,6 +139,8 @@ async def student_stats(
         .join(Student, Student.id == Material.student_id)
         .where(Material.status == "pending", Student.school_id == tenant.school_id)
     )
+    if dept_scope:
+        pending_stmt = pending_stmt.where(Student.department_id == dept_scope)
     pending = int((await db.execute(pending_stmt)).scalar_one())
 
     trend: dict[str, int] = {}
@@ -201,7 +222,7 @@ async def import_student_list(
 @router.get("/export", summary="导出新生名单")
 async def export_students(
     campus_id: uuid.UUID | None = Query(None),
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
@@ -211,6 +232,9 @@ async def export_students(
     stmt = select(Student).where(Student.school_id == tenant.school_id)
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
+    dept_scope = scoped_department_id(user)
+    if dept_scope:
+        stmt = stmt.where(Student.department_id == dept_scope)
     students = (await db.execute(stmt.order_by(Student.student_no))).scalars().all()
 
     wb = Workbook()
@@ -260,6 +284,10 @@ async def create_student(
         raise ValidationError("学号已存在")
     data = payload.model_dump(exclude={"id_card"})
     data["campus_id"] = campus_id
+    # 院系管理员只能在本院系下建号
+    dept_scope = scoped_department_id(user)
+    if dept_scope:
+        data["department_id"] = dept_scope
     student = Student(
         **data,
         school_id=tenant.school_id,
@@ -283,15 +311,15 @@ async def create_student(
 @router.get("/{student_id}", response_model=StudentOut, summary="新生详情")
 async def read_student(
     student_id: uuid.UUID,
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    student = await get_student(db, student_id, tenant.school_id)
+    student = await _load_student(db, student_id, tenant, user)
     await ensure_progress_rows(db, student)
     await build_progress(db, student)
     await db.commit()
-    student = await get_student(db, student_id, tenant.school_id)
+    student = await _load_student(db, student_id, tenant, user)
     return student_to_out(student)
 
 
@@ -305,7 +333,7 @@ async def update_student(
     db: AsyncSession = Depends(get_db),
 ):
     tenant.ensure_writable()
-    student = await get_student(db, student_id, tenant.school_id)
+    student = await _load_student(db, student_id, tenant, user)
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(student, k, v)
     await log_action(
@@ -313,7 +341,7 @@ async def update_student(
         user=user, request=request, school_id=tenant.school_id,
     )
     await db.commit()
-    student = await get_student(db, student_id, tenant.school_id)
+    student = await _load_student(db, student_id, tenant, user)
     return student_to_out(student)
 
 
@@ -326,7 +354,7 @@ async def delete_student(
     db: AsyncSession = Depends(get_db),
 ):
     tenant.ensure_writable()
-    student = await get_student(db, student_id, tenant.school_id)
+    student = await _load_student(db, student_id, tenant, user)
     await db.delete(student)
     await log_action(
         db, action="delete", module="student", target=student.student_no,
@@ -339,11 +367,11 @@ async def delete_student(
 @router.get("/{student_id}/progress", response_model=ProgressOverview, summary="新生报到进度")
 async def student_progress(
     student_id: uuid.UUID,
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    student = await get_student(db, student_id, tenant.school_id)
+    student = await _load_student(db, student_id, tenant, user)
     overview = await build_progress(db, student)
     materials = (
         await db.execute(select(Material).where(Material.student_id == student.id))
@@ -361,11 +389,11 @@ async def student_progress(
 @router.get("/{student_id}/materials", response_model=list[MaterialOut], summary="新生材料列表")
 async def student_materials(
     student_id: uuid.UUID,
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    await get_student(db, student_id, tenant.school_id)
+    await _load_student(db, student_id, tenant, user)
     rows = (
         await db.execute(
             select(Material).where(Material.student_id == student_id).order_by(Material.created_at)
@@ -387,7 +415,7 @@ async def review_material_api(
     material = await review_material(
         db, material_id=material_id, status=payload.status,
         comment=payload.comment, reviewer=user, request=request,
-        school_id=tenant.school_id,
+        school_id=tenant.school_id, department_id=scoped_department_id(user),
     )
     await db.commit()
     await db.refresh(material)
@@ -405,24 +433,25 @@ async def review_node_api(
     db: AsyncSession = Depends(get_db),
 ):
     tenant.ensure_writable()
-    student = await get_student(db, student_id, tenant.school_id)
+    student = await _load_student(db, student_id, tenant, user)
     await review_node(
         db, student=student, node_id=node_id, status=payload.status,
         reason=payload.reason, reviewer=user, request=request,
     )
     await db.commit()
-    student = await get_student(db, student_id, tenant.school_id)
+    student = await _load_student(db, student_id, tenant, user)
     return await build_progress(db, student)
 
 
 @router.get("/pending/reviews", summary="待审核材料与环节")
 async def pending_reviews(
     campus_id: uuid.UUID | None = Query(None),
-    _: User = Depends(require_perms("student:review")),
+    user: User = Depends(require_perms("student:review")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
     campus_id = tenant.require_campus(campus_id)
+    dept_scope = scoped_department_id(user)
     stmt = (
         select(Material)
         .join(Student, Student.id == Material.student_id)
@@ -430,6 +459,8 @@ async def pending_reviews(
     )
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
+    if dept_scope:
+        stmt = stmt.where(Student.department_id == dept_scope)
     materials = (await db.execute(stmt.limit(50))).scalars().all()
     student_ids = {m.student_id for m in materials}
 
@@ -443,6 +474,8 @@ async def pending_reviews(
     )
     if campus_id:
         node_stmt = node_stmt.where(Student.campus_id == campus_id)
+    if dept_scope:
+        node_stmt = node_stmt.where(Student.department_id == dept_scope)
     nodes = (await db.execute(node_stmt.limit(50))).scalars().all()
 
     extra_ids = {n.student_id for n in nodes} - student_ids

@@ -2,10 +2,14 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.student import auth, chat, flow, home, map, notice, profile
+from app.api.v1.student import (
+    appointments, auth, chat, checkin, dorm, flow, home, map, messages, notice, profile,
+)
 
 router = APIRouter()
-for module in (auth, home, flow, map, chat, notice, profile):
+for module in (
+    auth, home, flow, map, chat, notice, profile, checkin, appointments, dorm, messages,
+):
     router.include_router(module.router)
 
 __all__ = ["router"]

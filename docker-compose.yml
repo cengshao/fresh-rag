@@ -86,7 +86,6 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - uploads:/data/uploads:ro
       - letsencrypt:/etc/letsencrypt:ro
       - certbot-web:/var/www/certbot:ro
     depends_on:

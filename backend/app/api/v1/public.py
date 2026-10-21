@@ -115,6 +115,30 @@ async def public_school(
     }
 
 
+@router.get("/consent", summary="个人信息处理告知全文")
+async def public_consent(
+    school_id: uuid.UUID | None = Query(None, description="读取指定学校的定制版本"),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    from app.core.policies import consent_payload
+
+    content: str | None = None
+    version: str | None = None
+    if school_id:
+        rows = (
+            await db.execute(
+                select(SystemConfig).where(
+                    SystemConfig.school_id == school_id,
+                    SystemConfig.config_key.in_(("privacy_policy", "privacy_policy_version")),
+                )
+            )
+        ).scalars().all()
+        values = {r.config_key: r.config_value for r in rows}
+        content = values.get("privacy_policy") or None
+        version = values.get("privacy_policy_version") or None
+    return consent_payload(content, version)
+
+
 @router.get("/config", summary="前端所需公开配置")
 async def public_config(
     school_id: uuid.UUID | None = Query(None),

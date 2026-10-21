@@ -17,6 +17,7 @@ from app.db.session import get_db
 from app.models import FlowNode, Material, Student, StudentFlowProgress
 from app.schemas.common import Message
 from app.schemas.student import MaterialOut, ProgressItem, ProgressOverview, SubmitNodeRequest
+from app.services.files import resolve_upload_path, to_relative_path
 from app.services.audit import log_action
 from app.services.flow_service import build_progress, refresh_student_percent
 
@@ -172,7 +173,8 @@ async def upload_material(
     target_dir = settings.upload_path / "materials" / str(student.id)
     target_dir.mkdir(parents=True, exist_ok=True)
     safe = f"{material_id.hex}{suffix}"
-    (target_dir / safe).write_bytes(blob)
+    stored_path = target_dir / safe
+    stored_path.write_bytes(blob)
 
     spec = next(
         (m for m in (node.required_materials or []) if m.get("key") == material_key), {}
@@ -184,7 +186,7 @@ async def upload_material(
         material_key=material_key,
         label=(label or spec.get("label") or material_key)[:120],
         file_name=(file.filename or safe)[:255],
-        file_path=str(target_dir / safe),
+        file_path=to_relative_path(stored_path),
         file_size=len(blob),
         mime=file.content_type or "",
         status="pending",
@@ -234,10 +236,10 @@ async def delete_material(
         raise NotFoundError("材料不存在")
     if material.status == "approved":
         raise ValidationError("已通过审核的材料不能删除")
-    path = Path(material.file_path)
+    path = resolve_upload_path(material.file_path)
     await db.delete(material)
     await db.commit()
-    if path.exists():
+    if path and path.exists():
         try:
             path.unlink()
         except OSError:

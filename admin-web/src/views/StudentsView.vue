@@ -39,7 +39,7 @@ const importResult = ref<ImportResult | null>(null)
 const detailOpen = ref(false)
 const detail = ref<Student | null>(null)
 const progress = ref<ProgressOverview | null>(null)
-const materials = ref<{ id: string; label: string; file_name: string; file_path: string; status: string; review_comment: string; node_id: string | null }[]>([])
+const materials = ref<{ id: string; label: string; file_name: string; url: string; status: string; review_comment: string; node_id: string | null }[]>([])
 const detailLoading = ref(false)
 const reviewing = ref('')
 
@@ -416,8 +416,9 @@ onMounted(() => {
                     >
                       <div class="min-w-0">
                         <a
-                          :href="m.file_path.startsWith('/') ? m.file_path : `/uploads/${m.file_path}`"
+                          :href="m.url || '#'"
                           target="_blank"
+                          rel="noopener"
                           class="truncate text-[12px] font-medium text-brand-600 hover:underline"
                         >
                           {{ m.label || m.file_name }}

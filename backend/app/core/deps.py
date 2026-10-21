@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthError, PermissionError_, SchoolSuspendedError
-from app.core.security import decode_token
+from app.core.security import decode_token, password_version
 from app.db.session import get_db
 from app.models import School, Student, User
 
@@ -45,8 +45,27 @@ async def get_current_user(
     user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
     if user is None or not user.is_active:
         raise AuthError("账号不存在或已被停用")
+    # 改密后旧令牌立即失效
+    if payload.get("pv") != password_version(user.password_hash):
+        raise AuthError("密码已变更，请重新登录")
     request.state.user = user
     return user
+
+
+DEAN_ROLES = ("dept_admin", "counselor")
+
+
+def scoped_department_id(user: User | None) -> uuid.UUID | None:
+    """院系级角色（院系管理员、辅导员）只允许操作本院系数据。
+
+    平台超管与学校管理员返回 None（全校可见）。
+    """
+    if user is None or user.is_superuser:
+        return None
+    role = user.role.code if user.role else ""
+    if role in DEAN_ROLES and user.department_id:
+        return user.department_id
+    return None
 
 
 def require_perms(*codes: str) -> Callable:
@@ -90,6 +109,8 @@ async def get_current_student(
     student, school_status = row
     if not student.is_active:
         raise AuthError("账号不存在或已被停用")
+    if payload.get("pv") != password_version(student.password_hash):
+        raise AuthError("密码已变更，请重新登录")
     if school_status not in ("active", "trial"):
         raise SchoolSuspendedError()
     request.state.student = student
