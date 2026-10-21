@@ -1,0 +1,126 @@
+{
+  "name": "广东财经大学新生报到流程",
+  "code": "freshman-2026",
+  "version": 1,
+  "description": "六环节标准流程，导入后可在管理端调整",
+  "nodes": [
+    {
+      "code": "info",
+      "name": "信息确认",
+      "order_no": 1,
+      "node_type": "form",
+      "description": "核对姓名、身份证号、联系方式与紧急联系人",
+      "icon": "user",
+      "estimated_minutes": 3,
+      "form_fields": [
+        {
+          "key": "name",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "phone",
+          "label": "本人手机号",
+          "type": "phone",
+          "required": true
+        },
+        {
+          "key": "emergency_contact",
+          "label": "紧急联系人",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "emergency_phone",
+          "label": "紧急联系人电话",
+          "type": "phone",
+          "required": true
+        }
+      ],
+      "depends_on": []
+    },
+    {
+      "code": "material",
+      "name": "材料上传",
+      "order_no": 2,
+      "node_type": "material",
+      "description": "上传录取通知书、身份证正反面，等待辅导员审核",
+      "icon": "camera",
+      "estimated_minutes": 5,
+      "need_verify": true,
+      "verifier_role": "counselor",
+      "required_materials": [
+        {
+          "key": "admission",
+          "label": "录取通知书",
+          "accept": "image",
+          "max_count": 2,
+          "required": true
+        },
+        {
+          "key": "id_card",
+          "label": "身份证正反面",
+          "accept": "image",
+          "max_count": 2,
+          "required": true
+        }
+      ],
+      "depends_on": [
+        "info"
+      ]
+    },
+    {
+      "code": "dorm",
+      "name": "宿舍确认",
+      "order_no": 3,
+      "node_type": "form",
+      "description": "选择宿舍床位或确认学校分配的床位",
+      "icon": "home",
+      "estimated_minutes": 5,
+      "depends_on": [
+        "material"
+      ]
+    },
+    {
+      "code": "payment",
+      "name": "费用缴纳",
+      "order_no": 4,
+      "node_type": "payment",
+      "description": "缴纳学费与住宿费，已办理绿色通道的由学校审核后跳过",
+      "icon": "wallet",
+      "estimated_minutes": 5,
+      "depends_on": [
+        "dorm"
+      ]
+    },
+    {
+      "code": "verify",
+      "name": "现场核验",
+      "order_no": 5,
+      "node_type": "verify",
+      "description": "到报到点出示报到码，工作人员核验身份并发放材料",
+      "icon": "qr",
+      "estimated_minutes": 6,
+      "need_verify": true,
+      "verifier_role": "counselor",
+      "depends_on": [
+        "payment"
+      ]
+    },
+    {
+      "code": "finish",
+      "name": "领取物资",
+      "order_no": 6,
+      "node_type": "offline",
+      "description": "领取校园卡、军训服装与宿舍钥匙",
+      "icon": "package",
+      "estimated_minutes": 5,
+      "need_verify": true,
+      "verifier_role": "counselor",
+      "depends_on": [
+        "verify"
+      ]
+    }
+  ]
+}

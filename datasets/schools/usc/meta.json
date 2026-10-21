@@ -1,0 +1,45 @@
+{
+  "name": "南华大学",
+  "code": "USC",
+  "short_name": "南华",
+  "city": "衡阳",
+  "province": "湖南",
+  "school_type": "综合",
+  "website": "https://www.usc.edu.cn",
+  "address": "湖南省衡阳市蒸湘区常胜西路 28 号",
+  "intro": "南华大学位于湖南衡阳，是一所综合类普通高等学校。",
+  "theme_color": "#1E5EFF",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-07",
+  "template_key": "comprehensive",
+  "campuses": [
+    {
+      "name": "主校区",
+      "code": "MAIN",
+      "address": "湖南省衡阳市蒸湘区常胜西路 28 号",
+      "longitude": 112.59,
+      "latitude": 26.89,
+      "zoom": 16
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "website": "collected",
+    "address": "collected",
+    "departments": "collected",
+    "report_start": "constructed",
+    "report_end": "constructed",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "dorms": "constructed",
+    "flow": "constructed",
+    "map": "constructed",
+    "students": "constructed",
+    "hotline": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.usc.edu.cn",
+    "note": "校名/地址/院系方向来自官网公开信息；报到时间、宿舍结构、点位坐标为示意值；学生为演示数据"
+  }
+}

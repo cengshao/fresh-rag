@@ -1,0 +1,45 @@
+{
+  "name": "湖北医药学院",
+  "code": "HBUM",
+  "short_name": "湖医药",
+  "city": "十堰",
+  "province": "湖北",
+  "school_type": "医药",
+  "website": "https://www.hbmu.edu.cn",
+  "address": "湖北省十堰市茅箭区人民南路 30 号",
+  "intro": "湖北医药学院位于湖北十堰，是一所医药类普通高等学校。",
+  "theme_color": "#00A88E",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-07",
+  "template_key": "medical",
+  "campuses": [
+    {
+      "name": "主校区",
+      "code": "MAIN",
+      "address": "湖北省十堰市茅箭区人民南路 30 号",
+      "longitude": 110.79,
+      "latitude": 32.63,
+      "zoom": 16
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "website": "collected",
+    "address": "collected",
+    "departments": "collected",
+    "report_start": "constructed",
+    "report_end": "constructed",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "dorms": "constructed",
+    "flow": "constructed",
+    "map": "constructed",
+    "students": "constructed",
+    "hotline": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.hbmu.edu.cn",
+    "note": "校名/地址/院系方向来自官网公开信息；报到时间、宿舍结构、点位坐标为示意值；学生为演示数据"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "泉州师范学院",
+  "code": "QZTC",
+  "short_name": "泉师",
+  "city": "泉州",
+  "province": "福建",
+  "school_type": "师范",
+  "website": "https://www.qztc.edu.cn",
+  "address": "福建省泉州市丰泽区东海大街 398 号",
+  "intro": "泉州师范学院位于福建泉州，是一所师范类普通高等学校。",
+  "theme_color": "#1E5EFF",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-07",
+  "template_key": "comprehensive",
+  "campuses": [
+    {
+      "name": "主校区",
+      "code": "MAIN",
+      "address": "福建省泉州市丰泽区东海大街 398 号",
+      "longitude": 118.618,
+      "latitude": 24.873,
+      "zoom": 16
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "website": "collected",
+    "address": "collected",
+    "departments": "collected",
+    "report_start": "constructed",
+    "report_end": "constructed",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "dorms": "constructed",
+    "flow": "constructed",
+    "map": "constructed",
+    "students": "constructed",
+    "hotline": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.qztc.edu.cn",
+    "note": "校名/地址/院系方向来自官网公开信息；报到时间、宿舍结构、点位坐标为示意值；学生为演示数据"
+  }
+}

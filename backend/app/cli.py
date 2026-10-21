@@ -108,6 +108,78 @@ async def _index(target: str) -> None:
             print(f"{doc.title}: {doc.status}")
 
 
+async def _import_schools(
+    directory: str, only: str | None, dry_run: bool, update: bool, report: str | None,
+) -> int:
+    """批量导入学校数据包，返回退出码（有失败则非 0）。"""
+    from pathlib import Path
+
+    from app.db.init_db import init_db
+    from app.services.school_import import import_directory
+
+    root = Path(directory)
+    if not root.exists():
+        print(f"目录不存在：{root}")
+        return 2
+
+    await init_db()
+    only_list = [c.strip() for c in only.split(",") if c.strip()] if only else None
+    results = await import_directory(
+        root, only=only_list, update=update, dry_run=dry_run,
+    )
+
+    total_sections: dict[str, int] = {}
+    print(f"\n{'学校':<24}{'状态':<10}{'失败':<6}明细")
+    print("-" * 92)
+    for item in results:
+        detail = [
+            f"{name}:+{s.created}" + (f"/~{s.updated}" if s.updated else "")
+            + (f"/-{s.failed}" if s.failed else "")
+            for name, s in item.sections.items() if name != "validate"
+        ]
+        if "validate" in item.sections:
+            v = item.sections["validate"]
+            detail.append(f"校验通过，{v.note or ''}")
+        sections = " / ".join(d for d in detail if d)
+        failed = sum(s.failed for s in item.sections.values()) + (1 if item.status == "failed" else 0)
+        print(f"{item.name[:22] or item.code:<24}{item.status:<10}{failed:<6}{sections or '无'}")
+        for err in item.errors[:3]:
+            print(f"    ! {err}")
+        for name, s in item.sections.items():
+            if s.created:
+                total_sections[name] = total_sections.get(name, 0) + s.created
+
+    failed_schools = [
+        r for r in results
+        if r.status == "failed" or any(s.failed for s in r.sections.values())
+    ]
+    print("-" * 92)
+    print(f"共 {len(results)} 所，成功 {len(results) - len(failed_schools)} 所，失败 {len(failed_schools)} 所"
+          + ("（dry-run，未写库）" if dry_run else ""))
+    if total_sections:
+        print("累计新增：" + "，".join(f"{k} {v}" for k, v in total_sections.items()))
+
+    if report:
+        import csv
+
+        with open(report, "w", encoding="utf-8-sig", newline="") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(["school_code", "school_name", "section", "created", "updated",
+                             "skipped", "failed", "action", "reason"])
+            for item in results:
+                if not item.sections:
+                    writer.writerow([item.code, item.name, "-", 0, 0, 0, 1, "failed",
+                                     "；".join(item.errors)[:300]])
+                for name, s in item.sections.items():
+                    action = "created" if s.created else ("updated" if s.updated else
+                                                          ("failed" if s.failed else "skipped"))
+                    writer.writerow([item.code, item.name, name, s.created, s.updated,
+                                     s.skipped, s.failed, action, s.note[:300]])
+        print(f"报告已写入：{report}")
+
+    return 0 if not failed_schools else 1
+
+
 async def _evaluate(dataset: str, campus_id: str | None) -> None:
     from app.rag.evaluator import run_evaluation
 
@@ -140,6 +212,13 @@ def main(argv: list[str] | None = None) -> int:
     p_eval.add_argument("--dataset", default="tests/rag_eval.jsonl")
     p_eval.add_argument("--campus-id", default=None)
 
+    p_import = sub.add_parser("import-schools", help="批量导入学校数据包")
+    p_import.add_argument("--dir", default="datasets/schools", help="数据包根目录")
+    p_import.add_argument("--only", default=None, help="只导入指定学校代码，逗号分隔")
+    p_import.add_argument("--dry-run", action="store_true", help="只校验不写库")
+    p_import.add_argument("--update", action="store_true", help="已存在学校时覆盖基础信息")
+    p_import.add_argument("--report", default=None, help="导出 CSV 报告路径")
+
     args = parser.parse_args(argv)
     if args.command == "init-db":
         asyncio.run(_init_db(reset=args.reset))
@@ -153,6 +232,10 @@ def main(argv: list[str] | None = None) -> int:
         asyncio.run(_index(args.target))
     elif args.command == "evaluate":
         asyncio.run(_evaluate(args.dataset, args.campus_id))
+    elif args.command == "import-schools":
+        return asyncio.run(
+            _import_schools(args.dir, args.only, args.dry_run, args.update, args.report)
+        )
     return 0
 
 

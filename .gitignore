@@ -40,3 +40,7 @@ screenshots/
 admin-*.png
 h5-*.png
 h5login.yaml
+
+# 导入报告（生成物）
+import-report.csv
+

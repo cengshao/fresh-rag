@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "generated_by": "datasets/tools/build_packs.py",
+  "schools": [
+    {
+      "code": "QZTC",
+      "name": "泉州师范学院",
+      "city": "泉州",
+      "province": "福建",
+      "type": "师范",
+      "template": "comprehensive",
+      "dir": "qztc"
+    },
+    {
+      "code": "UJS",
+      "name": "江苏大学",
+      "city": "镇江",
+      "province": "江苏",
+      "type": "综合",
+      "template": "comprehensive",
+      "dir": "ujs"
+    },
+    {
+      "code": "SDUT",
+      "name": "山东理工大学",
+      "city": "淄博",
+      "province": "山东",
+      "type": "理工",
+      "template": "comprehensive",
+      "dir": "sdut"
+    },
+    {
+      "code": "HEBUST",
+      "name": "河北科技大学",
+      "city": "石家庄",
+      "province": "河北",
+      "type": "理工",
+      "template": "comprehensive",
+      "dir": "hebust"
+    },
+    {
+      "code": "HBUM",
+      "name": "湖北医药学院",
+      "city": "十堰",
+      "province": "湖北",
+      "type": "医药",
+      "template": "medical",
+      "dir": "hbum"
+    },
+    {
+      "code": "GDUFE",
+      "name": "广东财经大学",
+      "city": "广州",
+      "province": "广东",
+      "type": "财经",
+      "template": "comprehensive",
+      "dir": "gdufe"
+    },
+    {
+      "code": "SCFAI",
+      "name": "四川美术学院",
+      "city": "重庆",
+      "province": "重庆",
+      "type": "艺术",
+      "template": "arts",
+      "dir": "scfai"
+    },
+    {
+      "code": "IMU",
+      "name": "内蒙古大学",
+      "city": "呼和浩特",
+      "province": "内蒙古",
+      "type": "综合",
+      "template": "comprehensive",
+      "dir": "imu"
+    },
+    {
+      "code": "USC",
+      "name": "南华大学",
+      "city": "衡阳",
+      "province": "湖南",
+      "type": "综合",
+      "template": "comprehensive",
+      "dir": "usc"
+    },
+    {
+      "code": "DALU",
+      "name": "大理大学",
+      "city": "大理",
+      "province": "云南",
+      "type": "综合",
+      "template": "comprehensive",
+      "dir": "dalu"
+    }
+  ]
+}

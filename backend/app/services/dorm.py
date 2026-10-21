@@ -290,11 +290,24 @@ async def release(db: AsyncSession, school_id: uuid.UUID, bed_id: uuid.UUID) -> 
     return {"bed_id": str(bed_id), "status": "free"}
 
 
-async def seed_rooms(db: AsyncSession, school_id: uuid.UUID, campus_id: uuid.UUID) -> int:
-    """按宿舍楼生成房间与床位（每层 6 间、每间 4 床），用于演示与初始化。"""
-    buildings = (
-        await db.execute(select(DormBuilding).where(DormBuilding.campus_id == campus_id))
-    ).scalars().all()
+async def seed_rooms(
+    db: AsyncSession,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID,
+    *,
+    building_id: uuid.UUID | None = None,
+    rooms_per_floor: int = 6,
+    beds_per_room: int = 4,
+) -> int:
+    """按宿舍楼生成房间与床位（默认每层 6 间、每间 4 床）。
+
+    幂等：已有房间的楼栋整体跳过，可重复调用；
+    `building_id` / `rooms_per_floor` / `beds_per_room` 供数据包按校情定制。
+    """
+    stmt = select(DormBuilding).where(DormBuilding.campus_id == campus_id)
+    if building_id is not None:
+        stmt = stmt.where(DormBuilding.id == building_id)
+    buildings = (await db.execute(stmt)).scalars().all()
     existing = set(
         (
             await db.execute(
@@ -306,17 +319,21 @@ async def seed_rooms(db: AsyncSession, school_id: uuid.UUID, campus_id: uuid.UUI
     for building in buildings:
         if building.id in existing:  # 幂等：已有房间的楼栋跳过
             continue
-        floors = max(1, min(building.floors or 6, 12))
+        floors = max(1, min(building.floors or 6, 30))
+        per_floor = max(1, min(rooms_per_floor, 50))
+        beds_count = max(1, min(beds_per_room, 8))
         for floor in range(1, floors + 1):
-            for idx in range(1, 7):
+            for idx in range(1, per_floor + 1):
                 room = DormRoom(
                     school_id=school_id, campus_id=campus_id, building_id=building.id,
                     floor=floor, room_no=f"{floor}{idx:02d}", gender=building.gender,
-                    capacity=4, room_type="四人间", sort_order=floor * 100 + idx,
+                    capacity=beds_count,
+                    room_type="四人间" if beds_count == 4 else f"{beds_count}人间",
+                    sort_order=floor * 100 + idx,
                 )
                 db.add(room)
                 await db.flush()
-                for bed_no in range(1, 5):
+                for bed_no in range(1, beds_count + 1):
                     db.add(
                         DormBed(
                             school_id=school_id, room_id=room.id, bed_no=f"{bed_no}", status="free",

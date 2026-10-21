@@ -1,0 +1,45 @@
+{
+  "name": "大理大学",
+  "code": "DALU",
+  "short_name": "理大",
+  "city": "大理",
+  "province": "云南",
+  "school_type": "综合",
+  "website": "https://www.dali.edu.cn",
+  "address": "云南省大理白族自治州大理市古城弘圣路 2 号",
+  "intro": "大理大学位于云南大理，是一所综合类普通高等学校。",
+  "theme_color": "#0E8BFF",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-07",
+  "template_key": "comprehensive",
+  "campuses": [
+    {
+      "name": "主校区",
+      "code": "MAIN",
+      "address": "云南省大理白族自治州大理市古城弘圣路 2 号",
+      "longitude": 100.17,
+      "latitude": 25.69,
+      "zoom": 16
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "website": "collected",
+    "address": "collected",
+    "departments": "collected",
+    "report_start": "constructed",
+    "report_end": "constructed",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "dorms": "constructed",
+    "flow": "constructed",
+    "map": "constructed",
+    "students": "constructed",
+    "hotline": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.dali.edu.cn",
+    "note": "校名/地址/院系方向来自官网公开信息；报到时间、宿舍结构、点位坐标为示意值；学生为演示数据"
+  }
+}

@@ -1,0 +1,6 @@
+building,code,gender,floors,rooms_per_floor,beds_per_room
+理大1 号学生公寓,D1,男,6,6,4
+理大2 号学生公寓,D2,女,6,6,4
+理大3 号学生公寓,D3,男,6,6,4
+理大4 号学生公寓,D4,女,6,6,4
+理大研究生公寓,D5,不限,6,6,4

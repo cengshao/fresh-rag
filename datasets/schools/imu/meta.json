@@ -1,0 +1,45 @@
+{
+  "name": "内蒙古大学",
+  "code": "IMU",
+  "short_name": "内大",
+  "city": "呼和浩特",
+  "province": "内蒙古",
+  "school_type": "综合",
+  "website": "https://www.imu.edu.cn",
+  "address": "内蒙古自治区呼和浩特市赛罕区大学西街 235 号",
+  "intro": "内蒙古大学位于内蒙古呼和浩特，是一所综合类普通高等学校。",
+  "theme_color": "#0E8BFF",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-07",
+  "template_key": "comprehensive",
+  "campuses": [
+    {
+      "name": "主校区",
+      "code": "MAIN",
+      "address": "内蒙古自治区呼和浩特市赛罕区大学西街 235 号",
+      "longitude": 111.69,
+      "latitude": 40.81,
+      "zoom": 16
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "website": "collected",
+    "address": "collected",
+    "departments": "collected",
+    "report_start": "constructed",
+    "report_end": "constructed",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "dorms": "constructed",
+    "flow": "constructed",
+    "map": "constructed",
+    "students": "constructed",
+    "hotline": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.imu.edu.cn",
+    "note": "校名/地址/院系方向来自官网公开信息；报到时间、宿舍结构、点位坐标为示意值；学生为演示数据"
+  }
+}

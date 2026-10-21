@@ -152,6 +152,23 @@ MRR           : 0.850
 平均检索耗时  : 6 ms
 ```
 
+## 批量接入真实学校
+
+10 所学校的配置骨架已放在 `datasets/schools/`（含院系专业、宿舍床位、流程、地图点位、FAQ、报到指南与演示新生）：
+
+```bash
+cd backend
+python -m app.cli import-schools --dir ../datasets/schools --dry-run   # 只校验
+python -m app.cli import-schools --dir ../datasets/schools --report ../import-report.csv
+python -m app.cli index all                                            # 建知识库索引
+```
+
+命令幂等，可重复执行；只补缺失段。数据包规范见 [`docs/07-学校数据包规范.md`](docs/07-学校数据包规范.md)，
+命令与排错见 [`docs/08-批量导入手册.md`](docs/08-批量导入手册.md)。
+
+> 包内新生为**演示数据**（姓名/手机号/身份证均为构造值）；报到日期、宿舍结构、点位坐标为示意值，
+> 上线前必须由学校替换。
+
 ## 多校使用流程
 
 ```

@@ -1,0 +1,45 @@
+{
+  "name": "四川美术学院",
+  "code": "SCFAI",
+  "short_name": "川美",
+  "city": "重庆",
+  "province": "重庆",
+  "school_type": "艺术",
+  "website": "https://www.scfai.edu.cn",
+  "address": "重庆市沙坪坝区大学城北路 56 号",
+  "intro": "四川美术学院位于重庆重庆，是一所艺术类普通高等学校。",
+  "theme_color": "#7C3AED",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-07",
+  "template_key": "arts",
+  "campuses": [
+    {
+      "name": "主校区",
+      "code": "MAIN",
+      "address": "重庆市沙坪坝区大学城北路 56 号",
+      "longitude": 106.47,
+      "latitude": 29.56,
+      "zoom": 16
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "website": "collected",
+    "address": "collected",
+    "departments": "collected",
+    "report_start": "constructed",
+    "report_end": "constructed",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "dorms": "constructed",
+    "flow": "constructed",
+    "map": "constructed",
+    "students": "constructed",
+    "hotline": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.scfai.edu.cn",
+    "note": "校名/地址/院系方向来自官网公开信息；报到时间、宿舍结构、点位坐标为示意值；学生为演示数据"
+  }
+}

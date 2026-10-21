@@ -1,0 +1,45 @@
+{
+  "name": "广东财经大学",
+  "code": "GDUFE",
+  "short_name": "广财",
+  "city": "广州",
+  "province": "广东",
+  "school_type": "财经",
+  "website": "https://www.gdufe.edu.cn",
+  "address": "广东省广州市海珠区仑头路 21 号",
+  "intro": "广东财经大学位于广东广州，是一所财经类普通高等学校。",
+  "theme_color": "#1E5EFF",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-07",
+  "template_key": "comprehensive",
+  "campuses": [
+    {
+      "name": "主校区",
+      "code": "MAIN",
+      "address": "广东省广州市海珠区仑头路 21 号",
+      "longitude": 113.32,
+      "latitude": 23.09,
+      "zoom": 16
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "website": "collected",
+    "address": "collected",
+    "departments": "collected",
+    "report_start": "constructed",
+    "report_end": "constructed",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "dorms": "constructed",
+    "flow": "constructed",
+    "map": "constructed",
+    "students": "constructed",
+    "hotline": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.gdufe.edu.cn",
+    "note": "校名/地址/院系方向来自官网公开信息；报到时间、宿舍结构、点位坐标为示意值；学生为演示数据"
+  }
+}

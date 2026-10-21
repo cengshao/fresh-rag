@@ -1,0 +1,45 @@
+{
+  "name": "江苏大学",
+  "code": "UJS",
+  "short_name": "江大",
+  "city": "镇江",
+  "province": "江苏",
+  "school_type": "综合",
+  "website": "https://www.ujs.edu.cn",
+  "address": "江苏省镇江市京口区学府路 301 号",
+  "intro": "江苏大学位于江苏镇江，是一所综合类普通高等学校。",
+  "theme_color": "#0E8BFF",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-07",
+  "template_key": "comprehensive",
+  "campuses": [
+    {
+      "name": "主校区",
+      "code": "MAIN",
+      "address": "江苏省镇江市京口区学府路 301 号",
+      "longitude": 119.513,
+      "latitude": 32.202,
+      "zoom": 16
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "website": "collected",
+    "address": "collected",
+    "departments": "collected",
+    "report_start": "constructed",
+    "report_end": "constructed",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "dorms": "constructed",
+    "flow": "constructed",
+    "map": "constructed",
+    "students": "constructed",
+    "hotline": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.ujs.edu.cn",
+    "note": "校名/地址/院系方向来自官网公开信息；报到时间、宿舍结构、点位坐标为示意值；学生为演示数据"
+  }
+}
