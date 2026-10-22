@@ -1,0 +1,20 @@
+# HTTP 覆盖层：无域名/未备案阶段使用
+#
+#   docker compose -f docker-compose.yml -f deploy/compose.http.yml up -d --build
+#
+# 只做两件事：
+#   1. 把 web 的 80/443 换成 8080:80，并替换成 HTTP 配置
+#      （必须用 !override，Compose 对 ports 默认是「追加」，
+#        不覆盖会同时绑定 80/443，而 443 缺证书会让容器起不来）
+#   2. 不再挂载 letsencrypt/certbot 卷（HTTP 阶段用不到）
+#
+# 注意：!override 需要 Docker Compose ≥ 2.24，bootstrap 脚本会先校验版本。
+
+services:
+  web:
+    ports: !override
+      - "8080:80"
+    # volumes 用普通列表即可：Compose 会与基座合并，
+    # 多出来的 letsencrypt/certbot 挂载在 HTTP 阶段不会被 Nginx 引用，无副作用。
+    volumes:
+      - ./deploy/nginx.http.conf:/etc/nginx/conf.d/default.conf:ro

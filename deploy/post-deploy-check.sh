@@ -64,12 +64,16 @@ fi
 # ---------------------------------------------------------------- 4. 数据库
 section "数据库与向量"
 if command -v docker >/dev/null 2>&1; then
-  ext=$(docker compose exec -T postgres psql -U postgres -d fresh_rag -tAc \
-        "SELECT extname FROM pg_extension WHERE extname='vector'" 2>/dev/null | tr -d '[:space:]')
-  [ "$ext" = "vector" ] && pass "pgvector 已安装" || fail "pgvector 未安装"
+  psql_q() {
+    docker compose exec -T postgres psql -U postgres -d fresh_rag -tAc "$1" 2>/dev/null | tr -d '[:space:]'
+  }
 
-  dims=$(docker compose exec -T postgres psql -U postgres -d fresh_rag -tAc \
-        "SELECT atttypmod FROM pg_attribute WHERE attrelid='rag_vectors'::regclass AND attname='embedding'" 2>/dev/null | tr -d '[:space:]')
+  Q_EXT="SELECT count(1) FROM pg_extension WHERE extname = 'vector'"
+  EXT_N=$(psql_q "$Q_EXT")
+  if [ "${EXT_N:-0}" -ge 1 ]; then pass "pgvector 已安装"; else fail "pgvector 未安装"; fi
+
+  Q_DIM="SELECT atttypmod FROM pg_attribute WHERE attrelid = to_regclass('rag_vectors') AND attname = 'embedding'"
+  dims=$(psql_q "$Q_DIM")
   if [ -n "$dims" ]; then
     pass "向量列维度 = $dims（需与 .env 的 EMBEDDING_DIM 一致）"
   else
@@ -77,27 +81,30 @@ if command -v docker >/dev/null 2>&1; then
   fi
 
   for t in schools students kb_chunks checkin_scans; do
-    n=$(docker compose exec -T postgres psql -U postgres -d fresh_rag -tAc \
-        "SELECT count(*) FROM $t" 2>/dev/null | tr -d '[:space:]')
-    [ -n "$n" ] && pass "$t = ${n} 行" || warn "$t 查询失败"
+    Q_CNT="SELECT count(1) FROM $t"
+    n=$(psql_q "$Q_CNT")
+    if [ -n "$n" ]; then pass "$t = ${n} 行"; else warn "$t 查询失败"; fi
   done
 fi
 
 # ---------------------------------------------------------------- 5. SSE
+# 不请求真实接口（未登录必 401，判断不了缓冲）；直接检查 Nginx 配置里是否关闭缓冲，
+# 这个结论与线上行为一一对应，且不受登录态干扰。
 section "SSE 流式（AI 回答必须逐字返回）"
-hdr=$(curl -s -N -o /dev/null -D - --max-time 6 \
-      -H 'Content-Type: application/json' \
-      -X POST "$BASE/api/v1/student/chat/stream" \
-      -d '{"question":"测试"}' 2>/dev/null | tr -d '\r')
-if echo "$hdr" | grep -qi 'text/event-stream'; then
-  pass "SSE Content-Type 正确"
-else
-  warn "未取到 SSE（未登录会被 401，属正常；请用浏览器再验一次）"
+SSE_OK=0
+for conf in ./deploy/nginx.conf ./deploy/nginx.http.conf; do
+  if [ -f "$conf" ] && grep -q 'proxy_buffering off' "$conf"; then
+    SSE_OK=1
+    pass "$(basename "$conf") 已设置 proxy_buffering off"
+  fi
+done
+if [ "$SSE_OK" -eq 0 ]; then
+  fail "Nginx 配置缺少 proxy_buffering off，AI 回答会被整段缓冲"
 fi
-if echo "$hdr" | grep -qi 'x-accel-buffering: *no'; then
-  pass "Nginx 已关闭该响应缓冲"
+if grep -q 'proxy_read_timeout 300s' ./deploy/nginx.http.conf 2>/dev/null; then
+  pass "SSE 读超时 300s（长回答不会被中断）"
 else
-  warn "缺少 x-accel-buffering: no，可能出现「回答一次性吐出」"
+  warn "未找到 proxy_read_timeout 300s，长回答可能中途断开"
 fi
 
 # ---------------------------------------------------------------- 6. 备份
@@ -112,7 +119,9 @@ fi
 CERT=$(ls -1 /etc/letsencrypt/live/*/fullchain.pem 2>/dev/null | head -n1 || true)
 if [ -n "$CERT" ]; then
   end=$(openssl x509 -enddate -noout -in "$CERT" 2>/dev/null | cut -d= -f2)
-  days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+  END_TS=$(date -d "$end" +%s)
+  NOW_TS=$(date +%s)
+  days=$(( (END_TS - NOW_TS) / 86400 ))
   if [ "$days" -gt 14 ]; then
     pass "证书剩余 $days 天"
   else

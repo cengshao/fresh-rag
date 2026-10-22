@@ -215,6 +215,26 @@ python -m app.cli index all                                            # 建知�
 
 ## 生产部署
 
+### 方式一：云服务器一键部署（推荐新机器）
+
+没有域名、只想先把系统跑起来验收：
+
+```bash
+# 1) 探测环境（只读，不改系统）
+curl -fsSL https://gitee.com/zzzz44444/fresh-rag/raw/main/deploy/probe-server.sh | bash
+
+# 2) 一键部署（装 Docker、生成密钥、建库、构建、导入 10 校、建索引、自检）
+curl -fsSL https://gitee.com/zzzz44444/fresh-rag/raw/main/deploy/bootstrap-server.sh \
+  -o /tmp/bootstrap.sh && sudo bash /tmp/bootstrap.sh --llm-key 'sk-你的Key'
+```
+
+部署完成后访问 `http://公网IP:8080/`（管理端）与 `/m/`（学生端）。
+备案完成后执行 `DOMAIN=... EMAIL=... sudo bash deploy/enable-https.sh` 切到 443。
+
+完整说明：[`docs/17-阿里云部署手册.md`](docs/17-阿里云部署手册.md)。
+
+### 方式二：手工部署（已有域名与证书）
+
 ```bash
 cp .env.prod.example .env      # 填写数据库密码、SECRET_KEY、模型 Key
 docker compose build

@@ -48,6 +48,8 @@ services:
     volumes:
       - uploads:/data/uploads
       - logs:/data/logs
+      # 学校数据包：镜像里只有 backend/，datasets 需挂载才能被 import-schools 读到
+      - ./datasets:/app/datasets:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,6 +74,7 @@ services:
     volumes:
       - uploads:/data/uploads
       - logs:/data/logs
+      - ./datasets:/app/datasets:ro
     depends_on:
       api:
         condition: service_started
