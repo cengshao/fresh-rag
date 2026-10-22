@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     CHAT_MODEL: str = "qwen-plus"
     EMBEDDING_MODEL: str = "text-embedding-v3"
     EMBEDDING_DIM: int = 1024
+    # 向量服务可与对话模型分离：DeepSeek 只提供 chat，没有 embedding 接口，
+    # 若要真实语义检索，把 EMBEDDING_PROVIDER 指向 dashscope/zhipu 并单独配 Key。
+    EMBEDDING_PROVIDER: str = ""
+    EMBEDDING_API_KEY: str = ""
+    EMBEDDING_BASE_URL: str = ""
     RERANK_ENABLED: bool = True
     LLM_TIMEOUT: int = 60
     LLM_MAX_RETRIES: int = 2

@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# 部署后自检：在目标服务器上执行，全部 PASS 才算部署成功。
+#
+#   ./deploy/post-deploy-check.sh https://yx.example.edu.cn
+#
+# 退出码：0 全部通过；1 有 FAIL（会逐条打印原因）。
+#
+# 与 preflight.sh 的分工：
+#   preflight  = 部署前检查配置与文件（还没起服务）
+#   post-deploy = 部署后验证真实行为（服务已起、证书已签）
+
+set -uo pipefail
+
+BASE="${1:-http://127.0.0.1}"
+BASE="${BASE%/}"
+FAIL=0
+WARN=0
+
+pass() { printf '  \033[32mPASS\033[0m  %s\n' "$1"; }
+warn() { printf '  \033[33mWARN\033[0m  %s\n' "$1"; WARN=$((WARN + 1)); }
+fail() { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; FAIL=$((FAIL + 1)); }
+
+section() { printf '\n\033[36m== %s ==\033[0m\n' "$1"; }
+
+# ---------------------------------------------------------------- 1. 容器
+section "容器状态"
+if command -v docker >/dev/null 2>&1; then
+  for name in api worker postgres redis web; do
+    state=$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk -v s="$name" '$1==s{print $2}')
+    if [ "$state" = "running" ]; then
+      pass "$name 运行中"
+    else
+      fail "$name 状态异常（${state:-未找到}）"
+    fi
+  done
+else
+  warn "未安装 docker，跳过容器检查（本地开发可忽略）"
+fi
+
+# ---------------------------------------------------------------- 2. 探针
+section "健康探针"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/healthz" || echo 000)
+[ "$code" = "200" ] && pass "/healthz 200" || fail "/healthz 返回 $code"
+
+ready=$(curl -s "$BASE/readyz" || echo '')
+echo "$ready" | grep -q '"database": *true' && pass "/readyz database=true" || fail "/readyz 数据库未就绪：$ready"
+
+# ---------------------------------------------------------------- 3. 安全
+section "静态目录与鉴权"
+up=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/uploads/" || echo 000)
+if [ "$up" = "404" ] || [ "$up" = "403" ]; then
+  pass "/uploads 已关闭（$up）"
+else
+  fail "/uploads 可直接访问（$up），证件照存在泄露风险"
+fi
+
+mt=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/v1/files/material/00000000-0000-0000-0000-000000000000" || echo 000)
+if [ "$mt" = "401" ] || [ "$mt" = "404" ] || [ "$mt" = "422" ]; then
+  pass "材料网关拒绝匿名访问（$mt）"
+else
+  fail "材料网关未鉴权（$mt）"
+fi
+
+# ---------------------------------------------------------------- 4. 数据库
+section "数据库与向量"
+if command -v docker >/dev/null 2>&1; then
+  ext=$(docker compose exec -T postgres psql -U postgres -d fresh_rag -tAc \
+        "SELECT extname FROM pg_extension WHERE extname='vector'" 2>/dev/null | tr -d '[:space:]')
+  [ "$ext" = "vector" ] && pass "pgvector 已安装" || fail "pgvector 未安装"
+
+  dims=$(docker compose exec -T postgres psql -U postgres -d fresh_rag -tAc \
+        "SELECT atttypmod FROM pg_attribute WHERE attrelid='rag_vectors'::regclass AND attname='embedding'" 2>/dev/null | tr -d '[:space:]')
+  if [ -n "$dims" ]; then
+    pass "向量列维度 = $dims（需与 .env 的 EMBEDDING_DIM 一致）"
+  else
+    warn "rag_vectors 表不存在（尚未索引任何文档）"
+  fi
+
+  for t in schools students kb_chunks checkin_scans; do
+    n=$(docker compose exec -T postgres psql -U postgres -d fresh_rag -tAc \
+        "SELECT count(*) FROM $t" 2>/dev/null | tr -d '[:space:]')
+    [ -n "$n" ] && pass "$t = ${n} 行" || warn "$t 查询失败"
+  done
+fi
+
+# ---------------------------------------------------------------- 5. SSE
+section "SSE 流式（AI 回答必须逐字返回）"
+hdr=$(curl -s -N -o /dev/null -D - --max-time 6 \
+      -H 'Content-Type: application/json' \
+      -X POST "$BASE/api/v1/student/chat/stream" \
+      -d '{"question":"测试"}' 2>/dev/null | tr -d '\r')
+if echo "$hdr" | grep -qi 'text/event-stream'; then
+  pass "SSE Content-Type 正确"
+else
+  warn "未取到 SSE（未登录会被 401，属正常；请用浏览器再验一次）"
+fi
+if echo "$hdr" | grep -qi 'x-accel-buffering: *no'; then
+  pass "Nginx 已关闭该响应缓冲"
+else
+  warn "缺少 x-accel-buffering: no，可能出现「回答一次性吐出」"
+fi
+
+# ---------------------------------------------------------------- 6. 备份
+section "备份与证书"
+if [ -d ./backups ]; then
+  latest=$(find ./backups -name '*.sql*' -mtime -2 2>/dev/null | head -n1)
+  [ -n "$latest" ] && pass "48 小时内有备份：$latest" || fail "48 小时内没有新备份"
+else
+  warn "未找到 ./backups 目录"
+fi
+
+CERT=$(ls -1 /etc/letsencrypt/live/*/fullchain.pem 2>/dev/null | head -n1 || true)
+if [ -n "$CERT" ]; then
+  end=$(openssl x509 -enddate -noout -in "$CERT" 2>/dev/null | cut -d= -f2)
+  days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+  if [ "$days" -gt 14 ]; then
+    pass "证书剩余 $days 天"
+  else
+    fail "证书仅剩 $days 天，需检查续期"
+  fi
+else
+  warn "未检测到证书（HTTP 部署可忽略）"
+fi
+
+# ---------------------------------------------------------------- 7. 测试
+section "回归测试"
+if command -v docker >/dev/null 2>&1; then
+  if docker compose exec -T api pytest -q >/tmp/pytest.out 2>&1; then
+    pass "pytest 通过：$(tail -n1 /tmp/pytest.out)"
+  else
+    fail "pytest 失败，详见 /tmp/pytest.out"
+  fi
+fi
+
+# ---------------------------------------------------------------- 汇总
+printf '\n\033[36m== 汇总 ==\033[0m\n'
+printf '  FAIL: %d   WARN: %d\n' "$FAIL" "$WARN"
+if [ "$FAIL" -eq 0 ]; then
+  printf '  \033[32m部署自检通过，可进入演练。\033[0m\n'
+  exit 0
+fi
+printf '  \033[31m存在阻塞项，禁止开放给新生。\033[0m\n'
+exit 1

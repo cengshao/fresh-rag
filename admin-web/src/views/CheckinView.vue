@@ -2,7 +2,7 @@
 /** 现场核销台：扫码/输码 → 学生信息 → 一键核验。 */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
-  CheckCircle2, Clock, Hash, RefreshCw, ScanLine, UserRound, X,
+  CheckCircle2, Clock, Hash, Printer, RefreshCw, ScanLine, UserRound, X,
 } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -11,6 +11,8 @@ import {
   ROSTER_TTL_MS, findStudent, flushQueue, isNetworkError, loadRoster, markLocalVerified,
   enqueue, queueCount, refreshRoster, rosterAgeMs, type RosterStudent,
 } from '@/lib/offline-roster'
+import { printSheet } from '@/lib/print-sheet'
+import { currentSchool } from '@/lib/school'
 import { reportError, toast } from '@/lib/toast'
 
 interface NodeItem {
@@ -237,6 +239,21 @@ function reset(): void {
   error.value = ''
 }
 
+/** 导出纸质核验单：用本地缓存，断网也能打 */
+function exportSheet(): void {
+  const cached = loadRoster()
+  if (!cached?.items.length) {
+    toast.error('没有可打印的名单', '请先在联网状态下打开本页完成缓存')
+    return
+  }
+  const opened = printSheet(cached.items, {
+    schoolName: currentSchool.value?.name || '本校',
+    campusName: '',
+    generatedAt: cached.generated_at,
+  })
+  if (!opened) toast.error('浏览器拦截了新窗口', '请允许弹窗后重试')
+}
+
 function handleOnline(): void {
   offline.value = false
   void syncRoster(true)
@@ -270,6 +287,10 @@ onBeforeUnmount(() => {
       title="现场核销"
       description="扫描新生电子报到单二维码，或直接输入学号，快速确认身份并核验环节。核验结果实时同步到学生端。"
     >
+      <UiButton variant="outline" @click="exportSheet">
+        <template #icon><Printer class="h-3.5 w-3.5" /></template>
+        纸质核验单
+      </UiButton>
       <UiButton variant="outline" @click="loadRecent">
         <template #icon><RefreshCw class="h-3.5 w-3.5" /></template>
         刷新记录

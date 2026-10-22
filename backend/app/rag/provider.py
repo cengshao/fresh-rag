@@ -399,16 +399,48 @@ def get_provider() -> LLMProvider:
 
 
 def reset_provider() -> None:
-    global _provider
+    global _provider, _embedding_provider
     _provider = None
+    _embedding_provider = None
     _degraded.update({"degraded": False, "reason": ""})
     _breaker.record_success()
+
+
+_embedding_provider: LLMProvider | None = None
+
+
+def get_embedding_provider() -> LLMProvider:
+    """向量服务可与对话模型分属不同厂商。
+
+    典型场景：对话用 DeepSeek（便宜、中文好），但 DeepSeek 没有 embedding 接口，
+    向量改走通义/智谱。未配置 EMBEDDING_PROVIDER 时沿用对话模型，保持向后兼容。
+    """
+    global _embedding_provider
+    if _embedding_provider is not None:
+        return _embedding_provider
+
+    name = (settings.EMBEDDING_PROVIDER or settings.LLM_PROVIDER or "mock").lower()
+    key = settings.EMBEDDING_API_KEY or settings.LLM_API_KEY
+    if name == "mock" or not key:
+        _embedding_provider = MockProvider()
+        return _embedding_provider
+
+    default_model = PROVIDER_DEFAULTS.get(name, {}).get("embedding_model", "")
+    inner = OpenAICompatProvider(
+        name, key,
+        settings.EMBEDDING_BASE_URL or settings.LLM_BASE_URL,
+        settings.CHAT_MODEL,
+        settings.EMBEDDING_MODEL or default_model,
+    )
+    _embedding_provider = ResilientProvider(inner)
+    logger.info("向量服务 provider=%s model=%s", name, settings.EMBEDDING_MODEL or default_model)
+    return _embedding_provider
 
 
 async def embed_texts(texts: Sequence[str]) -> list[list[float]]:
     if not texts:
         return []
-    provider = get_provider()
+    provider = get_embedding_provider()
     vectors: list[list[float]] = []
     for i in range(0, len(texts), settings.EMBED_BATCH_SIZE):
         batch = list(texts[i : i + settings.EMBED_BATCH_SIZE])
