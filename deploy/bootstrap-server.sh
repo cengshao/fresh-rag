@@ -277,6 +277,12 @@ run "docker compose run --rm -T api python -m app.cli init-db" \
 
 # ---------------------------------------------------------------- 8 启动
 stage 8 "构建并启动服务"
+# 2C4G 这类低配机器上，api 与 web 两个镜像会并行构建，
+# 两个 node/python 构建进程同时抢内存必然 OOM。限制为串行构建。
+if [ "$MEM_MB" -lt 8000 ]; then
+  export COMPOSE_PARALLEL_LIMIT=1
+  warn "内存 ${MEM_MB}MB，已限制为串行构建（会更慢，但不会 OOM）"
+fi
 run "docker compose -f docker-compose.yml -f deploy/compose.http.yml up -d --build" \
   || die "构建/启动失败" "docker compose logs --tail=100 api" "docker compose logs --tail=100 web"
 
