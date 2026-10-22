@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.models import KbChunk, KbDocument
+from app.rag.config import RetrievalConfig
 from app.rag.provider import embed_texts, tokenize
 from app.rag.reranker import RankedHit, above_threshold, lexical_overlap, rerank
 from app.rag.store import get_vector_store
@@ -99,14 +100,33 @@ async def retrieve(
     top_k: int | None = None,
     rerank_top_n: int | None = None,
     apply_threshold: bool = True,
+    config: RetrievalConfig | None = None,
 ) -> tuple[list[RankedHit], dict]:
+    """混合检索。
+
+    `config` 用于消融实验；为 None 时退回既有参数（等价于全开），
+    保证既有调用方与测试行为不变。
+    """
     start = time.perf_counter()
+    min_score: float | None = None
+    if config is not None:
+        top_k = config.top_k or top_k
+        apply_threshold = config.apply_threshold
+        use_keyword = config.use_keyword
+        use_rerank = config.use_rerank
+        min_score = config.min_score
+    else:
+        use_keyword = True
+        use_rerank = True
+
     top_k = top_k or settings.RETRIEVE_VECTOR_TOP_K
     query = query.strip()
 
     vector_hits = await _vector_recall(db, school_id, campus_id, query, top_k)
-    keyword_hits = await _keyword_recall(
-        db, school_id, campus_id, query, settings.RETRIEVE_KEYWORD_TOP_K
+    keyword_hits = (
+        await _keyword_recall(db, school_id, campus_id, query, settings.RETRIEVE_KEYWORD_TOP_K)
+        if use_keyword
+        else []
     )
     fused = _rrf(vector_hits, keyword_hits)
 
@@ -149,11 +169,8 @@ async def retrieve(
         )
 
     hits.sort(key=lambda h: -h.rrf_score)
-    ranked = rerank(query, hits, rerank_top_n)
-    if apply_threshold:
-        filtered = above_threshold(ranked)
-    else:
-        filtered = ranked
+    ranked = rerank(query, hits, rerank_top_n) if use_rerank else hits[: (rerank_top_n or len(hits))]
+    filtered = above_threshold(ranked, min_score) if apply_threshold else ranked
 
     stats = {
         "vector_hits": len(vector_hits),
@@ -161,6 +178,7 @@ async def retrieve(
         "fused": len(fused),
         "returned": len(filtered),
         "latency_ms": int((time.perf_counter() - start) * 1000),
+        "config": config.label() if config else "default",
     }
     logger.info("检索完成 query=%s stats=%s", query[:40], stats)
     return filtered, stats

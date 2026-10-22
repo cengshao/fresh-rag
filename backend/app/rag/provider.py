@@ -12,6 +12,7 @@ import hashlib
 import json
 import math
 import re
+import time
 from collections.abc import AsyncIterator, Sequence
 from typing import Protocol
 
@@ -268,6 +269,112 @@ class OpenAICompatProvider:
                         yield piece
 
 
+class _CircuitBreaker:
+    """连续失败后短路一段时间，避免每次请求都卡在超时上。"""
+
+    def __init__(self, threshold: int = 3, cooldown_seconds: int = 60) -> None:
+        self.threshold = threshold
+        self.cooldown = cooldown_seconds
+        self.failures = 0
+        self.opened_at = 0.0
+        self.last_error = ""
+
+    def allow(self) -> bool:
+        if self.failures < self.threshold:
+            return True
+        if time.time() - self.opened_at >= self.cooldown:
+            # 冷却结束，放一个请求过去试探
+            self.failures = self.threshold - 1
+            return True
+        return False
+
+    def record_failure(self, error: str) -> None:
+        self.failures += 1
+        self.last_error = error[:200]
+        if self.failures >= self.threshold:
+            self.opened_at = time.time()
+
+    def record_success(self) -> None:
+        self.failures = 0
+        self.last_error = ""
+        self.opened_at = 0.0
+
+    def snapshot(self) -> dict:
+        return {
+            "open": self.failures >= self.threshold,
+            "failures": self.failures,
+            "cooldown_left": max(0, int(self.cooldown - (time.time() - self.opened_at)))
+            if self.failures >= self.threshold else 0,
+            "last_error": self.last_error,
+        }
+
+
+_breaker = _CircuitBreaker()
+_degraded = {"degraded": False, "reason": ""}
+
+
+def _mark_degraded(reason: str) -> None:
+    _degraded["degraded"] = True
+    _degraded["reason"] = reason[:200]
+
+
+def degraded_info() -> dict:
+    """供问答 meta 帧与统计使用：是否降级、原因、熔断状态。"""
+    return {
+        "degraded": _degraded["degraded"],
+        "reason": _degraded["reason"],
+        "provider": _provider.name if _provider else "mock",
+        "breaker": _breaker.snapshot(),
+    }
+
+
+class ResilientProvider:
+    """真实模型 + 熔断降级。
+
+    只对「模型调用失败」降级（超时/401/限流），不对「检索为空」降级——
+    后者是业务兜底，两者含义完全不同。
+    """
+
+    def __init__(self, inner: LLMProvider) -> None:
+        self.inner = inner
+        self.name = inner.name
+        self.fallback = MockProvider()
+
+    async def embed(self, texts: list[str]) -> list[list[float]]:
+        if not _breaker.allow():
+            _mark_degraded("模型熔断中，向量使用本地哈希")
+            return await self.fallback.embed(texts)
+        try:
+            vectors = await self.inner.embed(texts)
+            _breaker.record_success()
+            return vectors
+        except Exception as exc:  # noqa: BLE001 - 外部依赖，失败即降级
+            logger.warning("embedding 调用失败，降级本地向量: %s", exc)
+            _breaker.record_failure(str(exc))
+            _mark_degraded(f"向量服务不可用：{str(exc)[:120]}")
+            return await self.fallback.embed(texts)
+
+    async def chat_stream(self, messages: list[dict[str, str]], **kwargs) -> AsyncIterator[str]:
+        if not _breaker.allow():
+            _mark_degraded("模型熔断中，已切换为离线回答")
+            async for piece in self.fallback.chat_stream(messages, **kwargs):
+                yield piece
+            return
+        produced = False
+        try:
+            async for piece in self.inner.chat_stream(messages, **kwargs):
+                produced = True
+                yield piece
+            _breaker.record_success()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("chat 调用失败，降级抽取式回答: %s", exc)
+            _breaker.record_failure(str(exc))
+            _mark_degraded(f"生成服务不可用：{str(exc)[:120]}")
+            if not produced:
+                async for piece in self.fallback.chat_stream(messages, **kwargs):
+                    yield piece
+
+
 _provider: LLMProvider | None = None
 
 
@@ -278,9 +385,10 @@ def build_provider(provider: str | None = None, api_key: str | None = None) -> L
         if name != "mock":
             logger.warning("未配置 LLM_API_KEY，已回退到 mock provider")
         return MockProvider()
-    return OpenAICompatProvider(
+    inner = OpenAICompatProvider(
         name, key, settings.LLM_BASE_URL, settings.CHAT_MODEL, settings.EMBEDDING_MODEL
     )
+    return ResilientProvider(inner)
 
 
 def get_provider() -> LLMProvider:
@@ -293,6 +401,8 @@ def get_provider() -> LLMProvider:
 def reset_provider() -> None:
     global _provider
     _provider = None
+    _degraded.update({"degraded": False, "reason": ""})
+    _breaker.record_success()
 
 
 async def embed_texts(texts: Sequence[str]) -> list[list[float]]:

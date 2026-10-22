@@ -1,0 +1,60 @@
+{"school": "EVAL", "layer": "fact", "question": "泉州师范学院报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["泉州师范学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "泉州师范学院报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["泉州师范学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "泉州师范学院的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["泉州师范学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "江苏大学报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["江苏大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "江苏大学报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["江苏大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "江苏大学的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["江苏大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "山东理工大学报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["山东理工大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "山东理工大学报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["山东理工大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "山东理工大学的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["山东理工大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "河北科技大学报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["河北科技大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "河北科技大学报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["河北科技大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "河北科技大学的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["河北科技大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "湖北医药学院报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["湖北医药学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "湖北医药学院报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["湖北医药学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "湖北医药学院的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["湖北医药学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "广东财经大学报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["广东财经大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "广东财经大学报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["广东财经大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "广东财经大学的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["广东财经大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "四川美术学院报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["四川美术学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "四川美术学院报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["四川美术学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "四川美术学院的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["四川美术学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "内蒙古大学报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["内蒙古大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "内蒙古大学报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["内蒙古大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "内蒙古大学的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["内蒙古大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "南华大学报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["南华大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "南华大学报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["南华大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "南华大学的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["南华大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "大理大学报到需要携带哪些材料？", "expected_keywords": ["录取通知书"], "relevant_docs": ["大理大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "大理大学报到的地点在哪里？", "expected_keywords": ["报到地点"], "relevant_docs": ["大理大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "fact", "question": "大理大学的学费怎么缴纳？", "expected_keywords": ["财务平台"], "relevant_docs": ["大理大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去泉州师范学院办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["泉州师范学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去江苏大学办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["江苏大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去山东理工大学办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["山东理工大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去河北科技大学办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["河北科技大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去湖北医药学院办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["湖北医药学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去广东财经大学办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["广东财经大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去四川美术学院办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["四川美术学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去内蒙古大学办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["内蒙古大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去南华大学办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["南华大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "paraphrase", "question": "去大理大学办入学手续要带什么证件？", "expected_keywords": ["身份证"], "relevant_docs": ["大理大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "cross_doc", "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？", "expected_keywords": [], "relevant_docs": ["泉州师范学院新生报到指南（公开信息整理）", "江苏大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "cross_doc", "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？", "expected_keywords": [], "relevant_docs": ["山东理工大学新生报到指南（公开信息整理）", "河北科技大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "cross_doc", "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？", "expected_keywords": [], "relevant_docs": ["湖北医药学院新生报到指南（公开信息整理）", "广东财经大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "cross_doc", "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？", "expected_keywords": [], "relevant_docs": ["四川美术学院新生报到指南（公开信息整理）", "内蒙古大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "cross_doc", "question": "南华大学和大理大学的报到流程环节分别是什么？", "expected_keywords": [], "relevant_docs": ["南华大学新生报到指南（公开信息整理）", "大理大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "泉州师范学院的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "江苏大学的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "山东理工大学的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "河北科技大学的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "湖北医药学院的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "广东财经大学的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "四川美术学院的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "内蒙古大学的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "南华大学的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "abstain", "should_abstain": true, "question": "大理大学的校长是谁？", "expected_keywords": [], "relevant_docs": []}
+{"school": "EVAL", "layer": "tail", "should_abstain": true, "question": "学校附近哪家火锅最好吃？", "relevant_docs": []}
+{"school": "EVAL", "layer": "tail", "should_abstain": true, "question": "今年录取分数线是多少？", "relevant_docs": []}
+{"school": "EVAL", "layer": "tail", "question": "家长开车送我能进学校吗", "expected_keywords": ["车辆"], "relevant_docs": ["泉州师范学院新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "tail", "question": "宿舍能不能提前一天住", "expected_keywords": ["宿管"], "relevant_docs": ["江苏大学新生报到指南（公开信息整理）"]}
+{"school": "EVAL", "layer": "tail", "should_abstain": true, "question": "帮我订一张明天去学校的高铁票", "relevant_docs": []}

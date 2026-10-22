@@ -14,7 +14,7 @@ from app.core.logging import get_logger
 from app.db.session import SessionFactory
 from app.models import ChatMessage, ChatSession, Faq, School
 from app.rag.prompt import FALLBACK_ANSWER, build_citations, build_messages
-from app.rag.provider import get_provider
+from app.rag.provider import degraded_info, get_provider
 from app.rag.retriever import retrieve
 
 logger = get_logger(__name__)
@@ -135,6 +135,7 @@ async def stream_answer(
         "suggestions": faqs,
         "actions": actions,
         "model": get_provider().name,
+        "degraded": degraded_info(),
     }
 
     answer_parts: list[str] = []

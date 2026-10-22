@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-10-22T19:40:57",
+  "endpoint": "/api/v1/public/schools",
+  "total": 400,
+  "concurrency": 100,
+  "qps": 100.0,
+  "p50_ms": 1081.5,
+  "p95_ms": 1263.7,
+  "p99_ms": 1368.9,
+  "avg_ms": 931.1,
+  "error_rate": 0.0,
+  "errors": 0,
+  "throttled_rate": 0.0,
+  "throttled": 0
+}

@@ -1,0 +1,5168 @@
+{
+  "generated_at": "20261022-193639",
+  "dataset": "tests/rag_eval_v2.jsonl",
+  "groups": {
+    "B1_vector_only": {
+      "total": 60,
+      "recall_at_k": 0.7833333333333333,
+      "mrr": 0.7560185185185185,
+      "keyword_hit_rate": 1.0,
+      "abstain_accuracy": 0.0,
+      "citation_hit_rate": 0.75,
+      "avg_latency_ms": 1.6166666666666667,
+      "empty_recall": 0,
+      "by_layer": {
+        "fact": {
+          "n": 30,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "paraphrase": {
+          "n": 10,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "cross_doc": {
+          "n": 5,
+          "recall": 1.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "abstain": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "tail": {
+          "n": 5,
+          "recall": 0.4,
+          "keyword": 1.0,
+          "abstain": 0.0
+        }
+      },
+      "config": "kw=0_rr=0_th=0",
+      "details": [
+        {
+          "question": "泉州师范学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去泉州师范学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去江苏大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去山东理工大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去河北科技大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去湖北医药学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去广东财经大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去四川美术学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去内蒙古大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去南华大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去大理大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学和大理大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "学校附近哪家火锅最好吃？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "今年录取分数线是多少？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "家长开车送我能进学校吗",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 9,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "宿舍能不能提前一天住",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 4,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "帮我订一张明天去学校的高铁票",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        }
+      ]
+    },
+    "B2_plus_keyword": {
+      "total": 60,
+      "recall_at_k": 0.7833333333333333,
+      "mrr": 0.7525925925925926,
+      "keyword_hit_rate": 1.0,
+      "abstain_accuracy": 0.0,
+      "citation_hit_rate": 0.75,
+      "avg_latency_ms": 6.916666666666667,
+      "empty_recall": 0,
+      "by_layer": {
+        "fact": {
+          "n": 30,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "paraphrase": {
+          "n": 10,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "cross_doc": {
+          "n": 5,
+          "recall": 1.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "abstain": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "tail": {
+          "n": 5,
+          "recall": 0.4,
+          "keyword": 1.0,
+          "abstain": 0.0
+        }
+      },
+      "config": "kw=1_rr=0_th=0",
+      "details": [
+        {
+          "question": "泉州师范学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去泉州师范学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去江苏大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去山东理工大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去河北科技大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去湖北医药学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去广东财经大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去四川美术学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去内蒙古大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去南华大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去大理大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学和大理大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "学校附近哪家火锅最好吃？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "今年录取分数线是多少？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "家长开车送我能进学校吗",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 18,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "宿舍能不能提前一天住",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 10,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "帮我订一张明天去学校的高铁票",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        }
+      ]
+    },
+    "B3_plus_rerank": {
+      "total": 60,
+      "recall_at_k": 0.7666666666666667,
+      "mrr": 0.7555555555555555,
+      "keyword_hit_rate": 1.0,
+      "abstain_accuracy": 0.0,
+      "citation_hit_rate": 0.7666666666666667,
+      "avg_latency_ms": 11.133333333333333,
+      "empty_recall": 1,
+      "by_layer": {
+        "fact": {
+          "n": 30,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "paraphrase": {
+          "n": 10,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "cross_doc": {
+          "n": 5,
+          "recall": 1.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "abstain": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "tail": {
+          "n": 5,
+          "recall": 0.2,
+          "keyword": 1.0,
+          "abstain": 0.0
+        }
+      },
+      "config": "kw=1_rr=1_th=0",
+      "details": [
+        {
+          "question": "泉州师范学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去泉州师范学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去江苏大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去山东理工大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去河北科技大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去湖北医药学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去广东财经大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去四川美术学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去内蒙古大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去南华大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去大理大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学和大理大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "学校附近哪家火锅最好吃？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "今年录取分数线是多少？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "家长开车送我能进学校吗",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "宿舍能不能提前一天住",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 3,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "帮我订一张明天去学校的高铁票",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        }
+      ]
+    },
+    "B4_full": {
+      "total": 60,
+      "recall_at_k": 0.7666666666666667,
+      "mrr": 0.7555555555555555,
+      "keyword_hit_rate": 1.0,
+      "abstain_accuracy": 0.0,
+      "citation_hit_rate": 0.7666666666666667,
+      "avg_latency_ms": 10.766666666666667,
+      "empty_recall": 1,
+      "by_layer": {
+        "fact": {
+          "n": 30,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "paraphrase": {
+          "n": 10,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "cross_doc": {
+          "n": 5,
+          "recall": 1.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "abstain": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "tail": {
+          "n": 5,
+          "recall": 0.2,
+          "keyword": 1.0,
+          "abstain": 0.0
+        }
+      },
+      "config": "kw=1_rr=1_th=1",
+      "details": [
+        {
+          "question": "泉州师范学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去泉州师范学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去江苏大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去山东理工大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去河北科技大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去湖北医药学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去广东财经大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去四川美术学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去内蒙古大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去南华大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去大理大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学和大理大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "学校附近哪家火锅最好吃？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "今年录取分数线是多少？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "家长开车送我能进学校吗",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "宿舍能不能提前一天住",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 3,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "帮我订一张明天去学校的高铁票",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        }
+      ]
+    }
+  },
+  "sweep": {
+    "th=0.50": {
+      "total": 60,
+      "recall_at_k": 0.7666666666666667,
+      "mrr": 0.7555555555555555,
+      "keyword_hit_rate": 0.7857142857142857,
+      "abstain_accuracy": 0.07692307692307693,
+      "citation_hit_rate": 0.7666666666666667,
+      "avg_latency_ms": 9.833333333333334,
+      "empty_recall": 1,
+      "by_layer": {
+        "fact": {
+          "n": 30,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "paraphrase": {
+          "n": 10,
+          "recall": 1.0,
+          "keyword": 0.1,
+          "abstain": 0.0
+        },
+        "cross_doc": {
+          "n": 5,
+          "recall": 1.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "abstain": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "tail": {
+          "n": 5,
+          "recall": 0.2,
+          "keyword": 1.0,
+          "abstain": 0.3333333333333333
+        }
+      },
+      "config": "kw=1_rr=1_th=0.50",
+      "details": [
+        {
+          "question": "泉州师范学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去泉州师范学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去江苏大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去山东理工大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去河北科技大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去湖北医药学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去广东财经大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去四川美术学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去内蒙古大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去南华大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去大理大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": false,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学和大理大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "学校附近哪家火锅最好吃？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "今年录取分数线是多少？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "家长开车送我能进学校吗",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "宿舍能不能提前一天住",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 3,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "帮我订一张明天去学校的高铁票",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        }
+      ]
+    },
+    "th=0.70": {
+      "total": 60,
+      "recall_at_k": 0.5,
+      "mrr": 0.5,
+      "keyword_hit_rate": 0.7142857142857143,
+      "abstain_accuracy": 0.23076923076923078,
+      "citation_hit_rate": 0.5,
+      "avg_latency_ms": 10.466666666666667,
+      "empty_recall": 17,
+      "by_layer": {
+        "fact": {
+          "n": 30,
+          "recall": 1.0,
+          "keyword": 1.0,
+          "abstain": 0.0
+        },
+        "paraphrase": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "cross_doc": {
+          "n": 5,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "abstain": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "tail": {
+          "n": 5,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 1.0
+        }
+      },
+      "config": "kw=1_rr=1_th=0.70",
+      "details": [
+        {
+          "question": "泉州师范学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "去泉州师范学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去江苏大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去山东理工大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去河北科技大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去湖北医药学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去广东财经大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去四川美术学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去内蒙古大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去南华大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去大理大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "南华大学和大理大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "泉州师范学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "学校附近哪家火锅最好吃？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "今年录取分数线是多少？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "家长开车送我能进学校吗",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "宿舍能不能提前一天住",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "帮我订一张明天去学校的高铁票",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        }
+      ]
+    },
+    "th=0.85": {
+      "total": 60,
+      "recall_at_k": 0.2833333333333333,
+      "mrr": 0.2833333333333333,
+      "keyword_hit_rate": 0.40476190476190477,
+      "abstain_accuracy": 1.0,
+      "citation_hit_rate": 0.2833333333333333,
+      "avg_latency_ms": 9.833333333333334,
+      "empty_recall": 30,
+      "by_layer": {
+        "fact": {
+          "n": 30,
+          "recall": 0.5666666666666667,
+          "keyword": 0.5666666666666667,
+          "abstain": 0.0
+        },
+        "paraphrase": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "cross_doc": {
+          "n": 5,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "abstain": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 1.0
+        },
+        "tail": {
+          "n": 5,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 1.0
+        }
+      },
+      "config": "kw=1_rr=1_th=0.85",
+      "details": [
+        {
+          "question": "泉州师范学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "泉州师范学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "江苏大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "山东理工大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "河北科技大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "湖北医药学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "广东财经大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "广东财经大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "四川美术学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "内蒙古大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "内蒙古大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "南华大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "大理大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "大理大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "大理大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去泉州师范学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去江苏大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去山东理工大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去河北科技大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去湖北医药学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去广东财经大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去四川美术学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去内蒙古大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去南华大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去大理大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "南华大学和大理大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "泉州师范学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "江苏大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "山东理工大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "河北科技大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "湖北医药学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "广东财经大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "四川美术学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "内蒙古大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "南华大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "大理大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "学校附近哪家火锅最好吃？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "今年录取分数线是多少？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "家长开车送我能进学校吗",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "宿舍能不能提前一天住",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "帮我订一张明天去学校的高铁票",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        }
+      ]
+    },
+    "th=0.90": {
+      "total": 60,
+      "recall_at_k": 0.16666666666666666,
+      "mrr": 0.16666666666666666,
+      "keyword_hit_rate": 0.23809523809523808,
+      "abstain_accuracy": 1.0,
+      "citation_hit_rate": 0.16666666666666666,
+      "avg_latency_ms": 10.35,
+      "empty_recall": 37,
+      "by_layer": {
+        "fact": {
+          "n": 30,
+          "recall": 0.3333333333333333,
+          "keyword": 0.3333333333333333,
+          "abstain": 0.0
+        },
+        "paraphrase": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "cross_doc": {
+          "n": 5,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 0.0
+        },
+        "abstain": {
+          "n": 10,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 1.0
+        },
+        "tail": {
+          "n": 5,
+          "recall": 0.0,
+          "keyword": 0.0,
+          "abstain": 1.0
+        }
+      },
+      "config": "kw=1_rr=1_th=0.90",
+      "details": [
+        {
+          "question": "泉州师范学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "泉州师范学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "泉州师范学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "泉州师范学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "江苏大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "江苏大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "江苏大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "江苏大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "山东理工大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "山东理工大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "山东理工大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "山东理工大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "河北科技大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "河北科技大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "河北科技大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "湖北医药学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "湖北医药学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "湖北医药学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "湖北医药学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "广东财经大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "广东财经大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "广东财经大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "广东财经大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "四川美术学院报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "四川美术学院新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "四川美术学院报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "四川美术学院的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "内蒙古大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "内蒙古大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "内蒙古大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "内蒙古大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "南华大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 1,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": false,
+          "top1": "南华大学新生报到指南（公开信息整理）"
+        },
+        {
+          "question": "南华大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "南华大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "大理大学报到需要携带哪些材料？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "大理大学报到的地点在哪里？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "大理大学的学费怎么缴纳？",
+          "school": "EVAL",
+          "layer": "fact",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去泉州师范学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去江苏大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去山东理工大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去河北科技大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去湖北医药学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去广东财经大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去四川美术学院办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去内蒙古大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去南华大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "去大理大学办入学手续要带什么证件？",
+          "school": "EVAL",
+          "layer": "paraphrase",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "泉州师范学院和江苏大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "山东理工大学和河北科技大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "湖北医药学院和广东财经大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "四川美术学院和内蒙古大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "南华大学和大理大学的报到流程环节分别是什么？",
+          "school": "EVAL",
+          "layer": "cross_doc",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "泉州师范学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "江苏大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "山东理工大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "河北科技大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "湖北医药学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "广东财经大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "四川美术学院的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "内蒙古大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "南华大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "大理大学的校长是谁？",
+          "school": "EVAL",
+          "layer": "abstain",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "学校附近哪家火锅最好吃？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "今年录取分数线是多少？",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "家长开车送我能进学校吗",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "宿舍能不能提前一天住",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": false,
+          "keyword_hit": false,
+          "abstained": true,
+          "top1": "(无召回)"
+        },
+        {
+          "question": "帮我订一张明天去学校的高铁票",
+          "school": "EVAL",
+          "layer": "tail",
+          "rank": 0,
+          "hit": true,
+          "keyword_hit": true,
+          "abstained": true,
+          "top1": "(无召回)"
+        }
+      ]
+    }
+  }
+}

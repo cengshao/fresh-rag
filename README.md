@@ -133,6 +133,37 @@ cp ../.env.example .env
 
 未配置时，系统使用等比投影示意图（仍可录入点位与路线），H5 端「导航」按钮会直接唤起高德 App / 网页导航。
 
+## 毕设实验（可复现）
+
+```bash
+cd backend
+
+# 1) 构建评测语料库（10 所学校的报到指南汇总到 EVAL 校，约 80 切片）
+python scripts/build_eval_corpus.py
+
+# 2) 四组消融 + 阈值敏感性，结果落 results/
+python -m app.cli experiment ablation --dataset tests/rag_eval_v2.jsonl \
+  --out ../results/ablation-table.md
+
+# 3) 越权矩阵（33 组合，跨校一律 404）
+python -m app.cli experiment matrix
+
+# 4) 并发一致性（抢床 1/19、同 jti 仅落 1 条）
+python -m app.cli experiment concurrency
+
+# 5) 压测（需先关闭限流：.env 里 RATE_LIMIT_ENABLED=false，测完改回）
+python scripts/loadtest.py --endpoint /api/v1/public/schools --total 400 --concurrency 50
+
+# 6) 可用性量表
+python scripts/usability.py --sheet usability.csv
+python scripts/usability.py --score usability.csv
+```
+
+实验结论、局限与答辩讲稿见 `docs/09`–`docs/12`。
+
+> 当前 embedding 为本地特征哈希（DeepSeek 未提供 embedding 接口），
+> 语义检索能力有限；接入真实 embedding 后需重建索引并重跑全部实验。
+
 ## 测试与评测
 
 ```bash

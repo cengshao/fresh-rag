@@ -180,11 +180,63 @@ async def _import_schools(
     return 0 if not failed_schools else 1
 
 
-async def _evaluate(dataset: str, campus_id: str | None) -> None:
+async def _evaluate(dataset: str, campus_id: str | None, config_name: str = "") -> None:
+    from app.db.init_db import init_db
+    from app.rag.config import ABLATION_PRESETS
     from app.rag.evaluator import run_evaluation
 
-    report = await run_evaluation(dataset_path=dataset, campus_id=campus_id)
+    await init_db()
+    config = ABLATION_PRESETS.get(config_name) if config_name else None
+    report = await run_evaluation(dataset_path=dataset, campus_id=campus_id, config=config)
     print(report.to_text())
+
+
+async def _experiment(kind: str, dataset: str, campus_id: str | None, out: str | None) -> int:
+    """毕设实验入口：ablation（消融）/ matrix（越权）/ concurrency（并发）/ report（汇总）。"""
+    from app.db.init_db import init_db
+
+    await init_db()
+
+    if kind == "ablation":
+        from app.experiments.ablation import run_ablation, to_markdown
+
+        payload = await run_ablation(dataset, campus_id)
+        text = to_markdown(payload)
+        print(text)
+        if out:
+            from pathlib import Path
+
+            Path(out).write_text(text, encoding="utf-8")
+            print(f"\n已写入 {out}")
+        return 0
+
+    if kind == "matrix":
+        from app.experiments.isolation_matrix import run_matrix
+
+        data = await run_matrix()
+        print(f"隔离矩阵：{data['passed']}/{data['total']} 通过，未覆盖 {data['missing']} 项")
+        for row in data["rows"][:10]:
+            print(f"  [{row['result']}] {row['role']:<14} {row['method']:<6} {row['path']}")
+        if out:
+            from pathlib import Path
+
+            Path(out).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        return 0 if data["failed"] == 0 else 1
+
+    if kind == "concurrency":
+        from app.experiments.concurrency import run_concurrency
+
+        data = await run_concurrency()
+        for item in data["cases"]:
+            print(f"  [{item['result']}] {item['name']}: {item['detail']}")
+        if out:
+            from pathlib import Path
+
+            Path(out).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        return 0 if all(c["result"] == "PASS" for c in data["cases"]) else 1
+
+    print(f"未知实验类型：{kind}")
+    return 2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -211,6 +263,13 @@ def main(argv: list[str] | None = None) -> int:
     p_eval = sub.add_parser("evaluate", help="运行 RAG 评测")
     p_eval.add_argument("--dataset", default="tests/rag_eval.jsonl")
     p_eval.add_argument("--campus-id", default=None)
+    p_eval.add_argument("--config", default="", help="消融配置名，如 B4_full")
+
+    p_exp = sub.add_parser("experiment", help="毕设实验：消融 / 越权矩阵 / 并发一致性")
+    p_exp.add_argument("kind", choices=["ablation", "matrix", "concurrency", "report"])
+    p_exp.add_argument("--dataset", default="tests/rag_eval_v2.jsonl")
+    p_exp.add_argument("--campus-id", default=None)
+    p_exp.add_argument("--out", default=None, help="结果输出路径")
 
     p_import = sub.add_parser("import-schools", help="批量导入学校数据包")
     p_import.add_argument("--dir", default="datasets/schools", help="数据包根目录")
@@ -231,7 +290,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "index":
         asyncio.run(_index(args.target))
     elif args.command == "evaluate":
-        asyncio.run(_evaluate(args.dataset, args.campus_id))
+        asyncio.run(_evaluate(args.dataset, args.campus_id, args.config))
+    elif args.command == "experiment":
+        return asyncio.run(_experiment(args.kind, args.dataset, args.campus_id, args.out))
     elif args.command == "import-schools":
         return asyncio.run(
             _import_schools(args.dir, args.only, args.dry_run, args.update, args.report)
