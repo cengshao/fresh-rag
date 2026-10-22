@@ -178,7 +178,11 @@ async def upsert_arrival(db: AsyncSession, student: Student, payload: dict) -> A
 
 
 async def list_arrivals(
-    db: AsyncSession, school_id: uuid.UUID, *, need_pickup: bool | None = None
+    db: AsyncSession,
+    school_id: uuid.UUID,
+    *,
+    need_pickup: bool | None = None,
+    department_id: uuid.UUID | None = None,
 ) -> dict:
     stmt = (
         select(ArrivalPlan, Student)
@@ -187,6 +191,9 @@ async def list_arrivals(
     )
     if need_pickup:
         stmt = stmt.where(ArrivalPlan.need_pickup.is_(True))
+    # 接站名单含手机号，院系管理员只能看本院系
+    if department_id:
+        stmt = stmt.where(Student.department_id == department_id)
     rows = (await db.execute(stmt.order_by(ArrivalPlan.arrive_at))).all()
 
     return {
@@ -234,14 +241,17 @@ async def upsert_supply(
     return row
 
 
-async def supply_stats(db: AsyncSession, school_id: uuid.UUID) -> dict:
-    rows = (
-        await db.execute(
-            select(SupplyOrder, Student)
-            .join(Student, Student.id == SupplyOrder.student_id)
-            .where(SupplyOrder.school_id == school_id)
-        )
-    ).all()
+async def supply_stats(
+    db: AsyncSession, school_id: uuid.UUID, *, department_id: uuid.UUID | None = None
+) -> dict:
+    stmt = (
+        select(SupplyOrder, Student)
+        .join(Student, Student.id == SupplyOrder.student_id)
+        .where(SupplyOrder.school_id == school_id)
+    )
+    if department_id:
+        stmt = stmt.where(Student.department_id == department_id)
+    rows = (await db.execute(stmt)).all()
 
     sizes: dict[str, int] = {}
     by_dept: dict[str, dict[str, int]] = {}

@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_perms
+from app.core.deps import require_perms, scoped_department_id
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import User
@@ -35,13 +35,15 @@ async def requests(
     department_id: uuid.UUID | None = Query(None),
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
+    # 院系角色强制本院系，忽略前端传入的他院系 id
+    dept_scope = scoped_department_id(user)
     return await list_requests(
         db, tenant.school_id, status=status, request_type=request_type,
-        department_id=department_id, page=page, size=size,
+        department_id=dept_scope or department_id, page=page, size=size,
     )
 
 
@@ -70,20 +72,24 @@ async def review(
 @router.get("/arrivals", summary="接站名单")
 async def arrivals(
     need_pickup: bool | None = Query(None),
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    return await list_arrivals(db, tenant.school_id, need_pickup=need_pickup)
+    return await list_arrivals(
+        db, tenant.school_id, need_pickup=need_pickup,
+        department_id=scoped_department_id(user),
+    )
 
 
 @router.get("/arrivals/export", summary="导出接站名单 CSV")
 async def export_arrivals(
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    data = await list_arrivals(db, tenant.school_id)
+    # 导出含手机号，必须与列表同一口径
+    data = await list_arrivals(db, tenant.school_id, department_id=scoped_department_id(user))
     buf = io.StringIO()
     buf.write("\ufeff")  # Excel 识别 UTF-8
     writer = csv.writer(buf)
@@ -104,8 +110,10 @@ async def export_arrivals(
 
 @router.get("/supplies", summary="物资登记统计")
 async def supplies(
-    _: User = Depends(require_perms("student:read")),
+    user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    return await supply_stats(db, tenant.school_id)
+    return await supply_stats(
+        db, tenant.school_id, department_id=scoped_department_id(user)
+    )

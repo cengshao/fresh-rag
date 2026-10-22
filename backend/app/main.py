@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.limiter import RateLimitMiddleware
 from app.core.logging import get_logger, setup_logging
+from app.core.metrics import MetricsMiddleware, router as metrics_router
 
 setup_logging()
 logger = get_logger(__name__)
@@ -52,6 +53,7 @@ app.add_middleware(
     expose_headers=["X-Request-Id", "X-Process-Time"],
 )
 app.add_middleware(RateLimitMiddleware)
+app.add_middleware(MetricsMiddleware)
 
 register_exception_handlers(app)
 
@@ -62,8 +64,6 @@ async def timing_middleware(request: Request, call_next):
     response = await call_next(request)
     cost = (time.perf_counter() - start) * 1000
     response.headers["X-Process-Time"] = f"{cost:.1f}"
-    if cost > 1500:
-        logger.warning("慢请求 %s %s %.0fms", request.method, request.url.path, cost)
     return response
 
 
@@ -71,6 +71,7 @@ async def timing_middleware(request: Request, call_next):
 settings.upload_path.mkdir(parents=True, exist_ok=True)
 
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+app.include_router(metrics_router)
 
 
 @app.get("/healthz", tags=["运维"], summary="存活探针")

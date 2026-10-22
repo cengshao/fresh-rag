@@ -380,11 +380,19 @@ async def resolve_unresolved(
 ):
     from datetime import datetime, timezone
 
-    from app.models import ChatMessage, Faq
+    from app.models import ChatMessage, ChatSession, Faq
 
     tenant.ensure_writable()
+    # 只按 id 取会跨校：必须确认消息所属会话属于本校，否则可把别校问答转成本校 FAQ
     msg = await db.get(ChatMessage, message_id)
     if msg is None:
+        raise NotFoundError("消息不存在")
+    session_owner = (
+        await db.execute(
+            select(ChatSession.school_id).where(ChatSession.id == msg.session_id)
+        )
+    ).scalar_one_or_none()
+    if session_owner != tenant.school_id:
         raise NotFoundError("消息不存在")
     if payload.action not in ("faq", "ignored"):
         raise ValidationError("action 只能是 faq 或 ignored")

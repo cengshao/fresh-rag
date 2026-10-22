@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.core.logging import get_logger
 from app.db.init_db import init_db
@@ -68,6 +68,32 @@ async def _metrics_loop() -> None:
         await asyncio.sleep(METRICS_INTERVAL)
 
 
+REMIND_LOCK_KEY = 510_731
+
+
+async def _try_advisory_lock(db, key: int) -> bool:
+    """跨进程互斥：多 worker 同时跑会重复推送。
+
+    SQLite（本地开发）是单进程，直接放行；PostgreSQL 用会话级 advisory lock，
+    抢不到就跳过本轮，下一轮再来。
+    """
+    if db.bind is None or db.bind.dialect.name != "postgresql":
+        return True
+    try:
+        return bool((await db.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": key})).scalar())
+    except Exception:  # noqa: BLE001 - 加锁失败不应让任务整体崩溃
+        logger.warning("advisory lock 获取失败，跳过本轮")
+        return False
+
+
+async def _unlock(db, key: int) -> None:
+    if db.bind is not None and db.bind.dialect.name == "postgresql":
+        try:
+            await db.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": key})
+        except Exception:  # noqa: BLE001
+            pass
+
+
 async def _remind_loop() -> None:
     """报到窗口开启后，给仍未开始办理的新生推送一次站内提醒（每人每天最多一条）。"""
     from app.services.message import push_reminder
@@ -75,6 +101,9 @@ async def _remind_loop() -> None:
     while True:
         try:
             async with session_scope() as db:
+                if not await _try_advisory_lock(db, REMIND_LOCK_KEY):
+                    await asyncio.sleep(REMIND_INTERVAL)
+                    continue
                 now = datetime.now(timezone.utc)
                 schools = (
                     await db.execute(
@@ -85,9 +114,17 @@ async def _remind_loop() -> None:
                     start = datetime.combine(
                         school.report_start, datetime.min.time(), tzinfo=timezone.utc
                     )
-                    if start - timedelta(days=3) <= now:
+                    # 上下界都要判：报到结束一周后继续推送只会制造骚扰
+                    end = (
+                        datetime.combine(school.report_end, datetime.min.time(), tzinfo=timezone.utc)
+                        + timedelta(days=7)
+                        if school.report_end
+                        else start + timedelta(days=30)
+                    )
+                    if start - timedelta(days=3) <= now <= end:
                         await push_reminder(db, school.id)
                 await db.commit()
+                await _unlock(db, REMIND_LOCK_KEY)
         except Exception:
             logger.exception("待办提醒异常")
         await asyncio.sleep(REMIND_INTERVAL)

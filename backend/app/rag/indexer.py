@@ -7,7 +7,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -116,15 +116,25 @@ async def remove_document_index(doc_id: uuid.UUID) -> None:
 
 
 async def index_pending(limit: int = 20) -> list[dict]:
+    """原子认领后索引。
+
+    先 `UPDATE ... SET status='indexing' WHERE status IN ('pending','failed') RETURNING id`
+    把待处理文档「抢」到本轮，避免 worker 与请求内后台任务同时索引同一文档、
+    重复删写 chunk（多实例部署时尤其明显）。
+    """
     async with SessionFactory() as db:
-        rows = (
+        claimed = (
             await db.execute(
-                select(KbDocument.id)
-                .where(KbDocument.status.in_(("pending", "failed", "indexing")))
-                .limit(limit)
+                update(KbDocument)
+                .where(KbDocument.status.in_(("pending", "failed")))
+                .values(status="indexing")
+                .returning(KbDocument.id)
+                .execution_options(synchronize_session=False)
             )
         ).scalars().all()
+        await db.commit()
+
     results = []
-    for doc_id in rows:
+    for doc_id in claimed[:limit]:
         results.append(await index_document(doc_id))
     return results

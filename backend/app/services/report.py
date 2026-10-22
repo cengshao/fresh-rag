@@ -20,11 +20,18 @@ DONE = ("verified", "completed")
 
 
 async def overview(
-    db: AsyncSession, school_id: uuid.UUID, *, campus_id: uuid.UUID | None = None
+    db: AsyncSession,
+    school_id: uuid.UUID,
+    *,
+    campus_id: uuid.UUID | None = None,
+    department_id: uuid.UUID | None = None,
 ) -> dict:
     base = select(Student).where(Student.school_id == school_id)
     if campus_id:
         base = base.where(Student.campus_id == campus_id)
+    # 院系管理员只能看本院系，报表口径必须与列表一致
+    if department_id:
+        base = base.where(Student.department_id == department_id)
     rows = (await db.execute(base)).scalars().all()
 
     total = len(rows)
@@ -121,20 +128,22 @@ async def overview(
     }
 
 
-async def at_risk(db: AsyncSession, school_id: uuid.UUID) -> dict:
+async def at_risk(
+    db: AsyncSession, school_id: uuid.UUID, *, department_id: uuid.UUID | None = None
+) -> dict:
     school = await db.get(School, school_id)
-    rows = (
-        await db.execute(
-            select(Student, Department.name)
-            .outerjoin(Department, Department.id == Student.department_id)
-            .where(
-                Student.school_id == school_id,
-                Student.checkin_status != "checked_in",
-                Student.is_active.is_(True),
-            )
-            .order_by(Student.progress_percent)
+    stmt = (
+        select(Student, Department.name)
+        .outerjoin(Department, Department.id == Student.department_id)
+        .where(
+            Student.school_id == school_id,
+            Student.checkin_status != "checked_in",
+            Student.is_active.is_(True),
         )
-    ).all()
+    )
+    if department_id:
+        stmt = stmt.where(Student.department_id == department_id)
+    rows = (await db.execute(stmt.order_by(Student.progress_percent))).all()
 
     today = datetime.now(timezone.utc).date()
     stage = "未开始"
@@ -171,8 +180,10 @@ async def at_risk(db: AsyncSession, school_id: uuid.UUID) -> dict:
     }
 
 
-async def export_rows(db: AsyncSession, school_id: uuid.UUID) -> list[list[str]]:
-    data = await overview(db, school_id)
+async def export_rows(
+    db: AsyncSession, school_id: uuid.UUID, *, department_id: uuid.UUID | None = None
+) -> list[list[str]]:
+    data = await overview(db, school_id, department_id=department_id)
     rows: list[list[str]] = [["院系", "应报到", "已报到", "办理中", "未开始", "完成率(%)", "平均完成度(%)"]]
     for d in data["departments"]:
         rows.append([

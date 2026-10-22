@@ -91,6 +91,30 @@ class PgVectorStore:
                 f"USING hnsw (embedding vector_cosine_ops) WITH (m=16, ef_construction=64)"
             )
         )
+
+        # 换 embedding 模型后维度会变：`CREATE TABLE IF NOT EXISTS` 不会改列类型，
+        # upsert 必然报维度不匹配，HNSW 索引也仍建在旧维度上。
+        # 这里显式比对并给出可执行的处置，而不是让它静默失败。
+        try:
+            current = (
+                await conn.execute(
+                    text(
+                        "SELECT atttypmod FROM pg_attribute "
+                        "WHERE attrelid = :t::regclass AND attname = 'embedding'"
+                    ),
+                    {"t": VECTOR_TABLE},
+                )
+            ).scalar()
+            if current and int(current) != int(settings.EMBEDDING_DIM):
+                logger.error(
+                    "向量维度不一致：库中=%s 配置=%s。请执行 "
+                    "`ALTER TABLE %s ALTER COLUMN embedding TYPE vector(%s);` 后重建索引，"
+                    "否则检索会失败。",
+                    int(current), settings.EMBEDDING_DIM, VECTOR_TABLE, settings.EMBEDDING_DIM,
+                )
+        except Exception:  # noqa: BLE001 - 校验失败不应阻断启动
+            logger.warning("向量维度自检跳过（表可能尚未创建）")
+
         logger.info("pgvector 向量表就绪，维度=%s", settings.EMBEDDING_DIM)
 
     async def upsert(self, db, chunk_id, school_id, campus_id, document_id, embedding) -> None:
@@ -226,11 +250,18 @@ class PythonVectorStore:
         return [(ids[int(i)], float(scores[int(i)])) for i in idx]
 
     def invalidate(self, school_id=None) -> None:
+        """缓存 key 形如 `{school_id}:{campus}`，单校失效必须按前缀清理。
+
+        早期实现用 `pop(str(school_id))` 精确匹配，永远命中不到，
+        导致重建索引后仍会召回已删除的 chunk。
+        """
         with self._lock:
             if school_id is None:
                 self._cache.clear()
             else:
-                self._cache.pop(str(school_id), None)
+                prefix = f"{school_id}:"
+                for key in [k for k in self._cache if k.startswith(prefix)]:
+                    self._cache.pop(key, None)
 
 
 _store: VectorStore | None = None

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 
 from fastapi import APIRouter, Depends, Query
@@ -22,12 +23,22 @@ router = APIRouter(prefix="/public", tags=["公开接口"])
 PUBLIC_STATUS = ("active", "trial")
 
 
+# 选校页是全站最高频的公开接口，报到当天会被反复刷新。
+# 30 秒进程内缓存：建校/改校后最多延迟半分钟生效，换取并发下不重复打库。
+_SCHOOLS_CACHE: dict[str, tuple[float, list[dict]]] = {}
+_SCHOOLS_TTL = 30.0
+
+
 @router.get("/schools", summary="学校列表（H5 选校、登录页用）")
 async def public_schools(
     q: str | None = Query(None, description="按校名/简称/代码搜索"),
     limit: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
 ):
+    cache_key = f"{q or ''}:{limit}"
+    cached = _SCHOOLS_CACHE.get(cache_key)
+    if cached and time.time() - cached[0] < _SCHOOLS_TTL:
+        return cached[1]
     stmt = select(School).where(School.status.in_(PUBLIC_STATUS))
     if q:
         like = f"%{q.strip()}%"
@@ -45,7 +56,7 @@ async def public_schools(
             )
         ).all()
     )
-    return [
+    payload = [
         {
             "id": str(s.id),
             "name": s.name,
@@ -58,6 +69,8 @@ async def public_schools(
         }
         for s in schools
     ]
+    _SCHOOLS_CACHE[cache_key] = (time.time(), payload)
+    return payload
 
 
 async def _resolve_school(db: AsyncSession, school_id: uuid.UUID | None) -> School:
