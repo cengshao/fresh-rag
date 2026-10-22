@@ -16,7 +16,7 @@ from app.core.security import (
     create_token, decode_token, hash_password, password_strength_error, verify_password,
 )
 from app.db.session import get_db
-from app.models import Student
+from app.models import School, Student
 from app.schemas.auth import (
     ChangePasswordRequest, RefreshRequest, StudentLoginRequest, StudentMeResponse, TokenResponse,
 )
@@ -32,6 +32,16 @@ async def _me_payload(db: AsyncSession, student: Student) -> StudentMeResponse:
     data.department_name = student.department.name if student.department else ""
     data.major_name = student.major.name if student.major else ""
     data.dorm_name = student.dorm.name if student.dorm else ""
+    school = (
+        await db.execute(select(School).where(School.id == student.school_id))
+    ).scalar_one_or_none()
+    if school is not None:
+        data.school = {
+            "id": str(school.id),
+            "name": school.name,
+            "short_name": school.short_name,
+            "theme_color": school.theme_color or "#1E5EFF",
+        }
     return data
 
 

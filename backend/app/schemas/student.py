@@ -179,6 +179,17 @@ class ProfileUpdate(BaseModel):
     arrival_time: str | None = None
 
 
+class HomeBadges(BaseModel):
+    """首页角标：一次聚合，避免前端打 4 个接口造成首屏抖动。"""
+
+    unread_messages: int = 0
+    pending_materials: int = 0
+    pending_requests: int = 0
+    current_node_id: str | None = None
+    current_node_name: str = ""
+    must_do: list[str] = []  # 需要立即办理的入口 key
+
+
 class HomeOverview(BaseModel):
     student: dict = {}
     school: dict = {}
@@ -189,6 +200,13 @@ class HomeOverview(BaseModel):
     hot_faqs: list[dict] = []
     countdown_days: int | None = None
     guide_text: str = ""
+    badges: HomeBadges = HomeBadges()
+
+
+class ChatPresetGroup(BaseModel):
+    key: str
+    label: str
+    questions: list[str] = []
 
 
 class StudentLoginInfo(ORMModel):

@@ -15,7 +15,9 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { title: '报到首页', tab: true } },
       { path: 'flow', name: 'flow', component: () => import('@/views/FlowView.vue'), meta: { title: '报到流程', tab: true } },
-      { path: 'map', name: 'map', component: () => import('@/views/MapView.vue'), meta: { title: '校园地图', tab: true } },
+      { path: 'chat', name: 'chat', component: () => import('@/views/ChatView.vue'), meta: { title: 'AI 助手', tab: true } },
+      { path: 'messages', name: 'messages', component: () => import('@/views/MessagesView.vue'), meta: { title: '消息中心', tab: true } },
+      { path: 'map', name: 'map', component: () => import('@/views/MapView.vue'), meta: { title: '校园地图' } },
       { path: 'me', name: 'me', component: () => import('@/views/ProfileView.vue'), meta: { title: '我的', tab: true } },
     ],
   },
@@ -44,12 +46,6 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '选择床位' },
   },
   {
-    path: '/messages',
-    name: 'messages',
-    component: () => import('@/views/MessagesView.vue'),
-    meta: { title: '消息中心' },
-  },
-  {
     path: '/arrival',
     name: 'arrival',
     component: () => import('@/views/ArrivalView.vue'),
@@ -60,12 +56,6 @@ const routes: RouteRecordRaw[] = [
     name: 'request',
     component: () => import('@/views/RequestView.vue'),
     meta: { title: '绿色通道' },
-  },
-  {
-    path: '/chat',
-    name: 'chat',
-    component: () => import('@/views/ChatView.vue'),
-    meta: { title: 'AI 助手' },
   },
   {
     path: '/notices',

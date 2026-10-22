@@ -2,6 +2,7 @@
 
 import { computed, reactive } from 'vue'
 import { api, clearTokens, getToken, setTokens } from './api'
+import { applyTheme } from './theme'
 import type { StudentMe } from './types'
 
 interface State {
@@ -84,6 +85,8 @@ export async function loadMe(force = false): Promise<StudentMe | null> {
   try {
     session.me = await api.get<StudentMe>('/student/auth/me')
     session.loaded = true
+    // 全站色板跟随学校主题色（含刷新后的首屏）
+    applyTheme(session.me.school?.theme_color)
     return session.me
   } catch (err) {
     console.error('[store] 获取个人信息失败', err)

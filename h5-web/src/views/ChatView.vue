@@ -1,12 +1,26 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
+/**
+ * AI 助手：搜索优先的问答页。
+ * - 顶部吸顶搜索胶囊（与首页同款）
+ * - 空态按分类展示快捷问题（数据来自本校 FAQ，不硬编码）
+ * - 回答卡片化：正文 + 引用折叠 + 可办理动作
+ * - 流式逐字：90ms 从 blur(6px) 到清晰，相邻字错开 30ms
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  ArrowLeft, BookOpen, ChevronDown, Phone, Send, Sparkles, Square, ThumbsDown, ThumbsUp,
+  BookOpen, ChevronDown, Copy, Check, Plus, Send, Sparkles, Square, ThumbsDown, ThumbsUp,
 } from 'lucide-vue-next'
+import SearchPill from '@/components/home/SearchPill.vue'
 import { api, streamChat } from '@/lib/api'
 import { pushToast } from '@/lib/store'
 import type { ChatBubble, ChatCitation } from '@/lib/types'
+
+interface PresetGroup {
+  key: string
+  label: string
+  questions: string[]
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -17,15 +31,12 @@ const sending = ref(false)
 const sessionId = ref<string>(sessionStorage.getItem('fresh_chat_session') || '')
 const scrollBox = ref<HTMLElement | null>(null)
 const expanded = ref<Record<string, boolean>>({})
+const copied = ref('')
+const groups = ref<PresetGroup[]>([])
+const recent = ref<string[]>(JSON.parse(sessionStorage.getItem('fresh_chat_recent') || '[]'))
 let controller: AbortController | null = null
 
-const presets = [
-  '报到需要带哪些材料？',
-  '宿舍可以调换吗？',
-  '学费怎么交？',
-  '家长车辆能进校吗？',
-  '绿色通道怎么申请？',
-]
+const hasChat = computed(() => bubbles.value.length > 0)
 
 function scrollToBottom(): void {
   nextTick(() => {
@@ -34,10 +45,22 @@ function scrollToBottom(): void {
   })
 }
 
-function push(bubble: ChatBubble): ChatBubble {
-  bubbles.value.push(bubble)
-  scrollToBottom()
-  return bubbles.value[bubbles.value.length - 1]
+/** 流式文本拆分：已输出部分保持静态，新到的字符逐字入场 */
+function chars(bubble: ChatBubble): { text: string; index: number }[] {
+  return bubble.content.split('').map((text, index) => ({ text, index }))
+}
+
+async function loadPresets(): Promise<void> {
+  try {
+    groups.value = await api.get<PresetGroup[]>('/student/chat/presets')
+  } catch (err) {
+    console.error('[chat] 快捷问题读取失败', err)
+  }
+}
+
+function rememberRecent(question: string): void {
+  recent.value = [question, ...recent.value.filter((q) => q !== question)].slice(0, 5)
+  sessionStorage.setItem('fresh_chat_recent', JSON.stringify(recent.value))
 }
 
 async function send(text?: string): Promise<void> {
@@ -45,13 +68,12 @@ async function send(text?: string): Promise<void> {
   if (!question || sending.value) return
   input.value = ''
   sending.value = true
-  push({ id: `u-${Date.now()}`, role: 'user', content: question })
-  const answer = push({
-    id: `a-${Date.now()}`,
-    role: 'assistant',
-    content: '',
-    streaming: true,
-  })
+  rememberRecent(question)
+
+  bubbles.value.push({ id: `u-${Date.now()}`, role: 'user', content: question })
+  const answer: ChatBubble = { id: `a-${Date.now()}`, role: 'assistant', content: '', streaming: true }
+  bubbles.value.push(answer)
+  scrollToBottom()
 
   controller = new AbortController()
   await streamChat(
@@ -65,7 +87,6 @@ async function send(text?: string): Promise<void> {
         answer.citations = (meta.citations as ChatCitation[]) || []
         answer.actions = (meta.actions as ChatBubble['actions']) || []
         answer.suggestions = (meta.suggestions as ChatBubble['suggestions']) || []
-        answer.id = String(meta.session_id || answer.id)
         scrollToBottom()
       },
       onDelta: (piece) => {
@@ -94,10 +115,17 @@ function stop(): void {
   controller?.abort()
   sending.value = false
   const last = bubbles.value[bubbles.value.length - 1]
-  if (last && last.streaming) {
+  if (last?.streaming) {
     last.streaming = false
     last.content += '\n\n（已停止生成）'
   }
+}
+
+function resetChat(): void {
+  controller?.abort()
+  bubbles.value = []
+  sessionId.value = ''
+  sessionStorage.removeItem('fresh_chat_session')
 }
 
 async function feedback(bubble: ChatBubble, value: 1 | -1): Promise<void> {
@@ -111,11 +139,25 @@ async function feedback(bubble: ChatBubble, value: 1 | -1): Promise<void> {
   }
 }
 
+async function copyAnswer(bubble: ChatBubble): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(bubble.content)
+    copied.value = bubble.id
+    // 反馈自熄：2.5s 后自动恢复
+    window.setTimeout(() => {
+      if (copied.value === bubble.id) copied.value = ''
+    }, 2500)
+  } catch (err) {
+    console.error('[chat] 复制失败', err)
+  }
+}
+
 function toggleCite(id: string): void {
   expanded.value[id] = !expanded.value[id]
 }
 
 onMounted(() => {
+  void loadPresets()
   const q = route.query.q as string | undefined
   if (q) void send(q)
 })
@@ -126,172 +168,222 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-paper">
-    <header class="sticky top-0 z-20 flex items-center gap-2 border-b border-paper-line bg-white/95 px-4 py-3 backdrop-blur">
-      <button class="rounded-lg p-1.5 text-ink-800" @click="router.back()">
-        <ArrowLeft class="h-5 w-5" />
+  <div class="flex min-h-[calc(100vh-86px)] flex-col bg-paper">
+    <!-- 吸顶搜索头 -->
+    <header
+      class="sticky top-0 z-20 flex items-center gap-2 bg-paper/92 px-4 py-2.5 backdrop-blur"
+      style="box-shadow: 0 1px 0 rgba(17, 17, 16, 0.045)"
+    >
+      <SearchPill class="flex-1" compact placeholder="继续问：材料、宿舍、缴费…" action-label="提问" @submit="send" />
+      <button
+        class="tap grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[rgb(17_17_16_/_0.035)] text-ink-800"
+        aria-label="新对话"
+        @click="resetChat"
+      >
+        <Plus class="h-[17px] w-[17px]" :stroke-width="2" />
       </button>
-      <div class="flex min-w-0 flex-1 items-center gap-2">
-        <div class="relative grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-teal-500">
-          <Sparkles class="h-4 w-4 text-white" />
-          <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
-        </div>
-        <div class="min-w-0">
-          <p class="truncate text-[14px] font-semibold text-ink-900">迎新智能助手</p>
-          <p class="text-[10px] text-muted-400">基于学校知识库 · 回答附来源</p>
-        </div>
-      </div>
-      <a class="flex shrink-0 items-center gap-1 rounded-lg bg-paper-soft px-2 py-1.5 text-[10px] text-muted-500" href="tel:02588880123">
-        <Phone class="h-3 w-3" /> 热线
-      </a>
     </header>
 
-    <!-- 消息区 -->
-    <div ref="scrollBox" class="flex-1 space-y-4 overflow-y-auto px-4 py-4 pb-32">
-      <div v-if="!bubbles.length" class="pt-6">
-        <div class="card p-5 text-center">
-          <div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-teal-500">
-            <Sparkles class="h-5 w-5 text-white" />
-          </div>
-          <p class="mt-3 text-[15px] font-semibold text-ink-900">有什么可以帮你？</p>
-          <p class="mt-1 text-[11.5px] leading-relaxed text-muted-500">
-            报到材料、宿舍安排、缴费方式、接站交通……我都能基于学校官方资料回答，并告诉你出处。
+    <div ref="scrollBox" class="flex-1 overflow-y-auto px-4 py-3">
+      <!-- 空态：分组快捷问题 -->
+      <div v-if="!hasChat">
+        <div
+          class="relative overflow-hidden rounded-2xl px-4 py-5 text-white"
+          style="background: linear-gradient(145deg, rgb(var(--brand-400)) 0%, rgb(var(--brand-600)) 78%, rgb(var(--brand-700)) 100%)"
+        >
+          <div class="absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/15 blur-2xl" />
+          <Sparkles class="h-5 w-5" :stroke-width="2" />
+          <p class="mt-2 text-[15px] font-semibold">有什么可以帮你？</p>
+          <p class="mt-1 text-[11.5px] leading-relaxed text-white/75 pretty">
+            报到材料、宿舍安排、缴费方式、接站交通，都基于学校官方资料回答，并告诉你出处。
           </p>
         </div>
 
-        <div class="mt-4 space-y-2">
-          <p class="px-1 text-[11px] font-medium text-muted-400">你可以这样问</p>
-          <button
-            v-for="p in presets"
-            :key="p"
-            class="card tap flex w-full items-center gap-2 px-4 py-3 text-left"
-            @click="send(p)"
-          >
-            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-50 text-[10px] text-brand-600">Q</span>
-            <span class="min-w-0 flex-1 text-[12.5px] text-ink-800">{{ p }}</span>
-          </button>
+        <div v-for="group in groups" :key="group.key" class="mt-4">
+          <p class="px-1 text-[11px] font-medium text-muted-400">{{ group.label }}</p>
+          <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+            <button
+              v-for="q in group.questions"
+              :key="q"
+              class="tap rounded-xl bg-paper-soft px-2.5 py-2 text-left shadow-card"
+              @click="send(q)"
+            >
+              <span class="line-clamp-2 text-[11px] leading-[1.5] text-ink-800 pretty">{{ q }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div v-if="recent.length" class="mt-4">
+          <p class="px-1 text-[11px] font-medium text-muted-400">最近问过</p>
+          <div class="no-scrollbar mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
+            <button
+              v-for="q in recent"
+              :key="q"
+              class="tap shrink-0 rounded-full bg-[rgb(17_17_16_/_0.035)] px-2.5 py-1.5 text-[11px] text-ink-800"
+              @click="send(q)"
+            >
+              {{ q }}
+            </button>
+          </div>
         </div>
       </div>
 
+      <!-- 对话 -->
       <template v-for="b in bubbles" :key="b.id">
-        <!-- 用户 -->
-        <div v-if="b.role === 'user'" class="flex justify-end">
-          <div class="max-w-[80%] rounded-2xl rounded-tr-md bg-brand-500 px-3.5 py-2.5 text-[13px] leading-relaxed text-white shadow-float">
+        <div v-if="b.role === 'user'" class="mt-3 flex justify-end">
+          <div
+            class="max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2.5 text-[13px] leading-relaxed text-white"
+            style="background: rgb(var(--brand-500))"
+          >
             {{ b.content }}
           </div>
         </div>
 
-        <!-- 助手 -->
-        <div v-else class="flex gap-2">
-          <div class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-teal-500">
-            <Sparkles class="h-3.5 w-3.5 text-white" />
+        <article v-else class="mt-3 rounded-2xl bg-paper-soft px-3.5 py-3 shadow-card">
+          <div class="flex items-center gap-1.5">
+            <span
+              class="grid h-5 w-5 place-items-center rounded-full text-white"
+              style="background: linear-gradient(145deg, rgb(var(--brand-400)), rgb(var(--brand-600)))"
+            >
+              <Sparkles class="h-3 w-3" :stroke-width="2.2" />
+            </span>
+            <span class="text-[10.5px] font-medium text-muted-400">AI 助手</span>
+            <button
+              v-if="b.content && !b.streaming"
+              class="tap ml-auto flex items-center gap-0.5 text-[10px] text-muted-400"
+              @click="copyAnswer(b)"
+            >
+              <Check v-if="copied === b.id" class="h-3 w-3 text-teal-600 spring-pop i-inline" />
+              <Copy v-else class="h-3 w-3 i-inline" />
+              {{ copied === b.id ? '已复制' : '复制' }}
+            </button>
           </div>
-          <div class="min-w-0 flex-1">
-            <div class="rounded-2xl rounded-tl-md bg-white px-3.5 py-3 shadow-card">
-              <p class="whitespace-pre-wrap text-[13px] leading-[1.75] text-ink-800">
-                {{ b.content }}<span v-if="b.streaming" class="ml-0.5 inline-block h-3.5 w-[2px] animate-blink bg-brand-500 align-middle" />
-              </p>
 
-              <div v-if="b.streaming && !b.content" class="flex items-center gap-1.5 py-1 text-[11px] text-muted-400">
-                <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-400" />
-                正在检索学校资料…
-              </div>
+          <p class="mt-2 whitespace-pre-wrap text-[13px] leading-[1.78] text-ink-800 pretty">
+            <span
+              v-for="c in chars(b)"
+              :key="c.index"
+              :class="b.streaming ? 'char-in' : ''"
+              :style="b.streaming ? { animationDelay: `${(c.index % 24) * 30}ms` } : undefined"
+            >{{ c.text }}</span>
+            <span
+              v-if="b.streaming"
+              class="ml-0.5 inline-block h-3.5 w-[2px] animate-blink align-middle"
+              style="background: rgb(var(--brand-500))"
+            />
+          </p>
 
-              <!-- 引用 -->
-              <div v-if="b.citations && b.citations.length" class="mt-2.5 border-t border-paper-line pt-2">
-                <button class="flex w-full items-center justify-between text-left" @click="toggleCite(b.id)">
-                  <span class="flex items-center gap-1 text-[10.5px] font-medium text-brand-600">
-                    <BookOpen class="h-3 w-3" /> {{ b.citations.length }} 条来源
-                  </span>
-                  <ChevronDown class="h-3 w-3 text-muted-400 transition-transform" :class="expanded[b.id] ? 'rotate-180' : ''" />
-                </button>
-                <div v-if="expanded[b.id]" class="mt-1.5 space-y-1.5">
-                  <div v-for="c in b.citations" :key="c.index" class="rounded-lg bg-paper-soft px-2.5 py-2">
+          <p v-if="b.streaming && !b.content" class="mt-2 flex items-center gap-1.5 text-[11px] text-muted-400">
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-400" />
+            正在检索学校资料…
+          </p>
+
+          <!-- 引用 -->
+          <div v-if="b.citations?.length" class="mt-2.5">
+            <button
+              class="flex w-full items-center justify-between rounded-lg bg-[rgb(17_17_16_/_0.03)] px-2.5 py-1.5"
+              @click="toggleCite(b.id)"
+            >
+              <span class="flex items-center gap-1 text-[10.5px] font-medium text-brand-600">
+                <BookOpen class="h-3 w-3 i-inline" /> {{ b.citations.length }} 条来源
+              </span>
+              <ChevronDown
+                class="h-3 w-3 text-muted-400 transition-transform duration-300 i-inline"
+                :class="expanded[b.id] ? 'rotate-180' : ''"
+              />
+            </button>
+            <div class="collapse-grid" :class="expanded[b.id] ? 'is-open' : ''">
+              <div>
+                <div class="space-y-1.5 pt-1.5">
+                  <div v-for="c in b.citations" :key="c.index" class="rounded-lg bg-paper px-2.5 py-2">
                     <p class="text-[10.5px] font-medium text-ink-800">
-                      <span class="num mr-1 text-brand-600">[{{ c.index }}]</span>{{ c.document_title }}
-                      <span v-if="c.page_no" class="text-muted-400">· 第 {{ c.page_no }} 页</span>
+                      <span class="mr-1 text-brand-600 tnum">[{{ c.index }}]</span>{{ c.document_title }}
+                      <span v-if="c.page_no" class="text-muted-400 tnum">· 第 {{ c.page_no }} 页</span>
                     </p>
-                    <p class="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-muted-500">{{ c.snippet }}</p>
+                    <p class="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-muted-500 pretty">
+                      {{ c.snippet }}
+                    </p>
                   </div>
                 </div>
               </div>
-
-              <!-- 可点击办理 -->
-              <div v-if="b.actions && b.actions.length" class="mt-2.5 flex flex-wrap gap-2">
-                <button
-                  v-for="a in b.actions"
-                  :key="a.type"
-                  class="rounded-lg border border-brand-200 bg-brand-50/70 px-2.5 py-1.5 text-[11px] font-medium text-brand-600 active:scale-[0.98]"
-                  @click="router.push(a.path)"
-                >
-                  {{ a.label }} →
-                </button>
-              </div>
-
-              <!-- 兜底建议 -->
-              <div v-if="b.suggestions && b.suggestions.length" class="mt-2.5 rounded-lg bg-amber-50/70 px-2.5 py-2">
-                <p class="text-[10px] font-medium text-amber-700">相关问题</p>
-                <button
-                  v-for="s in b.suggestions"
-                  :key="s.id"
-                  class="mt-1 block w-full text-left text-[10.5px] leading-relaxed text-muted-600"
-                  @click="send(s.question)"
-                >
-                  · {{ s.question }}
-                </button>
-              </div>
-            </div>
-
-            <div v-if="!b.streaming && b.messageId" class="mt-1.5 flex items-center gap-1 pl-1">
-              <button
-                class="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] transition"
-                :class="b.feedback === 1 ? 'text-emerald-600' : 'text-muted-400'"
-                @click="feedback(b, 1)"
-              >
-                <ThumbsUp class="h-3 w-3" /> 有帮助
-              </button>
-              <button
-                class="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] transition"
-                :class="b.feedback === -1 ? 'text-red-500' : 'text-muted-400'"
-                @click="feedback(b, -1)"
-              >
-                <ThumbsDown class="h-3 w-3" /> 不准确
-              </button>
             </div>
           </div>
-        </div>
+
+          <!-- 可点击办理 -->
+          <div v-if="b.actions?.length" class="mt-2.5 flex flex-wrap gap-1.5">
+            <button
+              v-for="a in b.actions"
+              :key="a.type"
+              class="tap rounded-full px-2.5 py-1 text-[11px] font-medium"
+              style="color: rgb(var(--brand-600)); box-shadow: inset 0 0 0 1px rgb(var(--brand-500) / 0.35)"
+              @click="router.push(a.path)"
+            >
+              {{ a.label }} →
+            </button>
+          </div>
+
+          <!-- 兜底建议 -->
+          <div v-if="b.suggestions?.length" class="mt-2 rounded-lg bg-[rgb(245_158_11_/_0.08)] px-2.5 py-2">
+            <p class="text-[10px] font-medium text-amber-700">相关问题</p>
+            <button
+              v-for="s in b.suggestions"
+              :key="s.id"
+              class="mt-1 block w-full text-left text-[10.5px] leading-relaxed text-muted-600 pretty"
+              @click="send(s.question)"
+            >
+              {{ s.question }}
+            </button>
+          </div>
+
+          <div v-if="!b.streaming && b.messageId" class="mt-2 flex items-center gap-2">
+            <button
+              class="tap flex items-center gap-0.5 text-[10px]"
+              :class="b.feedback === 1 ? 'text-teal-600' : 'text-muted-400'"
+              @click="feedback(b, 1)"
+            >
+              <ThumbsUp class="h-3 w-3 i-inline" :class="b.feedback === 1 ? 'spring-pop' : ''" /> 有帮助
+            </button>
+            <button
+              class="tap flex items-center gap-0.5 text-[10px]"
+              :class="b.feedback === -1 ? 'text-[#E5484D]' : 'text-muted-400'"
+              @click="feedback(b, -1)"
+            >
+              <ThumbsDown class="h-3 w-3 i-inline" :class="b.feedback === -1 ? 'spring-pop' : ''" /> 没帮助
+            </button>
+          </div>
+        </article>
       </template>
     </div>
 
-    <!-- 输入区 -->
-    <footer class="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-paper-line bg-white/95 px-3 py-2.5 backdrop-blur safe-bottom">
-      <div class="flex items-end gap-2">
-        <textarea
+    <!-- 输入条：sticky 贴在底栏之上，不覆盖 Tab -->
+    <footer class="sticky bottom-0 z-10 bg-paper/95 px-3 pb-2 pt-2 backdrop-blur">
+      <form class="pill items-end" @submit.prevent="send()">
+        <input
           v-model="input"
-          rows="1"
-          class="field max-h-24 min-h-[42px] flex-1 resize-none py-2.5 text-[13px]"
-          placeholder="问问报到材料、宿舍、缴费…"
-          @keydown.enter.exact.prevent="send()"
+          placeholder="输入你的问题，例如：学费怎么交"
+          enterkeyhint="send"
+          class="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] text-ink-800 outline-none placeholder:text-muted-400"
         />
         <button
           v-if="sending"
-          class="tap grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-ink-900 text-white"
+          type="button"
+          class="tap grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[rgb(17_17_16_/_0.08)] text-ink-800"
+          aria-label="停止生成"
           @click="stop"
         >
-          <Square class="h-4 w-4" />
+          <Square class="h-3.5 w-3.5" :stroke-width="2.4" />
         </button>
         <button
           v-else
-          class="tap grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-brand-500 text-white shadow-float disabled:opacity-40"
+          type="submit"
+          class="tap grid h-9 w-9 shrink-0 place-items-center rounded-full text-white disabled:opacity-40"
+          style="background: linear-gradient(145deg, rgb(var(--brand-400)), rgb(var(--brand-600)))"
           :disabled="!input.trim()"
-          @click="send()"
+          aria-label="发送"
         >
-          <Send class="h-4 w-4" />
+          <Send class="h-4 w-4" :stroke-width="2.2" />
         </button>
-      </div>
-      <p class="mt-1.5 text-center text-[9.5px] text-muted-400">
-        回答由 AI 依据学校资料生成，重要事项请以官方通知为准
-      </p>
+      </form>
     </footer>
   </div>
 </template>

@@ -1,26 +1,36 @@
 import animate from 'tailwindcss-animate'
 
+/**
+ * 色板约定：
+ * - brand 全部走 CSS 变量（由学校 theme_color 派生），因此必须写成通道值 + <alpha-value>，
+ *   否则 `bg-brand-50/60` 这类带透明度的既有写法会失效。
+ * - 去边框：靠 1%–3% 的明度差分层，ink/paper 都不含纯黑 #000。
+ */
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        ink: { 950: '#070C16', 900: '#0B1220', 800: '#141E33', 700: '#1E2B45' },
-        paper: { DEFAULT: '#F4F6FB', soft: '#FAFBFE', line: '#E6EBF4' },
+        ink: { 950: '#0b0b0a', 900: '#151515', 800: '#20201e', 700: '#2c2c29' },
+        paper: {
+          DEFAULT: '#f5f5f3',
+          soft: '#fcfcfb',
+          line: 'rgba(17, 17, 16, 0.055)',
+        },
         brand: {
-          50: '#EEF3FF',
-          100: '#DCE6FF',
-          200: '#B9CEFF',
-          300: '#8FAEFF',
-          400: '#5B86FF',
-          500: '#1E5EFF',
-          600: '#1449D6',
-          700: '#0E379F',
-          900: '#081D52',
+          50: 'rgb(var(--brand-50) / <alpha-value>)',
+          100: 'rgb(var(--brand-100) / <alpha-value>)',
+          200: 'rgb(var(--brand-200) / <alpha-value>)',
+          300: 'rgb(var(--brand-300) / <alpha-value>)',
+          400: 'rgb(var(--brand-400) / <alpha-value>)',
+          500: 'rgb(var(--brand-500) / <alpha-value>)',
+          600: 'rgb(var(--brand-600) / <alpha-value>)',
+          700: 'rgb(var(--brand-700) / <alpha-value>)',
+          900: 'rgb(var(--brand-700) / <alpha-value>)',
         },
         teal: { 400: '#33D2BE', 500: '#00C2A8', 600: '#00A08B' },
-        muted: { 400: '#94A3B8', 500: '#64748B', 600: '#475569' },
+        muted: { 400: '#9a9a94', 500: '#6b6b66', 600: '#4a4a46' },
       },
       fontFamily: {
         sans: ['"PingFang SC"', '"Microsoft YaHei"', '"Noto Sans SC"', 'system-ui', 'sans-serif'],
@@ -28,8 +38,12 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'Consolas', 'monospace'],
       },
       boxShadow: {
-        card: '0 2px 8px rgba(11,18,32,0.04), 0 12px 32px -18px rgba(11,18,32,0.22)',
-        float: '0 8px 30px -12px rgba(30,94,255,0.45)',
+        card: '0 1px 2px rgba(17,17,16,0.03), 0 12px 28px -20px rgba(17,17,16,0.18)',
+        float: '0 8px 30px -14px rgb(var(--brand-500) / 0.45)',
+        ring: '0 0 0 1px rgb(var(--brand-500) / 0.35), 0 0 0 4px rgb(var(--brand-500) / 0.1)',
+      },
+      transitionTimingFunction: {
+        silk: 'cubic-bezier(.215,.61,.355,1)',
       },
       keyframes: {
         'fade-up': {
@@ -47,6 +61,27 @@ export default {
           '50%': { transform: 'translateY(-6px)' },
         },
         blink: { '0%,100%': { opacity: '1' }, '50%': { opacity: '0.2' } },
+        // 流式字：从模糊到清晰，配合 30ms 逐字错开
+        'char-in': {
+          '0%': { opacity: '0', filter: 'blur(6px)', transform: 'translateY(1px)' },
+          '100%': { opacity: '1', filter: 'blur(0)', transform: 'translateY(0)' },
+        },
+        // 欠阻尼微弹：对勾 / 点赞（380/18 的近似）
+        'spring-pop': {
+          '0%': { transform: 'scale(0.7)' },
+          '55%': { transform: 'scale(1.06)' },
+          '78%': { transform: 'scale(0.985)' },
+          '100%': { transform: 'scale(1)' },
+        },
+        // 过阻尼零回弹：拖拽松手（1200/80 的近似，单调收敛）
+        'settle': {
+          '0%': { transform: 'scale(1.03)', opacity: '0.9' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
+        },
+        breathe: {
+          '0%,100%': { boxShadow: '0 6px 18px -6px rgb(var(--brand-500) / 0.5), 0 0 0 0 rgb(var(--brand-500) / 0.28)' },
+          '50%': { boxShadow: '0 10px 26px -8px rgb(var(--brand-500) / 0.62), 0 0 0 8px rgb(var(--brand-500) / 0)' },
+        },
       },
       animation: {
         'fade-up': 'fade-up 0.5s cubic-bezier(0.22,1,0.36,1) both',
@@ -54,6 +89,10 @@ export default {
         'pop-in': 'pop-in 0.35s cubic-bezier(0.22,1,0.36,1) both',
         float: 'float 4s ease-in-out infinite',
         blink: 'blink 1s steps(2) infinite',
+        'char-in': 'char-in 90ms cubic-bezier(.215,.61,.355,1) both',
+        'spring-pop': 'spring-pop 420ms cubic-bezier(.215,.61,.355,1) both',
+        settle: 'settle 260ms cubic-bezier(.16,.84,.44,1) both',
+        breathe: 'breathe 4s ease-in-out infinite',
       },
     },
   },

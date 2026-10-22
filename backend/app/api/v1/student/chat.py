@@ -57,6 +57,37 @@ async def ask_stream(
     return StreamingResponse(generator(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
+@router.get("/presets", summary="分组快捷问题（来自本校热门 FAQ）")
+async def chat_presets(
+    student: Student = Depends(get_current_student), db: AsyncSession = Depends(get_db)
+):
+    """按 FAQ 分类聚合成 4 组，每组最多 4 条，供聊天页空态展示。
+
+    前端不再硬编码问题，学校补 FAQ 后聊天页自动更新。
+    """
+    rows = (
+        await db.execute(
+            select(Faq)
+            .where(Faq.school_id == student.school_id, Faq.is_active.is_(True))
+            .order_by(Faq.is_hot.desc(), Faq.sort_order)
+            .limit(60)
+        )
+    ).scalars().all()
+
+    groups: dict[str, list[str]] = {}
+    for faq in rows:
+        label = (faq.category or "常见问题").strip()
+        bucket = groups.setdefault(label, [])
+        if len(bucket) < 4 and faq.question not in bucket:
+            bucket.append(faq.question)
+
+    ordered = sorted(groups.items(), key=lambda kv: -len(kv[1]))[:4]
+    return [
+        {"key": f"g{idx}", "label": label, "questions": questions}
+        for idx, (label, questions) in enumerate(ordered, start=1)
+    ]
+
+
 @router.get("/sessions", response_model=list[ChatSessionOut], summary="我的会话列表")
 async def my_sessions(
     student: Student = Depends(get_current_student), db: AsyncSession = Depends(get_db)

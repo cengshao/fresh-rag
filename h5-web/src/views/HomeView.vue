@@ -1,32 +1,43 @@
 <script setup lang="ts">
+/**
+ * 报到首页：美团式信息服务聚合。
+ * 结构：定位栏 → 搜索 → 金刚区 → 进度卡 → 待办 / 公告 / 热门问题 → 校园服务 → 折叠流程
+ */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  ArrowRight, Bell, ChevronRight, CircleAlert, Clock3, MapPin, QrCode, Sparkles, Upload,
+  BedDouble, ChevronDown, ClipboardList, CreditCard, HeartHandshake, Map as MapIcon,
+  Phone, Sparkles, Stethoscope, Train, Upload, UtensilsCrossed, Wallet,
 } from 'lucide-vue-next'
-import ProgressRing from '@/components/ProgressRing.vue'
+import TopBar from '@/components/home/TopBar.vue'
+import SearchPill from '@/components/home/SearchPill.vue'
+import ServiceGrid, { type ServiceItem } from '@/components/home/ServiceGrid.vue'
+import ProgressCard from '@/components/home/ProgressCard.vue'
+import TodoCard from '@/components/home/TodoCard.vue'
+import NoticeCard from '@/components/home/NoticeCard.vue'
+import HotQuestionCard from '@/components/home/HotQuestionCard.vue'
+import ServiceRail, { type RailItem } from '@/components/home/ServiceRail.vue'
 import { api } from '@/lib/api'
-import { PROGRESS, relativeTime } from '@/lib/format'
-import { loadMe, session, toasts } from '@/lib/store'
+import { PROGRESS } from '@/lib/format'
+import { loadMe, session } from '@/lib/store'
 import type { HomeData, ProgressItem } from '@/lib/types'
 
 const router = useRouter()
 const data = ref<HomeData | null>(null)
 const loading = ref(true)
-const activeTab = ref<'steps' | 'notices'>('steps')
+const flowOpen = ref(false)
 
 const me = computed(() => session.me)
+const badges = computed(() => data.value?.badges)
+const items = computed<ProgressItem[]>(() => data.value?.progress?.items || [])
 
-const currentStep = computed<ProgressItem | null>(() => {
-  const items = data.value?.progress?.items || []
-  return items.find((i) => i.can_submit) || items.find((i) => i.status !== 'completed' && i.status !== 'verified') || null
-})
-
-const todoItems = computed(() =>
-  (data.value?.progress?.items || []).filter((i) => i.status === 'rejected' || i.can_submit),
+const currentStep = computed<ProgressItem | null>(
+  () => items.value.find((i) => i.can_submit) || null,
 )
-
-const rejected = computed(() => todoItems.value.some((t) => t.status === 'rejected'))
+const rejected = computed(() => items.value.some((i) => i.status === 'rejected'))
+const allDone = computed(() => items.value.length > 0 && items.value.every(
+  (i) => i.status === 'completed' || i.status === 'verified',
+))
 
 const countdownText = computed(() => {
   const d = data.value?.countdown_days
@@ -37,13 +48,36 @@ const countdownText = computed(() => {
   return '迎新季进行中'
 })
 
-const quickActions = [
-  { label: '报到码', desc: '向工作人员出示', icon: QrCode, to: '/checkin-code', color: 'from-brand-500 to-brand-600', wide: true },
-  { label: '地图导航', desc: '找报到点', icon: MapPin, to: '/map', color: 'from-teal-500 to-teal-600', wide: false },
-  { label: 'AI 助手', desc: '随时提问', icon: Sparkles, to: '/chat', color: 'from-amber-500 to-amber-600', wide: false },
-  { label: '材料上传', desc: '证件拍照', icon: Upload, to: '/flow', color: 'from-amber-500 to-amber-600', wide: false },
-  { label: '通知公告', desc: '报到须知', icon: Bell, to: '/notices', color: 'from-ink-700 to-ink-900', wide: false },
-]
+const schoolName = computed(
+  () => data.value?.school?.short_name || data.value?.school?.name || me.value?.school?.short_name || '本校',
+)
+const campusName = computed(() => String(data.value?.campus?.name || ''))
+
+/** 8 个业务入口：材料/缴费按当前环节打「必办」，其余按待办数打角标 */
+const services = computed<ServiceItem[]>(() => {
+  const mustDo = badges.value?.must_do || []
+  const materialBadge = badges.value?.pending_materials
+  return [
+    { key: 'flow', label: '报到流程', icon: ClipboardList, to: '/flow', primary: true, badge: mustDo.includes('flow') ? '必办' : undefined },
+    { key: 'material', label: '材料上传', icon: Upload, to: '/flow', hue: '#F97316', badge: materialBadge ? String(materialBadge) : undefined },
+    { key: 'dorm', label: '选宿舍', icon: BedDouble, to: '/dorm', hue: '#0EA5E9' },
+    { key: 'payment', label: '缴费', icon: CreditCard, to: '/flow', hue: '#22C55E', badge: mustDo.includes('payment') ? '必办' : undefined },
+    { key: 'map', label: '校园地图', icon: MapIcon, to: '/map', hue: '#8B5CF6' },
+    { key: 'request', label: '绿色通道', icon: HeartHandshake, to: '/request', hue: '#EC4899', badge: badges.value?.pending_requests ? String(badges.value.pending_requests) : undefined },
+    { key: 'arrival', label: '到站登记', icon: Train, to: '/arrival', hue: '#14B8A6' },
+    { key: 'chat', label: 'AI 问答', icon: Sparkles, to: '/chat', hue: '#6366F1' },
+  ]
+})
+
+const railItems = computed<RailItem[]>(() => {
+  const hotline = data.value?.school?.hotline || ''
+  return [
+    { key: 'canteen', label: '食堂', hint: '报到日延长营业', icon: UtensilsCrossed, hue: '#F59E0B', to: '/map' },
+    { key: 'clinic', label: '校医院', hint: '体检与就诊', icon: Stethoscope, hue: '#10B981', to: '/map' },
+    { key: 'hotline', label: '迎新热线', hint: hotline || '以学校公布为准', icon: Phone, hue: '#3B82F6', href: hotline ? `tel:${hotline}` : undefined, to: hotline ? undefined : '/notices' },
+    { key: 'fee', label: '缴费说明', hint: '线上与现场', icon: Wallet, hue: '#8B5CF6', to: '/flow' },
+  ]
+})
 
 async function load(): Promise<void> {
   loading.value = true
@@ -57,214 +91,102 @@ async function load(): Promise<void> {
   }
 }
 
+function ask(question: string): void {
+  router.push({ path: '/chat', query: { q: question } })
+}
+
+function openCurrent(): void {
+  if (currentStep.value) router.push(`/flow/${currentStep.value.node_id}`)
+  else router.push('/flow')
+}
+
 onMounted(load)
 </script>
 
 <template>
-  <div class="min-h-screen bg-paper">
-    <!-- 欢迎卡 -->
-    <section class="relative overflow-hidden rounded-b-[28px] px-5 pb-16 pt-10 text-white">
-      <div
-        class="absolute inset-0"
-        :style="{
-          background: `linear-gradient(150deg, ${data?.school?.theme_color || '#1E5EFF'} 0%, #123a9e 55%, #0B1220 100%)`,
-        }"
-      />
-      <div class="grain absolute inset-0 opacity-30" />
-      <div class="absolute -right-10 -top-6 h-40 w-40 rounded-full bg-teal-400/25 blur-2xl" />
-      <div class="absolute -bottom-6 -left-8 h-28 w-28 rounded-full bg-brand-300/20 blur-2xl" />
+  <div class="min-h-screen bg-paper pb-4">
+    <TopBar :school-name="schoolName" :campus-name="campusName" :unread="badges?.unread_messages || 0" />
 
-      <div class="relative">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-[11px] uppercase tracking-[0.26em] text-white/50">
-              {{ data?.school?.short_name || '启大' }} · 2026 迎新
-            </p>
-            <h1 class="display mt-2 truncate text-[26px] leading-tight">
-              {{ me?.name || '同学' }}，欢迎回家
-            </h1>
-            <p class="mt-1 truncate text-[12px] text-white/60">
-              {{ me?.department_name }} · {{ me?.class_name || me?.major_name }}
-            </p>
-          </div>
-          <div class="shrink-0">
-            <ProgressRing
-              :value="data?.progress?.percent ?? 0"
-              :sub="`${data?.progress?.completed ?? 0}/${data?.progress?.total ?? 0} 环节`"
-            />
-          </div>
-        </div>
+    <div class="px-4 pb-1 pt-2">
+      <SearchPill @submit="ask" />
+    </div>
 
-        <div class="mt-4 flex flex-wrap items-center gap-2">
-          <span class="chip bg-white/15 text-white/85">
-            <Clock3 class="h-3 w-3" />
-            {{ countdownText || '报到进行中' }}
-          </span>
-          <span v-if="me?.dorm_name" class="chip bg-white/15 text-white/85">
-            {{ me.dorm_name }} {{ me.room_no }}
-          </span>
-        </div>
-      </div>
+    <ServiceGrid :items="services" class="mt-4" />
+
+    <ProgressCard
+      class="mt-4 block"
+      :percent="data?.progress?.percent ?? 0"
+      :completed="data?.progress?.completed ?? 0"
+      :total="data?.progress?.total ?? 0"
+      :countdown-text="countdownText"
+      @action="openCurrent"
+    />
+
+    <TodoCard
+      v-if="currentStep || allDone || rejected"
+      class="mt-2.5 block"
+      :node-name="currentStep?.name || '当前环节'"
+      :rejected="rejected"
+      :done="allDone"
+      :hint="rejected ? '材料被退回，请修改后重新提交' : currentStep?.description || ''"
+      @action="openCurrent"
+    />
+
+    <section class="mt-2.5 grid grid-cols-2 gap-2.5 px-4">
+      <NoticeCard :items="data?.notices || []" @more="router.push('/notices')" />
+      <HotQuestionCard :items="data?.hot_faqs || []" @ask="ask" @more="router.push('/chat')" />
     </section>
 
-    <!-- 当前待办 -->
-    <section class="relative -mt-11 px-4">
-      <button
-        class="card flex w-full animate-pop-in items-center gap-3 p-4 text-left"
-        @click="currentStep ? router.push(`/flow/${currentStep.node_id}`) : router.push('/flow')"
-      >
-        <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" :class="rejected ? 'bg-red-50' : 'bg-brand-50'">
-          <CircleAlert v-if="rejected" class="h-5 w-5 text-red-500" />
-          <ArrowRight v-else class="h-5 w-5 text-brand-500" />
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-[11px] font-medium" :class="rejected ? 'text-red-500' : 'text-brand-600'">
-            {{ rejected ? '有环节被驳回，请修改后重新提交' : '当前待办' }}
-          </p>
-          <p class="mt-0.5 truncate text-[15px] font-semibold text-ink-900">
-            {{ currentStep ? currentStep.name : '全部环节已办理完成' }}
-          </p>
-          <p class="mt-0.5 truncate text-[11px] text-muted-500">
-            {{ currentStep ? currentStep.description : '可以前往宿舍整理行李，参加新生班会' }}
-          </p>
-        </div>
-        <ChevronRight class="h-4 w-4 shrink-0 text-muted-300" />
-      </button>
-    </section>
+    <ServiceRail :items="railItems" class="mt-2.5 block" />
 
-    <!-- 快捷入口 -->
-    <section class="mt-4 grid grid-cols-2 gap-3 px-4">
-      <RouterLink
-        v-for="a in quickActions"
-        :key="a.label"
-        :to="a.to"
-        class="card tap flex items-center gap-3 p-3.5"
-        :class="a.wide ? 'col-span-2' : ''"
-      >
-        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white" :class="a.color">
-          <component :is="a.icon" class="h-[18px] w-[18px]" />
-        </div>
-        <div class="min-w-0">
-          <p class="truncate text-[13px] font-semibold text-ink-900">{{ a.label }}</p>
-          <p class="truncate text-[10px] text-muted-400">{{ a.desc }}</p>
-        </div>
-      </RouterLink>
-    </section>
-
-    <!-- 进度 / 公告 -->
-    <section class="mt-5 px-4">
-      <div class="flex items-center gap-4 border-b border-paper-line">
-        <button
-          v-for="t in [
-            { key: 'steps', label: '报到进度' },
-            { key: 'notices', label: '通知公告' },
-          ]"
-          :key="t.key"
-          class="relative pb-2 text-[14px] font-medium transition-colors"
-          :class="activeTab === t.key ? 'text-ink-900' : 'text-muted-400'"
-          @click="activeTab = t.key as 'steps' | 'notices'"
-        >
-          {{ t.label }}
-          <span v-if="activeTab === t.key" class="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-brand-500" />
-        </button>
-        <button
-          class="ml-auto pb-2 text-[11px] text-brand-600"
-          @click="router.push(activeTab === 'steps' ? '/flow' : '/notices')"
-        >
-          全部
-        </button>
-      </div>
-
-      <div v-if="activeTab === 'steps'" class="mt-3 space-y-2">
-        <button
-          v-for="(item, idx) in (data?.progress?.items || []).slice(0, 5)"
-          :key="item.node_id"
-          class="card tap flex w-full items-center gap-3 p-3.5 text-left"
-          @click="router.push(`/flow/${item.node_id}`)"
-        >
-          <div
-            class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold"
-            :class="
-              item.status === 'completed' || item.status === 'verified'
-                ? 'bg-teal-500/15 text-teal-600'
-                : item.can_submit
-                  ? 'bg-brand-500 text-white shadow-float'
-                  : 'bg-ink-900/[0.05] text-muted-400'
-            "
-          >
-            <span v-if="item.status === 'completed' || item.status === 'verified'">✓</span>
-            <span v-else>{{ idx + 1 }}</span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
-              <p class="truncate text-[13.5px] font-medium text-ink-900">{{ item.name }}</p>
-              <span class="chip shrink-0 bg-ink-900/[0.05] text-muted-500">
-                {{ PROGRESS[item.status]?.label }}
-              </span>
-            </div>
-            <p class="mt-0.5 truncate text-[11px] text-muted-400">
-              {{ item.reject_reason || item.description }}
-            </p>
-          </div>
-          <ChevronRight class="h-4 w-4 shrink-0 text-muted-300" />
-        </button>
-        <p v-if="!(data?.progress?.items || []).length" class="py-8 text-center text-[12px] text-muted-400">
-          还没有分配到报到流程，请联系辅导员
-        </p>
-      </div>
-
-      <div v-else class="mt-3 space-y-2">
-        <button
-          v-for="n in data?.notices || []"
-          :key="n.id"
-          class="card w-full p-4 text-left"
-          @click="router.push('/notices')"
-        >
-          <div class="flex items-start gap-2">
-            <span v-if="n.is_top" class="chip shrink-0 bg-brand-50 text-brand-600">置顶</span>
-            <span
-              v-else
-              class="chip shrink-0"
-              :class="n.notice_type === 'urgent' ? 'bg-red-50 text-red-600' : 'bg-ink-900/[0.05] text-muted-500'"
-            >
-              {{ n.notice_type === 'urgent' ? '紧急' : n.notice_type === 'guide' ? '指引' : '通知' }}
+    <!-- 折叠流程：Grid 0fr→1fr，不靠 JS 算高度 -->
+    <section class="mt-2.5 px-4">
+      <div class="card overflow-hidden">
+        <button class="flex w-full items-center gap-2 px-3.5 py-3" @click="flowOpen = !flowOpen">
+          <h3 class="flex-1 text-left text-[12.5px] font-semibold text-ink-900">
+            我的报到流程
+            <span class="ml-1 text-[11px] font-normal text-muted-400 tnum">
+              {{ data?.progress?.completed ?? 0 }}/{{ data?.progress?.total ?? 0 }}
             </span>
-            <p class="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink-900">{{ n.title }}</p>
+          </h3>
+          <ChevronDown
+            class="h-4 w-4 text-muted-400 transition-transform duration-300"
+            :class="flowOpen ? 'rotate-180' : ''"
+          />
+        </button>
+
+        <div class="collapse-grid" :class="flowOpen ? 'is-open' : ''">
+          <div>
+            <ul class="space-y-0.5 px-3.5 pb-3">
+              <li v-for="item in items" :key="item.node_id">
+                <button
+                  class="flex w-full items-center gap-2.5 rounded-lg px-1 py-2 text-left"
+                  :disabled="!item.can_submit"
+                  @click="router.push(`/flow/${item.node_id}`)"
+                >
+                  <span
+                    class="h-1.5 w-1.5 shrink-0 rounded-full"
+                    :style="{
+                      background:
+                        item.status === 'completed' || item.status === 'verified'
+                          ? 'rgb(var(--brand-500))'
+                          : item.status === 'rejected'
+                            ? '#E5484D'
+                            : 'rgb(17 17 16 / 0.18)',
+                    }"
+                  />
+                  <span class="min-w-0 flex-1 truncate text-[12px] text-ink-800">{{ item.name }}</span>
+                  <span class="shrink-0 text-[10.5px] text-muted-400">
+                    {{ PROGRESS[item.status]?.label || item.status }}
+                  </span>
+                </button>
+              </li>
+            </ul>
           </div>
-          <p class="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-500">{{ n.summary }}</p>
-          <p class="mt-1.5 text-[10px] text-muted-400">{{ relativeTime(n.published_at) }}</p>
-        </button>
-        <p v-if="!(data?.notices || []).length" class="py-8 text-center text-[12px] text-muted-400">
-          暂无公告
-        </p>
+        </div>
       </div>
     </section>
 
-    <!-- 热点问答 -->
-    <section class="mt-5 px-4 pb-4">
-      <div class="mb-2 flex items-center justify-between">
-        <h2 class="flex items-center gap-1.5 text-[14px] font-semibold text-ink-900">
-          <Sparkles class="h-4 w-4 text-teal-500" />
-          大家都在问
-        </h2>
-        <button class="text-[11px] text-brand-600" @click="router.push('/chat')">去提问</button>
-      </div>
-      <div class="flex gap-2 overflow-x-auto no-scrollbar">
-        <button
-          v-for="f in data?.hot_faqs || []"
-          :key="f.id"
-          class="shrink-0 rounded-xl border border-paper-line bg-white px-3 py-2 text-left"
-          @click="router.push({ path: '/chat', query: { q: f.question } })"
-        >
-          <p class="max-w-[13rem] truncate text-[12px] text-ink-800">{{ f.question }}</p>
-          <p class="mt-0.5 text-[10px] text-muted-400">{{ f.category }}</p>
-        </button>
-      </div>
-    </section>
-
-    <p v-if="loading" class="pb-6 text-center text-[11px] text-muted-400">正在同步报到信息…</p>
-    <p v-else class="pb-8 text-center text-[10px] text-muted-400">
-      数据实时同步学校迎新平台
-    </p>
+    <p v-if="loading" class="py-6 text-center text-[11px] text-muted-400">正在加载报到信息…</p>
   </div>
 </template>

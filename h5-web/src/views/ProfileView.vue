@@ -211,11 +211,7 @@ onMounted(load)
           <span class="flex-1 text-left text-[12.5px] text-ink-800">绿色通道申请</span>
           <ChevronRight class="h-4 w-4 text-muted-300" />
         </button>
-        <button class="flex w-full items-center gap-3 px-4 py-3.5" @click="router.push('/messages')">
-          <Bell class="h-4 w-4 text-muted-400" />
-          <span class="flex-1 text-left text-[12.5px] text-ink-800">消息中心</span>
-          <ChevronRight class="h-4 w-4 text-muted-300" />
-        </button>
+
         <button class="flex w-full items-center gap-3 px-4 py-3.5" @click="router.push('/chat')">
           <ShieldCheck class="h-4 w-4 text-muted-400" />
           <span class="flex-1 text-left text-[12.5px] text-ink-800">智能问答助手</span>

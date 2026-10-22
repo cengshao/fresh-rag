@@ -88,3 +88,5 @@ class StudentMeResponse(ORMModel):
     must_change_password: bool = False
     checkin_status: str = "not_started"
     progress_percent: int = 0
+    # 学生端据此应用校色（theme_color），避免前端再打一次接口
+    school: dict = {}

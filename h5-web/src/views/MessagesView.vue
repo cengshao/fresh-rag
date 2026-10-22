@@ -90,13 +90,12 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="min-h-screen bg-paper-soft pb-8">
-    <header class="flex items-center gap-2 px-4 pt-5">
-      <button class="rounded-lg p-1.5 text-muted-500 active:bg-ink-900/5" @click="router.back()">
-        <ArrowLeft class="h-[18px] w-[18px]" />
-      </button>
-      <h1 class="text-[16px] font-semibold text-ink-900">消息中心</h1>
-      <span v-if="unread" class="tag ml-1 bg-red-50 text-[10px] text-red-500">{{ unread }} 条未读</span>
+  <div class="min-h-full bg-paper pb-4">
+    <header class="flex items-center gap-2 px-4 pb-1 pt-4">
+      <h1 class="text-[17px] font-semibold text-ink-900">消息中心</h1>
+      <span v-if="unread" class="chip bg-[rgb(229_72_77_/_0.09)] text-[10px] text-[#E5484D] tnum">
+        {{ unread }} 条未读
+      </span>
     </header>
 
     <div class="mt-3 flex gap-2 px-4">

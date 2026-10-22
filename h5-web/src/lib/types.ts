@@ -17,6 +17,12 @@ export interface StudentMe {
   must_change_password: boolean
   checkin_status: string
   progress_percent: number
+  school?: {
+    id: string
+    name: string
+    short_name: string
+    theme_color: string
+  }
 }
 
 export interface FormFieldSpec {
@@ -91,6 +97,16 @@ export interface HomeData {
   hot_faqs: { id: string; question: string; category: string }[]
   countdown_days: number | null
   guide_text: string
+  badges?: HomeBadges
+}
+
+export interface HomeBadges {
+  unread_messages: number
+  pending_materials: number
+  pending_requests: number
+  current_node_id: string | null
+  current_node_name: string
+  must_do: string[]
 }
 
 export interface MapPoint {
