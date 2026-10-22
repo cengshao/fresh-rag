@@ -1,0 +1,17 @@
+# 统一换行符：仓库内一律 LF
+# Windows 上 core.autocrlf=true 会把工作区改成 CRLF，若这些文件被复制到 Linux 服务器，
+# bash 会报 `$'\r': command not found`。这里强制脚本与配置保持 LF。
+* text=auto
+
+*.sh        text eol=lf
+*.conf      text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.sql       text eol=lf
+Dockerfile  text eol=lf
+*.md        text eol=lf
+
+*.png       binary
+*.jpg       binary
+*.pdf       binary
+*.zip       binary
