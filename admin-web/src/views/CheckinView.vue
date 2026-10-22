@@ -1,12 +1,16 @@
 <script setup lang="ts">
 /** 现场核销台：扫码/输码 → 学生信息 → 一键核验。 */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   CheckCircle2, Clock, Hash, RefreshCw, ScanLine, UserRound, X,
 } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { api } from '@/lib/api'
+import {
+  ROSTER_TTL_MS, findStudent, flushQueue, isNetworkError, loadRoster, markLocalVerified,
+  enqueue, queueCount, refreshRoster, rosterAgeMs, type RosterStudent,
+} from '@/lib/offline-roster'
 import { reportError, toast } from '@/lib/toast'
 
 interface NodeItem {
@@ -50,6 +54,90 @@ const recent = ref<{ id: string; student_name: string; node_name: string; operat
 const pendingNodes = computed(() => (result.value?.nodes || []).filter((n) => n.need_verify))
 const doneCount = computed(() => (result.value?.nodes || []).filter((n) => n.status === 'verified' || n.status === 'completed').length)
 
+/* ---------------- 离线兜底状态 ---------------- */
+const offline = ref(typeof navigator !== 'undefined' ? !navigator.onLine : false)
+const cacheCount = ref(0)
+const cacheAgeMin = ref(-1)
+const pendingSync = ref(0)
+const syncing = ref(false)
+
+function readCacheState(): void {
+  const cached = loadRoster()
+  cacheCount.value = cached?.items.length || 0
+  const age = rosterAgeMs()
+  cacheAgeMin.value = Number.isFinite(age) ? Math.floor(age / 60000) : -1
+  pendingSync.value = queueCount()
+}
+
+function cacheStale(): boolean {
+  return cacheAgeMin.value < 0 || cacheAgeMin.value * 60000 > ROSTER_TTL_MS
+}
+
+/** 拉取最新名单；失败不影响使用（可能正在断网，就用旧缓存） */
+async function syncRoster(silent = false): Promise<void> {
+  try {
+    const data = await refreshRoster()
+    offline.value = false
+    readCacheState()
+    if (!silent) toast.success(`名单已更新，共 ${data.items.length} 人`)
+  } catch (err) {
+    offline.value = true
+    readCacheState()
+    if (!silent) reportError(err, '名单更新失败，继续使用本地缓存')
+  }
+}
+
+async function syncQueue(): Promise<void> {
+  if (syncing.value || !pendingSync.value) return
+  syncing.value = true
+  try {
+    const res = await flushQueue()
+    pendingSync.value = res.remaining
+    readCacheState()
+    if (res.ok) toast.success(`已补传 ${res.ok} 条核验记录`)
+    if (res.failed) toast.error(`${res.failed} 条被服务端拒绝`, '可能已被其他工作人员核验，请人工核对')
+    if (!res.remaining) offline.value = false
+  } catch (err) {
+    reportError(err, '补传失败，稍后重试')
+  } finally {
+    syncing.value = false
+  }
+}
+
+/** 断网时用本地缓存拼出与接口一致的返回结构 */
+function fromCache(studentNo: string): Resolved | null {
+  const hit: RosterStudent | null = findStudent(studentNo)
+  if (!hit) return null
+  return {
+    student: {
+      id: hit.student_id,
+      student_no: hit.student_no,
+      name: hit.name,
+      gender: '',
+      department_name: hit.department_name,
+      class_name: hit.class_name,
+      dorm_name: hit.dorm_name,
+      room_no: hit.room_no,
+      bed_no: hit.bed_no,
+      checkin_status: hit.checkin_status,
+      progress_percent: hit.progress_percent,
+    },
+    jti: '',
+    nodes: hit.nodes.map((n) => ({
+      node_id: n.node_id,
+      code: '',
+      name: n.name,
+      node_type: 'verify',
+      status: n.status,
+      status_text: '离线缓存，可先行核验',
+      need_verify: true,
+      can_confirm: true,
+      blocked_by: [],
+    })),
+    operator: '离线模式',
+  }
+}
+
 function fmtTime(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso.slice(11, 16)
@@ -79,8 +167,20 @@ async function resolve(): Promise<void> {
     result.value = await api.post<Resolved>('/admin/checkin/resolve', payload)
     toast.success(`已找到 ${result.value.student.name}`)
   } catch (err) {
+    if (isNetworkError(err)) {
+      const local = fromCache(q)
+      if (local) {
+        result.value = local
+        offline.value = true
+        error.value = ''
+        toast.info('当前无网络，已从本地名单读取', '核验会先暂存，恢复后自动补传')
+        return
+      }
+    }
     result.value = null
-    error.value = err instanceof Error ? err.message : '查询失败'
+    error.value = isNetworkError(err)
+      ? `网络不可用，且本地名单里没有「${q}」，请确认学号或等待网络恢复`
+      : err instanceof Error ? err.message : '查询失败'
   } finally {
     loading.value = false
   }
@@ -105,6 +205,26 @@ async function confirm(node: NodeItem): Promise<void> {
     toast.success(`${result.value.student.name} · ${node.name} 已核验`)
     await loadRecent()
   } catch (err) {
+    if (isNetworkError(err) && result.value) {
+      enqueue({
+        student_id: result.value.student.id,
+        student_no: result.value.student.student_no,
+        student_name: result.value.student.name,
+        node_id: node.node_id,
+        node_name: node.name,
+        method: code.value.trim().startsWith('eyJ') ? 'qr' : 'code',
+        jti: result.value.jti,
+      })
+      markLocalVerified(result.value.student.id, node.node_id)
+      result.value.nodes = (result.value.nodes || []).map((n) =>
+        n.node_id === node.node_id ? { ...n, status: 'verified', status_text: '已暂存，待补传' } : n,
+      )
+      // 进度由 markLocalVerified 统一 +10，避免本地重复累加
+      pendingSync.value = queueCount()
+      offline.value = true
+      toast.info('核验已暂存', '网络恢复后会自动补传，可继续处理下一位')
+      return
+    }
     reportError(err, '核验失败')
   } finally {
     confirming.value = ''
@@ -117,7 +237,30 @@ function reset(): void {
   error.value = ''
 }
 
-onMounted(loadRecent)
+function handleOnline(): void {
+  offline.value = false
+  void syncRoster(true)
+  void syncQueue()
+}
+
+function handleOffline(): void {
+  offline.value = true
+  readCacheState()
+}
+
+onMounted(() => {
+  readCacheState()
+  // 预热名单：断网时才有东西可查；静默失败，不打断首屏
+  void syncRoster(true)
+  void loadRecent()
+  window.addEventListener('online', handleOnline)
+  window.addEventListener('offline', handleOffline)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('online', handleOnline)
+  window.removeEventListener('offline', handleOffline)
+})
 </script>
 
 <template>
@@ -132,6 +275,38 @@ onMounted(loadRecent)
         刷新记录
       </UiButton>
     </PageHeader>
+
+    <!-- 离线状态条：现场断网时这里是唯一的「系统还能用多久」提示 -->
+    <section
+      class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3.5 py-2.5 text-[12px]"
+      :class="offline ? 'bg-amber-50 text-amber-700' : 'bg-paper-soft text-slateish-500'"
+    >
+      <span class="flex items-center gap-1.5 font-medium">
+        <span
+          class="h-2 w-2 rounded-full"
+          :class="offline ? 'bg-amber-500' : 'bg-teal-500'"
+        />
+        {{ offline ? '离线模式' : '在线' }}
+      </span>
+
+      <span v-if="cacheCount" class="text-slateish-500">
+        本地名单 <span class="num">{{ cacheCount }}</span> 人
+        <span v-if="cacheAgeMin >= 0"> · {{ cacheAgeMin }} 分钟前更新</span>
+        <span v-if="cacheStale()" class="ml-1 text-amber-600">（偏旧，建议联网刷新）</span>
+      </span>
+      <span v-else class="text-slateish-400">尚未缓存名单，断网将无法查询</span>
+
+      <span v-if="pendingSync" class="font-medium text-amber-600">
+        待补传 <span class="num">{{ pendingSync }}</span> 条
+      </span>
+
+      <div class="ml-auto flex items-center gap-2">
+        <UiButton size="sm" variant="outline" :loading="syncing" @click="syncQueue">
+          立即补传
+        </UiButton>
+        <UiButton size="sm" variant="ghost" @click="syncRoster()">刷新名单</UiButton>
+      </div>
+    </section>
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div class="space-y-4">

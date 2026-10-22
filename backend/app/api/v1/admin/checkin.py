@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import require_perms
@@ -87,6 +89,80 @@ async def refresh_after_confirm(db: AsyncSession, school_id: uuid.UUID) -> None:
 
         get_logger(__name__).warning("刷新指标失败: %s", exc)
         await db.rollback()
+
+
+@router.get("/roster", summary="离线核销名单（断网兜底用）")
+async def roster(
+    _: User = Depends(require_perms("student:read")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """一次性拉取本校「未核验学生 + 待核验环节」，供前台缓存到本地。
+
+    设计取舍：
+    - 只返回核销必需字段（不含手机号/身份证），缓存到浏览器也安全；
+    - `can_confirm` 由服务端在真正提交时再判定，这里不做依赖计算，
+      避免断网期间缓存过期导致「本地显示可核验、提交时被拒绝」的误导；
+    - 上限 5000 条，单校规模足够，约 1MB 量级。
+    """
+    from app.models import Department, DormBuilding, FlowNode, Student, StudentFlowProgress
+
+    stmt = (
+        select(Student, Department.name, DormBuilding.name)
+        .outerjoin(Department, Department.id == Student.department_id)
+        .outerjoin(DormBuilding, DormBuilding.id == Student.dorm_building_id)
+        .where(Student.school_id == tenant.school_id, Student.is_active.is_(True))
+        .order_by(Student.student_no)
+        .limit(5000)
+    )
+    rows = (await db.execute(stmt)).all()
+    student_ids = [s.id for s, _, _ in rows]
+
+    pending: dict[uuid.UUID, list[dict]] = {}
+    if student_ids:
+        progress_rows = (
+            await db.execute(
+                select(
+                    StudentFlowProgress.student_id,
+                    FlowNode.id,
+                    FlowNode.name,
+                    StudentFlowProgress.status,
+                )
+                .join(FlowNode, FlowNode.id == StudentFlowProgress.node_id)
+                .where(
+                    StudentFlowProgress.student_id.in_(student_ids),
+                    FlowNode.need_verify.is_(True),
+                )
+            )
+        ).all()
+        for student_id, node_id, node_name, status in progress_rows:
+            if status in ("verified", "completed"):
+                continue
+            pending.setdefault(student_id, []).append(
+                {"node_id": str(node_id), "name": node_name, "status": status}
+            )
+
+    items = [
+        {
+            "student_id": str(s.id),
+            "student_no": s.student_no,
+            "name": s.name,
+            "department_name": dept_name or "",
+            "class_name": s.class_name or "",
+            "dorm_name": dorm_name or "",
+            "room_no": s.room_no or "",
+            "bed_no": s.bed_no or "",
+            "progress_percent": s.progress_percent or 0,
+            "checkin_status": s.checkin_status,
+            "nodes": pending.get(s.id, []),
+        }
+        for s, dept_name, dorm_name in rows
+    ]
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "count": len(items),
+        "items": items,
+    }
 
 
 @router.get("/board", summary="现场大屏数据")
