@@ -129,7 +129,7 @@ fi
 stage 4 "Swap"
 MEM_MB=$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo)
 SWAP_MB=$(awk '/SwapTotal/ {printf "%d", $2/1024}' /proc/meminfo)
-if [ "$MEM_MB" -lt 7800 ] && [ "$SWAP_MB" -eq 0 ]; then
+if [ "$MEM_MB" -lt 7000 ] && [ "$SWAP_MB" -eq 0 ]; then
   warn "内存 ${MEM_MB}MB 且无 swap，创建 2G（前端构建防 OOM）"
   run "fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048" || die "创建 swapfile 失败"
   run "chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile" || die "启用 swap 失败"
@@ -279,7 +279,7 @@ run "docker compose run --rm -T api python -m app.cli init-db" \
 stage 8 "构建并启动服务"
 # 2C4G 这类低配机器上，api 与 web 两个镜像会并行构建，
 # 两个 node/python 构建进程同时抢内存必然 OOM。限制为串行构建。
-if [ "$MEM_MB" -lt 8000 ]; then
+if [ "$MEM_MB" -lt 6000 ]; then
   export COMPOSE_PARALLEL_LIMIT=1
   warn "内存 ${MEM_MB}MB，已限制为串行构建（会更慢，但不会 OOM）"
 fi
