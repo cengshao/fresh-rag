@@ -299,6 +299,12 @@ fi
 
 # ---------------------------------------------------------------- 9 数据
 stage 9 "导入学校数据与索引"
+
+# 命名卷默认属主是 root，而容器内以 app(uid 10001) 运行，
+# 不修正会写不进日志、上传目录，表现为「导入成功但报告/附件写失败」。
+COMPOSE_D="docker compose -f docker-compose.yml -f deploy/compose.http.yml"
+run "$COMPOSE_D exec -T -u root api sh -c 'chown -R app:app /data/logs /data/uploads'" \
+  || warn "数据卷权限修正失败，报告与上传可能写入失败（可手动 chown）"
 if $SKIP_DATA; then
   warn "已跳过数据导入（--skip-data）"
 elif $DRY_RUN; then
