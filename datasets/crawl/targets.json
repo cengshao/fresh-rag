@@ -25,8 +25,13 @@
     {
       "code": "SDUT",
       "name": "山东理工大学",
-      "status": "todo",
-      "pages": []
+      "status": "auto-found",
+      "pages": [
+        {
+          "title": "山东理工大学财务处 · 收费信息",
+          "url": "https://cwc.sdut.edu.cn/67/list.htm"
+        }
+      ]
     },
     {
       "code": "HEBUST",
@@ -43,8 +48,13 @@
     {
       "code": "GDUFE",
       "name": "广东财经大学",
-      "status": "todo",
-      "pages": []
+      "status": "auto-found",
+      "pages": [
+        {
+          "title": "广东财经大学财务处",
+          "url": "https://cw.gdufe.edu.cn"
+        }
+      ]
     },
     {
       "code": "SCFAI",
@@ -55,8 +65,13 @@
     {
       "code": "IMU",
       "name": "内蒙古大学",
-      "status": "todo",
-      "pages": []
+      "status": "auto-found",
+      "pages": [
+        {
+          "title": "内蒙古大学 · 学生学费、住宿费缴费指南",
+          "url": "https://cwc.imu.edu.cn/info/1013/2345.htm"
+        }
+      ]
     },
     {
       "code": "USC",
