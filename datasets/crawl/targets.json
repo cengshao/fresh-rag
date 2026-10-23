@@ -1,0 +1,74 @@
+{
+  "_说明": [
+    "每所学校填 2-4 个官网页面：财务处收费公示、招生网、院系设置、联系方式。",
+    "url 必须是能直接返回 HTML 的页面；PDF/Excel 附件抓不到正文，需人工下载。",
+    "抓不到就写 <<待确认>>，脚本不会编造数字。"
+  ],
+  "schools": [
+    {
+      "code": "QZTC",
+      "name": "泉州师范学院",
+      "status": "done-manual",
+      "pages": []
+    },
+    {
+      "code": "UJS",
+      "name": "江苏大学",
+      "status": "partial",
+      "pages": [
+        {
+          "title": "2026年江苏大学收费项目和收费标准公示",
+          "url": "https://cwc.ujs.edu.cn/info/1061/7459.htm"
+        }
+      ]
+    },
+    {
+      "code": "SDUT",
+      "name": "山东理工大学",
+      "status": "todo",
+      "pages": []
+    },
+    {
+      "code": "HEBUST",
+      "name": "河北科技大学",
+      "status": "todo",
+      "pages": []
+    },
+    {
+      "code": "HBUM",
+      "name": "湖北医药学院",
+      "status": "todo",
+      "pages": []
+    },
+    {
+      "code": "GDUFE",
+      "name": "广东财经大学",
+      "status": "todo",
+      "pages": []
+    },
+    {
+      "code": "SCFAI",
+      "name": "四川美术学院",
+      "status": "todo",
+      "pages": []
+    },
+    {
+      "code": "IMU",
+      "name": "内蒙古大学",
+      "status": "todo",
+      "pages": []
+    },
+    {
+      "code": "USC",
+      "name": "南华大学",
+      "status": "todo",
+      "pages": []
+    },
+    {
+      "code": "DALU",
+      "name": "大理大学",
+      "status": "todo",
+      "pages": []
+    }
+  ]
+}
