@@ -121,11 +121,21 @@ fi
 
 # ---------------------------------------------------------------- 6. 备份
 section "备份与证书"
-if [ -d ./backups ]; then
-  latest=$(find ./backups -name '*.sql*' -mtime -2 2>/dev/null | head -n1)
-  [ -n "$latest" ] && pass "48 小时内有备份：$latest" || fail "48 小时内没有新备份"
+# backup.sh 默认写到 /data/backups；也兼容仓库内 ./backups
+BK_DIR=""
+for d in "${BACKUP_DIR:-/data/backups}" ./backups; do
+  if [ -d "$d" ]; then BK_DIR="$d"; break; fi
+done
+
+if [ -n "$BK_DIR" ]; then
+  latest=$(find "$BK_DIR" \( -name '*.dump' -o -name '*.sql*' \) -mtime -2 2>/dev/null | head -n1)
+  if [ -n "$latest" ]; then
+    pass "48 小时内有备份：$latest"
+  else
+    fail "48 小时内没有新备份（目录 $BK_DIR）"
+  fi
 else
-  warn "未找到 ./backups 目录"
+  warn "未找到备份目录（$BACKUP_DIR 或 ./backups）"
 fi
 
 CERT=$(ls -1 /etc/letsencrypt/live/*/fullchain.pem 2>/dev/null | head -n1 || true)
