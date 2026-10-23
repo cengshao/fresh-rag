@@ -16,6 +16,15 @@ BASE="${BASE%/}"
 FAIL=0
 WARN=0
 
+# 部署可能用了 HTTP 覆盖层；带上它，容器与数据库参数才和实际运行一致
+COMPOSE="docker compose -f docker-compose.yml"
+if [ -f deploy/compose.http.yml ]; then
+  COMPOSE="$COMPOSE -f deploy/compose.http.yml"
+fi
+if [ -f deploy/compose.lowmem.yml ]; then
+  COMPOSE="$COMPOSE -f deploy/compose.lowmem.yml"
+fi
+
 pass() { printf '  \033[32mPASS\033[0m  %s\n' "$1"; }
 warn() { printf '  \033[33mWARN\033[0m  %s\n' "$1"; WARN=$((WARN + 1)); }
 fail() { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; FAIL=$((FAIL + 1)); }
@@ -26,7 +35,7 @@ section() { printf '\n\033[36m== %s ==\033[0m\n' "$1"; }
 section "容器状态"
 if command -v docker >/dev/null 2>&1; then
   for name in api worker postgres redis web; do
-    state=$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk -v s="$name" '$1==s{print $2}')
+    state=$($COMPOSE ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk -v s="$name" '$1==s{print $2}')
     if [ "$state" = "running" ]; then
       pass "$name 运行中"
     else
@@ -64,8 +73,11 @@ fi
 # ---------------------------------------------------------------- 4. 数据库
 section "数据库与向量"
 if command -v docker >/dev/null 2>&1; then
+  # 用容器内的 POSTGRES_USER / POSTGRES_DB：compose 里用户名是 fresh，
+  # 硬编码 -U postgres 会报 role does not exist，进而把所有数据库检查误判为失败
   psql_q() {
-    docker compose exec -T postgres psql -U postgres -d fresh_rag -tAc "$1" 2>/dev/null | tr -d '[:space:]'
+    $COMPOSE exec -T postgres sh -c \
+      'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "$1"' sh "$1" 2>/dev/null | tr -d '[:space:]'
   }
 
   Q_EXT="SELECT count(1) FROM pg_extension WHERE extname = 'vector'"
@@ -134,7 +146,10 @@ fi
 # ---------------------------------------------------------------- 7. 测试
 section "回归测试"
 if command -v docker >/dev/null 2>&1; then
-  if docker compose exec -T api pytest -q >/tmp/pytest.out 2>&1; then
+  # 生产镜像只装运行时依赖，不含 pytest；缺了就跳过，不算失败
+  if ! $COMPOSE exec -T api python -c 'import pytest' >/dev/null 2>&1; then
+    warn "镜像内未安装 pytest（生产镜像不含测试依赖），跳过；请在开发机执行 pytest -q"
+  elif $COMPOSE exec -T api pytest -q >/tmp/pytest.out 2>&1; then
     pass "pytest 通过：$(tail -n1 /tmp/pytest.out)"
   else
     fail "pytest 失败，详见 /tmp/pytest.out"
