@@ -94,17 +94,21 @@ class PgVectorStore:
 
         # 换 embedding 模型后维度会变：`CREATE TABLE IF NOT EXISTS` 不会改列类型，
         # upsert 必然报维度不匹配，HNSW 索引也仍建在旧维度上。
-        # 这里显式比对并给出可执行的处置，而不是让它静默失败。
+        #
+        # 注意：这里必须用 SAVEPOINT 包住。PostgreSQL 中一条语句报错会让整个事务进入
+        # aborted 状态，外层即使 except 掉，最后的 COMMIT 也会变成 ROLLBACK——
+        # 之前就是因此把上面的 CREATE TABLE 一起回滚掉，导致 rag_vectors 根本不存在。
         try:
-            current = (
-                await conn.execute(
-                    text(
-                        "SELECT atttypmod FROM pg_attribute "
-                        "WHERE attrelid = :t::regclass AND attname = 'embedding'"
-                    ),
-                    {"t": VECTOR_TABLE},
-                )
-            ).scalar()
+            async with conn.begin_nested():
+                current = (
+                    await conn.execute(
+                        text(
+                            "SELECT atttypmod FROM pg_attribute "
+                            "WHERE attrelid = to_regclass(:t) AND attname = 'embedding'"
+                        ),
+                        {"t": VECTOR_TABLE},
+                    )
+                ).scalar()
             if current and int(current) != int(settings.EMBEDDING_DIM):
                 logger.error(
                     "向量维度不一致：库中=%s 配置=%s。请执行 "
@@ -112,8 +116,8 @@ class PgVectorStore:
                     "否则检索会失败。",
                     int(current), settings.EMBEDDING_DIM, VECTOR_TABLE, settings.EMBEDDING_DIM,
                 )
-        except Exception:  # noqa: BLE001 - 校验失败不应阻断启动
-            logger.warning("向量维度自检跳过（表可能尚未创建）")
+        except Exception as exc:  # noqa: BLE001 - 校验失败不应阻断启动
+            logger.warning("向量维度自检跳过：%s", exc)
 
         logger.info("pgvector 向量表就绪，维度=%s", settings.EMBEDDING_DIM)
 
