@@ -4,16 +4,21 @@
 # ---------- 管理端 ----------
 FROM node:20-alpine AS admin-build
 WORKDIR /app
+# 默认走 npmmirror：国内服务器直连 registry.npmjs.org 很慢。
+# npm 10 会把 lockfile 里的 registry.npmjs.org 自动替换成这里配置的地址。
+ARG NPM_REGISTRY=https://registry.npmmirror.com
 COPY admin-web/package.json admin-web/package-lock.json* ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund --registry="$NPM_REGISTRY"
 COPY admin-web/ ./
 RUN npm run build
 
 # ---------- 学生端 H5 ----------
 FROM node:20-alpine AS h5-build
 WORKDIR /app
+# ARG 必须在本阶段重新声明，否则继承不到上一阶段的默认值
+ARG NPM_REGISTRY=https://registry.npmmirror.com
 COPY h5-web/package.json h5-web/package-lock.json* ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund --registry="$NPM_REGISTRY"
 COPY h5-web/ ./
 RUN npm run build
 

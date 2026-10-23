@@ -6,9 +6,17 @@ ENV PIP_NO_CACHE_DIR=1 \
 
 WORKDIR /build
 COPY requirements.txt .
+
+# 默认走阿里云 PyPI 镜像：国内服务器直连 pypi.org 经常卡到超时。
+# 想用官方源，改这两个 ARG 即可（或在 compose 的 build.args 里覆盖）。
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
+ARG PIP_TRUSTED_HOST=mirrors.aliyun.com
+
 RUN python -m venv /opt/venv && \
-    /opt/venv/bin/pip install --upgrade pip && \
-    /opt/venv/bin/pip install -r requirements.txt
+    /opt/venv/bin/pip install --upgrade pip \
+        -i "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" && \
+    /opt/venv/bin/pip install -r requirements.txt \
+        -i "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST"
 
 # ---------- 运行阶段 ----------
 FROM python:3.12-slim
