@@ -128,7 +128,10 @@ for d in "${BACKUP_DIR:-/data/backups}" ./backups; do
 done
 
 if [ -n "$BK_DIR" ]; then
-  latest=$(find "$BK_DIR" \( -name '*.dump' -o -name '*.sql*' \) -mtime -2 2>/dev/null | head -n1)
+  latest=$(find "$BK_DIR" -name '*.dump' -mtime -2 2>/dev/null | head -n1)
+  if [ -z "$latest" ]; then
+    latest=$(find "$BK_DIR" -name '*.sql*' -mtime -2 2>/dev/null | head -n1)
+  fi
   if [ -n "$latest" ]; then
     pass "48 小时内有备份：$latest"
   else
