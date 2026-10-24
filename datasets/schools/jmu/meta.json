@@ -1,0 +1,56 @@
+{
+  "name": "集美大学",
+  "code": "JMU",
+  "short_name": "集大",
+  "city": "厦门",
+  "province": "福建",
+  "school_type": "综合",
+  "website": "https://www.jmu.edu.cn",
+  "address": "福建省厦门市集美区银江路",
+  "intro": "集美大学位于福建省厦门市，是一所综合类普通高等学校。",
+  "theme_color": "#1E5EFF",
+  "hotline": "",
+  "report_start": "2026-08-28",
+  "report_end": "2026-08-28",
+  "template_key": "comprehensive",
+  "admin": {
+    "username": "jmu_admin",
+    "name": "集美大学迎新管理员",
+    "phone": ""
+  },
+  "campuses": [
+    {
+      "name": "财经校区",
+      "code": "C1",
+      "address": "福建省厦门市集美区银江路",
+      "longitude": 118.097,
+      "latitude": 24.568,
+      "zoom": 15
+    },
+    {
+      "name": "印斗校区",
+      "code": "C2",
+      "address": "厦门（印斗校区，地址待确认）",
+      "longitude": 118.109,
+      "latitude": 24.576,
+      "zoom": 15
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "code": "collected",
+    "website": "collected",
+    "address": "constructed",
+    "report_start": "collected",
+    "report_end": "collected",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "departments": "pending",
+    "dorms": "pending",
+    "flow": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.jmu.edu.cn",
+    "note": "报到时间与校区名从学校官方推文提取；坐标为城市级近似值，地址仅到区/镇，需学校核对"
+  }
+}

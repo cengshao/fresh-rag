@@ -3,7 +3,17 @@
 from fastapi import APIRouter
 
 from app.api.v1.student import (
-    appointments, auth, chat, checkin, dorm, flow, home, map, messages, notice, profile,
+    appointments,
+    auth,
+    chat,
+    checkin,
+    dorm,
+    flow,
+    home,
+    map,
+    messages,
+    notice,
+    profile,
     requests,
 )
 

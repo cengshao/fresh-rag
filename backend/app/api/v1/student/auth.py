@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
@@ -13,15 +13,22 @@ from app.core.deps import get_current_student
 from app.core.exceptions import AuthError, ConsentRequiredError
 from app.core.policies import CONSENT_VERSION
 from app.core.security import (
-    create_token, decode_token, hash_password, password_strength_error, verify_password,
+    decode_token,
+    hash_password,
+    password_strength_error,
+    verify_password,
 )
 from app.db.session import get_db
 from app.models import School, Student
 from app.schemas.auth import (
-    ChangePasswordRequest, RefreshRequest, StudentLoginRequest, StudentMeResponse, TokenResponse,
+    ChangePasswordRequest,
+    RefreshRequest,
+    StudentLoginRequest,
+    StudentMeResponse,
+    TokenResponse,
 )
 from app.schemas.common import Message
-from app.services.audit import client_ip, log_action
+from app.services.audit import log_action
 from app.services.auth_service import authenticate_student, school_brief, student_tokens
 
 router = APIRouter(prefix="/auth", tags=["学生端-认证"])
@@ -62,9 +69,9 @@ async def login(
             "个人信息处理告知已更新，请重新阅读并同意",
             detail={"version": CONSENT_VERSION, "accepted": payload.consent_version},
         )
-    student.last_login_at = datetime.now(timezone.utc)
+    student.last_login_at = datetime.now(UTC)
     if student.consent_at is None:
-        student.consent_at = datetime.now(timezone.utc)
+        student.consent_at = datetime.now(UTC)
     student.consent_version = CONSENT_VERSION
     school = await school_brief(db, student.school_id)
     await log_action(
@@ -129,7 +136,7 @@ async def consent(
     db_student = (
         await db.execute(select(Student).where(Student.id == student.id))
     ).scalar_one()
-    db_student.consent_at = db_student.consent_at or datetime.now(timezone.utc)
+    db_student.consent_at = db_student.consent_at or datetime.now(UTC)
     db_student.consent_version = CONSENT_VERSION
     await db.commit()
     return Message(message="已记录同意")

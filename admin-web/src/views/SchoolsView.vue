@@ -3,9 +3,10 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  ArrowRight, KeyRound, Layers, Lock, MoreHorizontal, Plus, UserPlus,
+  ArrowRight, KeyRound, Layers, Lock, MoreHorizontal, Plus, Upload, UserPlus,
 } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
+import ImportPackDialog from '@/components/ImportPackDialog.vue'
 import SchoolWizard from '@/components/SchoolWizard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { api } from '@/lib/api'
@@ -17,6 +18,7 @@ import { reportError, toast } from '@/lib/toast'
 
 const router = useRouter()
 const wizardOpen = ref(false)
+const importOpen = ref(false)
 const loading = ref(false)
 const menuFor = ref<string>('')
 const acting = ref(false)
@@ -136,6 +138,10 @@ onMounted(load)
       description="每所学校的数据完全隔离。新建后可随时克隆其他学校的配置，或为该学校分配管理员。"
     >
       <UiButton variant="outline" :loading="loading" @click="load">刷新</UiButton>
+      <UiButton variant="outline" @click="importOpen = true">
+        <template #icon><Upload class="h-4 w-4" /></template>
+        导入数据包
+      </UiButton>
       <UiButton @click="wizardOpen = true">
         <template #icon><Plus class="h-4 w-4" /></template>
         新建学校
@@ -261,6 +267,8 @@ onMounted(load)
     </div>
 
     <SchoolWizard :open="wizardOpen" @close="wizardOpen = false" @created="load" />
+
+    <ImportPackDialog v-model="importOpen" @imported="load" />
 
     <!-- 克隆 / 管理员 弹窗 -->
     <div

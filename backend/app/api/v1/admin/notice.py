@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, or_, select
@@ -17,7 +17,12 @@ from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import Faq, Notice, User
 from app.schemas.notice import (
-    FaqCreate, FaqOut, FaqUpdate, NoticeCreate, NoticeOut, NoticeUpdate,
+    FaqCreate,
+    FaqOut,
+    FaqUpdate,
+    NoticeCreate,
+    NoticeOut,
+    NoticeUpdate,
 )
 from app.services.audit import log_action
 
@@ -70,7 +75,7 @@ async def create_notice(
         author_id=user.id, author_name=user.name or user.username,
     )
     if notice.status == "published":
-        notice.published_at = datetime.now(timezone.utc)
+        notice.published_at = datetime.now(UTC)
     db.add(notice)
     await log_action(
         db, action="create", module="notice", target=notice.title,
@@ -111,7 +116,7 @@ async def update_notice(
     for k, v in data.items():
         setattr(notice, k, v)
     if data.get("status") == "published" and notice.published_at is None:
-        notice.published_at = datetime.now(timezone.utc)
+        notice.published_at = datetime.now(UTC)
     await log_action(
         db, action="update", module="notice", target=notice.title,
         user=user, request=request, school_id=tenant.school_id,

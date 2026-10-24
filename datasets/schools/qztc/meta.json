@@ -13,6 +13,11 @@
   "report_start": "2026-09-05",
   "report_end": "2026-09-07",
   "template_key": "comprehensive",
+  "admin": {
+    "username": "qztc_admin",
+    "name": "泉州师范学院迎新管理员",
+    "phone": ""
+  },
   "campuses": [
     {
       "name": "主校区",

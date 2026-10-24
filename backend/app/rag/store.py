@@ -12,7 +12,8 @@ from __future__ import annotations
 import json
 import threading
 import uuid
-from typing import Protocol, Sequence
+from collections.abc import Sequence
+from typing import Protocol
 
 import numpy as np
 from sqlalchemy import select, text

@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import {
-  Crosshair, KeyRound, MapPin, Plus, Route, Ruler, Search, Sparkles, Trash2,
+  Crosshair, Image as ImageIcon, KeyRound, MapPin, Plus, Route, Ruler, Search, Sparkles, Trash2,
 } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import MapCanvas from '@/components/MapCanvas.vue'
+import MapCalibrator from '@/components/MapCalibrator.vue'
 import FormModal from '@/components/FormModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { api } from '@/lib/api'
-import { currentCampus, hasCampus } from '@/lib/campus'
+import { currentCampus, hasCampus, loadCampuses } from '@/lib/campus'
 import { POINT_CATEGORY } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
 import type { FieldSpec, MapPoint, MapRoute } from '@/lib/types'
@@ -38,6 +39,7 @@ const keyModal = ref(false)
 const keyDraft = ref({ js_key: '', security_code: '', web_key: '' })
 const submitting = ref(false)
 const confirmDelete = ref<{ type: 'point' | 'route'; id: string; name: string } | null>(null)
+const calibrating = ref(false)
 
 const categoryOptions = Object.entries(POINT_CATEGORY).map(([value, label]) => ({ label, value }))
 
@@ -102,6 +104,32 @@ const center = computed(() => ({
   lng: currentCampus.value?.longitude || 118.9502,
   lat: currentCampus.value?.latitude || 32.1156,
 }))
+
+/** 底图地理边界：校准后点位按图片坐标精确落位，未校准时退回点位包围盒 */
+const mapBounds = computed(() => {
+  const c = currentCampus.value
+  if (!c) return null
+  const { map_min_lng, map_min_lat, map_max_lng, map_max_lat } = c
+  if (map_min_lng == null || map_min_lat == null || map_max_lng == null || map_max_lat == null) return null
+  return { minLng: map_min_lng, minLat: map_min_lat, maxLng: map_max_lng, maxLat: map_max_lat }
+})
+
+async function saveBounds(bounds: { minLng: number; minLat: number; maxLng: number; maxLat: number }): Promise<void> {
+  const campus = currentCampus.value
+  if (!campus) return
+  try {
+    await api.put(`/admin/school/campuses/${campus.id}`, {
+      map_min_lng: Number(bounds.minLng.toFixed(7)),
+      map_min_lat: Number(bounds.minLat.toFixed(7)),
+      map_max_lng: Number(bounds.maxLng.toFixed(7)),
+      map_max_lat: Number(bounds.maxLat.toFixed(7)),
+    })
+    await loadCampuses(true)
+    toast.success('底图已校准', '点位现在会按图片坐标精确落位')
+  } catch (err) {
+    reportError(err, '保存底图校准失败')
+  }
+}
 
 async function load(): Promise<void> {
   if (!currentCampus.value) {
@@ -255,6 +283,10 @@ onMounted(load)
       title="校园地图与路线"
       description="标注建筑与报到点、绘制推荐路线。新生在 H5 端可查看点位、沿路线步行，或一键唤起高德导航。"
     >
+      <UiButton v-if="currentCampus?.base_map_image" variant="outline" size="sm" @click="calibrating = true">
+        <template #icon><ImageIcon class="h-3.5 w-3.5" /></template>
+        底图校准
+      </UiButton>
       <UiButton variant="outline" size="sm" @click="openKeys">
         <template #icon><KeyRound class="h-3.5 w-3.5" /></template>
         地图 Key
@@ -270,10 +302,24 @@ onMounted(load)
     </PageHeader>
 
     <div class="mb-3 flex flex-wrap items-center gap-2">
-      <UiBadge :tone="amap.configured ? 'green' : 'amber'" dot>
-        {{ amap.configured ? '高德地图已配置' : '示意图模式（未配置 Key）' }}
+      <UiBadge :tone="currentCampus?.base_map_image ? 'blue' : amap.configured ? 'green' : 'amber'" dot>
+        {{
+          currentCampus?.base_map_image
+            ? mapBounds
+              ? '校园底图已校准'
+              : '校园底图（未校准）'
+            : amap.configured
+              ? '高德地图已配置'
+              : '示意图模式（未配置 Key）'
+        }}
       </UiBadge>
-      <span class="text-[11px] text-slateish-400">{{ amap.message }}</span>
+      <span v-if="currentCampus?.base_map_image && !mapBounds" class="text-[11px] text-amber-600">
+        点位为近似位置，点击右上角「底图校准」可让点位与建筑严格对齐
+      </span>
+      <span v-else-if="currentCampus?.base_map_image" class="text-[11px] text-slateish-400">
+        点位已按底图边界对齐，点击图上任意位置可继续取点
+      </span>
+      <span v-else class="text-[11px] text-slateish-400">{{ amap.message }}</span>
     </div>
 
     <div v-if="!hasCampus" class="card px-6 py-10 text-center text-sm text-slateish-500">
@@ -393,6 +439,8 @@ onMounted(load)
           :routes="routes.map((r) => ({ id: r.id, polyline: r.polyline, is_recommended: r.is_recommended }))"
           :amap-key="amap.js_key"
           :security-code="amap.security_code"
+          :base-map-image="currentCampus?.base_map_image || ''"
+          :map-bounds="mapBounds"
           :selected-id="selectedId"
           height="430px"
           @pick="onPick"
@@ -482,6 +530,13 @@ onMounted(load)
         <UiButton :loading="submitting" @click="saveKeys">保存配置</UiButton>
       </template>
     </UiModal>
+
+    <MapCalibrator
+      v-model="calibrating"
+      :image="currentCampus?.base_map_image || ''"
+      :points="points"
+      @apply="saveBounds"
+    />
 
     <UiModal :model-value="Boolean(confirmDelete)" title="确认删除" width="sm" @update:model-value="confirmDelete = null">
       <p class="text-sm leading-relaxed text-slateish-600">

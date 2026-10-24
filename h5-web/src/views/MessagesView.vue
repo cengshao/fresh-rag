@@ -2,7 +2,7 @@
 /** 消息中心：分类筛选、未读高亮、点击标记已读并可跳转办理。 */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Bell, CheckCheck, ClipboardList, Info, ShieldCheck } from 'lucide-vue-next'
+import { Bell, CheckCheck, ClipboardList, Info, ShieldCheck } from 'lucide-vue-next'
 import { api } from '@/lib/api'
 import { reportError } from '@/lib/store'
 

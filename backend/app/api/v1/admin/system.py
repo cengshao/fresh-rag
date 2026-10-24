@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -16,11 +16,19 @@ from app.core.pagination import Page, PageParams
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import (
-    AuditLog, ChatMessage, ChatSession, FlowTemplate, KbDocument, Material, MapPoint,
-    Notice, Student, User,
+    AuditLog,
+    ChatMessage,
+    ChatSession,
+    FlowTemplate,
+    KbDocument,
+    MapPoint,
+    Material,
+    Notice,
+    Student,
+    User,
 )
-from app.schemas.user import AuditLogOut
 from app.schemas.common import Message
+from app.schemas.user import AuditLogOut
 from app.services.chat_service import chat_stats
 
 router = APIRouter(prefix="/system", tags=["管理端-系统设置"])
@@ -81,7 +89,7 @@ async def dashboard(
     ).scalars().first()
 
     trend: dict[str, int] = {}
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     for i in range(6, -1, -1):
         trend[(today - timedelta(days=i)).strftime("%m-%d")] = 0
     for s in students:

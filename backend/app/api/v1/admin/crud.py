@@ -22,9 +22,9 @@ from pydantic import BaseModel
 from sqlalchemy import Select, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.deps import require_perms
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.pagination import Page, PageParams, paginate
-from app.core.deps import require_perms
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import User
@@ -78,7 +78,7 @@ def build_crud_router(
         if clause is not None:
             stmt = stmt.where(clause)
         if campus_scoped and kw.get("campus_id"):
-            stmt = stmt.where(getattr(model, "campus_id") == kw["campus_id"])
+            stmt = stmt.where(model.campus_id == kw["campus_id"])
         if parent_field and kw.get("parent_id"):
             stmt = stmt.where(getattr(model, parent_field) == kw["parent_id"])
         if has_active and kw.get("is_active") is not None:

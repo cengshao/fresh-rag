@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,7 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ValidationError
 from app.core.logging import get_logger
 from app.models import (
-    CheckinPoint, FlowNode, FlowNodeDependency, FlowTemplate, Student, StudentFlowProgress,
+    CheckinPoint,
+    FlowNode,
+    FlowNodeDependency,
+    FlowTemplate,
+    Student,
+    StudentFlowProgress,
 )
 from app.schemas.flow import FlowNodeIn, FlowValidationError, FlowValidationResult
 from app.schemas.student import ProgressItem, ProgressOverview
@@ -22,7 +27,7 @@ DONE_STATUSES = ("verified", "completed")
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def validate_nodes(nodes: list[FlowNodeIn]) -> FlowValidationResult:
@@ -183,7 +188,8 @@ async def build_progress(db: AsyncSession, student: Student) -> ProgressOverview
         point_names = {p.id: p.name for p in rows}
 
     status_by_code = {
-        n.code: (by_node.get(n.id).status if by_node.get(n.id) else "pending") for n in nodes
+        n.code: (progress.status if (progress := by_node.get(n.id)) else "pending")
+        for n in nodes
     }
 
     items: list[ProgressItem] = []

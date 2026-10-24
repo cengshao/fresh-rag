@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-10-24T04:56:44+00:00",
+  "results": [
+    {
+      "school_code": "HQU",
+      "status": "blocked",
+      "reason": "目标学校未建立，需平台超管完成建校与校区配置"
+    },
+    {
+      "school_code": "XMU",
+      "status": "blocked",
+      "reason": "目标学校未建立，需平台超管完成建校与校区配置"
+    },
+    {
+      "school_code": "FZU",
+      "status": "blocked",
+      "reason": "目标学校未建立，需平台超管完成建校与校区配置"
+    },
+    {
+      "school_code": "FAFU",
+      "status": "blocked",
+      "reason": "目标学校未建立，需平台超管完成建校与校区配置"
+    },
+    {
+      "school_code": "FJUT",
+      "status": "blocked",
+      "reason": "目标学校未建立，需平台超管完成建校与校区配置"
+    },
+    {
+      "school_code": "JMU",
+      "status": "blocked",
+      "reason": "目标学校未建立，需平台超管完成建校与校区配置"
+    }
+  ],
+  "counts": {
+    "created": 0,
+    "skipped": 0,
+    "blocked": 6,
+    "failed": 0
+  },
+  "manifest_generated_at": "2026-10-24T04:53:45+00:00"
+}

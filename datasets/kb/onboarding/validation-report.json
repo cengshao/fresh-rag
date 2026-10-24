@@ -1,0 +1,22 @@
+{
+  "validated_at": "2026-10-24T04:53:45+00:00",
+  "ok": true,
+  "issues": [],
+  "summary": {
+    "documents": 8,
+    "excluded": 1,
+    "schools": {
+      "HQU": 1,
+      "XMU": 1,
+      "QZTC": 1,
+      "FZU": 1,
+      "FAFU": 1,
+      "FJUT": 1,
+      "JMU": 2
+    },
+    "characters": 35397,
+    "duplicate_candidates": 0,
+    "staging_approved": 8,
+    "production_approved": 0
+  }
+}

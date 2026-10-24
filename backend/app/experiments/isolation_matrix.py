@@ -92,7 +92,7 @@ async def run_matrix() -> dict:
 
         # 1) 本校访问：应 200
         if token_a:
-            for key, label, path in RESOURCES:
+            for _key, label, path in RESOURCES:
                 res = await c.get(
                     f"{BASE}{path}",
                     headers={"Authorization": f"Bearer {token_a}", "X-School-Id": a["id"]},
@@ -103,7 +103,7 @@ async def run_matrix() -> dict:
 
         # 2) 换学校头：越权应 404
         if token_a:
-            for key, label, path in RESOURCES:
+            for _key, label, path in RESOURCES:
                 res = await c.get(
                     f"{BASE}{path}",
                     headers={"Authorization": f"Bearer {token_a}", "X-School-Id": b["id"]},
@@ -111,12 +111,12 @@ async def run_matrix() -> dict:
                 rows.append(_row(f"跨校注入({b['code']})", "GET", path, 404, res.status_code, label))
 
         # 3) 平台超管缺学校头：应 400
-        for key, label, path in RESOURCES:
+        for _key, label, path in RESOURCES:
             res = await c.get(f"{BASE}{path}", headers={"Authorization": f"Bearer {platform}"})
             rows.append(_row("平台超管-缺学校头", "GET", path, 400, res.status_code, label))
 
         # 4) 平台超管指定学校：应 200
-        for key, label, path in RESOURCES:
+        for _key, label, path in RESOURCES:
             res = await c.get(
                 f"{BASE}{path}",
                 headers={"Authorization": f"Bearer {platform}", "X-School-Id": a["id"]},
@@ -129,7 +129,6 @@ async def run_matrix() -> dict:
                 f"{BASE}/admin/students",
                 headers={"Authorization": f"Bearer {token_b}", "X-School-Id": b["id"]},
             )
-            items = res.json().get("items", []) if res.status_code == 200 else []
             a_students = await c.get(
                 f"{BASE}/admin/students",
                 headers={"Authorization": f"Bearer {platform}", "X-School-Id": a["id"]},

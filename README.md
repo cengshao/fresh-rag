@@ -23,7 +23,7 @@
 | 学校信息 | 校名、校徽、简介、报到时间窗、迎新热线、主题色；多校区管理 |
 | 组织架构 | 院系、专业、宿舍楼、报到点，支持层级挂载与排序 |
 | 迎新流程 | 流程模板版本化管理、节点编排（表单/材料/核验/缴费/线下/提示）、前置依赖 DAG、环检测、发布与启用 |
-| 校园地图 | 高德地图标注点位与分类、绘制推荐路线、按点位自动估算距离/耗时/折线；无 Key 时使用等比示意图 |
+| 校园地图 | 支持手绘平面图作底图（两点定标配准，点位与建筑严格对齐）或高德地图标注、推荐路线与距离/耗时估算 |
 | 知识库 | 上传 PDF/Word/Excel/Markdown/HTML，自动解析切块、向量化、双路召回、重排、带引用流式问答 |
 | 新生管理 | Excel 批量导入、报到进度、材料审核、环节核验、导出统计 |
 | 现场效率 | 电子报到单（60 秒动态二维码）、扫码/输码核销、环节预约叫号、现场大屏 |
@@ -32,7 +32,7 @@
 | 消息触达 | 站内消息中心（全校/院系/个人三级受众）、未读红点、一键催办 |
 | 数据报表 | 院系完成率、环节漏斗、未报到预警名单、CSV 口径导出 |
 | AI 办事 | 回答附带可点击动作（查地图/传材料/选宿舍/开报到码）、未命中问题一键转 FAQ |
-| 平台运营 | 三套建校模板（综合/医药/艺术）、学校用量统计、配置导出导入、平台公告下发 |
+| 平台运营 | 三套建校模板（综合/医药/艺术）、学校数据包 zip 导入（校验/导入/自动建首任管理员）、学校用量统计、配置导出导入、平台公告下发 |
 | 权限与审计 | JWT + RBAC 四类角色、敏感字段 AES-GCM 加密、全量写操作审计、院系数据范围收口 |
 
 ## 目录结构
@@ -101,12 +101,12 @@ npm run dev          # http://localhost:5174/m/
 
 | 角色 | 账号 | 密码 | 能做什么 |
 | --- | --- | --- | --- |
-| 平台超管 | `admin` | `Admin@12345` | 建校、启停学校、克隆配置、跨校总览 |
-| 学校管理员 | `qmu_admin` | `School@12345` | 仅启明大学的全部配置与新生管理 |
-| 辅导员 | `counselor01` | `Counselor@123` | 启明大学材料审核与环节核验 |
-| 新生（林知遥） | `2026010101` | `010101Qm` | 启明大学报到流程 |
+| 平台超管 | `admin` | `Admin@12345` | 建校、启停学校、数据包导入、跨校总览 |
+| 学校管理员 | `qztc_admin` | `Qztc@12345` | 泉州师范学院的全部配置与新生管理（首次登录需改密） |
+| 新生（陈知遥） | `202601Q001` | `01Q001Qm` | 泉州师范学院报到流程 |
 
 > 新生初始密码规则：学号后 6 位 + `Qm`。多校下同一学号可在不同学校并存。
+> 当前库内只保留泉州师范学院（`QZTC`）与归档状态的评测语料库（`EVAL`，用于 RAG 评测，勿删）。
 
 ### 接入真实大模型
 
@@ -121,6 +121,12 @@ cp ../.env.example .env
 
 支持 `dashscope`（通义）、`deepseek`、`zhipu`、`openai` 四家 OpenAI 兼容接口。
 `LLM_PROVIDER=mock` 时使用特征哈希向量 + 抽取式回答，**无密钥也能跑通完整 RAG 链路**（仅用于演示与测试，回答质量弱于真实模型）。
+
+> **DeepSeek 没有 embedding 接口**：对话可用 DeepSeek，向量需另配 `EMBEDDING_PROVIDER=dashscope` + `EMBEDDING_API_KEY`，
+> 否则会自动降级为哈希向量（日志会打印 `回退特征哈希向量`）。
+>
+> **通义 embedding 单批上限 10 条**：需同时设置 `EMBED_BATCH_SIZE=10`（默认 16 会返回 400 并降级）。
+> 切换 embedding 模型后必须 `python -m app.cli index all` 重建索引，并重新校准 `RAG_ABSTAIN_COVERAGE`。
 
 切换模型后需重建索引：管理端「知识库 → 重建索引」，或执行 `python -m app.cli index all`。
 
@@ -168,20 +174,39 @@ python scripts/usability.py --score usability.csv
 
 ```bash
 cd backend
-pytest -q                                   # 99 项（租户隔离、核销、床位、申请、报表）
-python -m app.cli evaluate --dataset tests/rag_eval.jsonl   # RAG 评测
+pytest -q                                   # 149 项（租户隔离、核销、床位、申请、报表、拒答、迁移幂等、文件路径）
+python -m app.cli evaluate --dataset tests/rag_eval_v2.jsonl   # RAG 评测（60 条五层样本）
 python scripts/smoke_tenant.py              # 多租户端到端冒烟（需服务已启动）
 python scripts/e2e_materials.py             # 材料上传→审核链路
 ```
 
-当前基线（mock provider，10 条评测样本）：
+当前基线（mock provider，`tests/rag_eval_v2.jsonl` 60 条）：
 
 ```
-Recall@K      : 100.00%
-MRR           : 0.850
+Recall@K      : 76.67%
+MRR           : 0.756
 关键词命中率  : 100.00%
-平均检索耗时  : 6 ms
+拒答准确率    : 92.31%   （abstain 层 100%）
+平均检索耗时  : 14 ms
 ```
+
+> 拒答由 `app/rag/answerability.py` 在检索后判定，不再靠调阈值硬凑；
+> 接入真实 embedding 后需重跑评测并重新校准 `RAG_ABSTAIN_COVERAGE`。
+
+### 质量门禁（提交前自检）
+
+```bash
+# Windows
+powershell -ExecutionPolicy Bypass -File scripts/quality.ps1
+
+# macOS / Linux / CI
+bash scripts/quality.sh
+```
+
+依次执行 ruff、mypy（核心模块）、pytest + 覆盖率（门槛 60%，当前 64.96%）、
+`db-check`，以及两个前端应用的 `typecheck / lint / vitest`。
+CI 配置见 `.github/workflows/quality.yml`，不依赖 PostgreSQL / Redis / 模型 Key。
+细则见 [`docs/21-质量门禁与测试指南.md`](docs/21-质量门禁与测试指南.md)。
 
 ## 批量接入真实学校
 

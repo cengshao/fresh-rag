@@ -3,8 +3,23 @@
 from fastapi import APIRouter
 
 from app.api.v1.admin import (
-    appointments, auth, checkin, dorm, flow, knowledge, map, messages, notice, platform,
-    reports, requests, school, schools, students, system, users,
+    appointments,
+    auth,
+    checkin,
+    dorm,
+    flow,
+    knowledge,
+    map,
+    messages,
+    notice,
+    platform,
+    reports,
+    requests,
+    school,
+    schools,
+    students,
+    system,
+    users,
 )
 
 router = APIRouter()

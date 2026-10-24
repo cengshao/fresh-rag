@@ -6,12 +6,11 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.organization import Department, DormBuilding, Major
-
 from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.models.organization import Department, DormBuilding, Major
 
 PROGRESS_STATUS = ("pending", "in_progress", "submitted", "verified", "rejected", "completed", "skipped")
 
@@ -68,14 +67,14 @@ class Student(UUIDMixin, TimestampMixin, Base):
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     consent_version: Mapped[str] = mapped_column(String(20), default="")
 
-    progresses: Mapped[list["StudentFlowProgress"]] = relationship(
+    progresses: Mapped[list[StudentFlowProgress]] = relationship(
         back_populates="student", cascade="all, delete-orphan", lazy="selectin"
     )
-    department: Mapped["Department | None"] = relationship(
+    department: Mapped[Department | None] = relationship(
         lazy="selectin", foreign_keys=[department_id]
     )
-    major: Mapped["Major | None"] = relationship(lazy="selectin", foreign_keys=[major_id])
-    dorm: Mapped["DormBuilding | None"] = relationship(
+    major: Mapped[Major | None] = relationship(lazy="selectin", foreign_keys=[major_id])
+    dorm: Mapped[DormBuilding | None] = relationship(
         lazy="selectin", foreign_keys=[dorm_building_id]
     )
 

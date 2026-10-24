@@ -75,6 +75,10 @@ class CampusBase(BaseModel):
     map_provider: str = "amap"
     map_key: str = ""
     base_map_image: str = ""
+    map_min_lng: float | None = Field(default=None, ge=-180, le=180)
+    map_min_lat: float | None = Field(default=None, ge=-90, le=90)
+    map_max_lng: float | None = Field(default=None, ge=-180, le=180)
+    map_max_lat: float | None = Field(default=None, ge=-90, le=90)
     guide_text: str = ""
     sort_order: int = 0
     is_main: bool = False
@@ -95,6 +99,10 @@ class CampusUpdate(BaseModel):
     map_provider: str | None = None
     map_key: str | None = None
     base_map_image: str | None = None
+    map_min_lng: float | None = Field(default=None, ge=-180, le=180)
+    map_min_lat: float | None = Field(default=None, ge=-90, le=90)
+    map_max_lng: float | None = Field(default=None, ge=-180, le=180)
+    map_max_lat: float | None = Field(default=None, ge=-90, le=90)
     guide_text: str | None = None
     sort_order: int | None = None
     is_main: bool | None = None

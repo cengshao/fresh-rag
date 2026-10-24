@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
@@ -34,7 +34,7 @@ class FlowTemplate(UUIDMixin, TimestampMixin, Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
 
-    nodes: Mapped[list["FlowNode"]] = relationship(
+    nodes: Mapped[list[FlowNode]] = relationship(
         back_populates="template",
         cascade="all, delete-orphan",
         lazy="selectin",
@@ -73,7 +73,7 @@ class FlowNode(UUIDMixin, TimestampMixin, Base):
 
     template: Mapped[FlowTemplate] = relationship(back_populates="nodes")
 
-    dependencies: Mapped[list["FlowNodeDependency"]] = relationship(
+    dependencies: Mapped[list[FlowNodeDependency]] = relationship(
         back_populates="node",
         cascade="all, delete-orphan",
         lazy="selectin",

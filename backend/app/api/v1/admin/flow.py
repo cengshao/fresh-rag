@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
@@ -14,12 +14,16 @@ from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.pagination import Page, PageParams
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
-from app.models import FlowNode, FlowTemplate, Student, StudentFlowProgress, User
-from app.schemas.flow import (
-    FlowNodeIn, FlowTemplateCreate, FlowTemplateDetail, FlowTemplateOut,
-    FlowTemplateUpdate, FlowValidationResult,
-)
+from app.models import FlowTemplate, Student, StudentFlowProgress, User
 from app.schemas.common import Message
+from app.schemas.flow import (
+    FlowNodeIn,
+    FlowTemplateCreate,
+    FlowTemplateDetail,
+    FlowTemplateOut,
+    FlowTemplateUpdate,
+    FlowValidationResult,
+)
 from app.services.audit import log_action
 from app.services.flow_service import replace_nodes, validate_nodes
 
@@ -260,7 +264,7 @@ async def publish_template(
     if not result.valid:
         raise ValidationError("流程配置校验未通过", detail=[e.model_dump() for e in result.errors])
     tpl.status = "published"
-    tpl.published_at = datetime.now(timezone.utc)
+    tpl.published_at = datetime.now(UTC)
     await log_action(db, action="publish", module="flow", target=tpl.name, user=user, request=request)
     await db.commit()
     return Message(message="流程已发布")
@@ -293,7 +297,7 @@ async def activate_template(
             other.status = "archived"
     tpl.is_active = True
     tpl.status = "published"
-    tpl.published_at = tpl.published_at or datetime.now(timezone.utc)
+    tpl.published_at = tpl.published_at or datetime.now(UTC)
 
     # 为该校区尚未绑定模板的新生分配本流程
     students = (

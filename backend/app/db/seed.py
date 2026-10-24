@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,9 +20,25 @@ from app.core.logging import get_logger
 from app.core.security import encrypt_field, hash_password, mask_id_card
 from app.db import seed_data as D
 from app.models import (
-    Campus, CheckinPoint, Department, DormBuilding, Faq, FlowNode, FlowNodeDependency,
-    FlowTemplate, KbDocument, Major, MapPoint, MapRoute, Notice, Permission, Role, School,
-    Student, StudentFlowProgress, User,
+    Campus,
+    CheckinPoint,
+    Department,
+    DormBuilding,
+    Faq,
+    FlowNode,
+    FlowNodeDependency,
+    FlowTemplate,
+    KbDocument,
+    Major,
+    MapPoint,
+    MapRoute,
+    Notice,
+    Permission,
+    Role,
+    School,
+    Student,
+    StudentFlowProgress,
+    User,
 )
 
 logger = get_logger(__name__)
@@ -175,7 +191,7 @@ async def seed_demo_school(db: AsyncSession) -> School | None:
         school_id=sid, campus_id=main.id, name="2026 级新生报到流程", code="freshman-2026",
         version=1, status="published", is_active=True, audience="all",
         description="覆盖线上信息确认、材料上传、宿舍确认、缴费与现场核验的完整报到链路。",
-        published_at=datetime.now(timezone.utc),
+        published_at=datetime.now(UTC),
     )
     db.add(template)
     await db.flush()
@@ -230,7 +246,7 @@ async def seed_demo_school(db: AsyncSession) -> School | None:
         ))
 
     # ---- 公告与 FAQ ----
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for title, summary, ntype, is_top, content in D.NOTICES:
         db.add(Notice(
             school_id=sid, campus_id=main.id, title=title, summary=summary,

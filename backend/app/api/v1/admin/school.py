@@ -15,14 +15,32 @@ from app.core.exceptions import NotFoundError
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import (
-    Campus, CheckinPoint, Department, DormBuilding, Major, Student, User,
+    Campus,
+    CheckinPoint,
+    Department,
+    DormBuilding,
+    Major,
+    Student,
+    User,
 )
-
 from app.schemas.school import (
-    CampusCreate, CampusOut, CampusUpdate, CheckinPointCreate, CheckinPointOut,
-    CheckinPointUpdate, DepartmentCreate, DepartmentOut, DepartmentUpdate,
-    DormCreate, DormOut, DormUpdate, MajorCreate, MajorOut, MajorUpdate,
-    SchoolOut, SchoolUpdate,
+    CampusCreate,
+    CampusOut,
+    CampusUpdate,
+    CheckinPointCreate,
+    CheckinPointOut,
+    CheckinPointUpdate,
+    DepartmentCreate,
+    DepartmentOut,
+    DepartmentUpdate,
+    DormCreate,
+    DormOut,
+    DormUpdate,
+    MajorCreate,
+    MajorOut,
+    MajorUpdate,
+    SchoolOut,
+    SchoolUpdate,
 )
 from app.services.audit import log_action
 

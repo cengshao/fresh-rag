@@ -1,0 +1,56 @@
+{
+  "name": "华侨大学",
+  "code": "HQU",
+  "short_name": "华大",
+  "city": "泉州",
+  "province": "福建",
+  "school_type": "综合",
+  "website": "https://www.hqu.edu.cn",
+  "address": "福建省泉州市丰泽区城华北路（泉州校区）",
+  "intro": "华侨大学位于福建省泉州市，是一所综合类普通高等学校。",
+  "theme_color": "#1E5EFF",
+  "hotline": "",
+  "report_start": "2026-09-12",
+  "report_end": "2026-09-12",
+  "template_key": "comprehensive",
+  "admin": {
+    "username": "hqu_admin",
+    "name": "华侨大学迎新管理员",
+    "phone": ""
+  },
+  "campuses": [
+    {
+      "name": "泉州校区",
+      "code": "C1",
+      "address": "福建省泉州市丰泽区城华北路（泉州校区）",
+      "longitude": 118.641,
+      "latitude": 24.918,
+      "zoom": 15
+    },
+    {
+      "name": "厦门校区",
+      "code": "C2",
+      "address": "泉州（厦门校区，地址待确认）",
+      "longitude": 118.653,
+      "latitude": 24.926,
+      "zoom": 15
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "code": "collected",
+    "website": "collected",
+    "address": "constructed",
+    "report_start": "collected",
+    "report_end": "collected",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "departments": "pending",
+    "dorms": "pending",
+    "flow": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.hqu.edu.cn",
+    "note": "报到时间与校区名从学校官方推文提取；坐标为城市级近似值，地址仅到区/镇，需学校核对"
+  }
+}

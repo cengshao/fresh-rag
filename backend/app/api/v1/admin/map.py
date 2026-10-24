@@ -17,8 +17,14 @@ from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import Campus, MapPoint, MapRoute, SystemConfig, User
 from app.schemas.map import (
-    AmapConfigOut, AmapConfigUpdate, MapPointCreate, MapPointOut, MapPointUpdate,
-    MapRouteCreate, MapRouteOut, MapRouteUpdate,
+    AmapConfigOut,
+    AmapConfigUpdate,
+    MapPointCreate,
+    MapPointOut,
+    MapPointUpdate,
+    MapRouteCreate,
+    MapRouteOut,
+    MapRouteUpdate,
 )
 from app.services.audit import log_action
 from app.services.map_service import estimate_route, point_in_campus

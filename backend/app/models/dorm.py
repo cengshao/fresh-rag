@@ -6,7 +6,12 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    DateTime, ForeignKey, Integer, String, UniqueConstraint, Uuid,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,7 +40,7 @@ class DormRoom(UUIDMixin, TimestampMixin, Base):
     room_type: Mapped[str] = mapped_column(String(20), default="四人间")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
-    beds: Mapped[list["DormBed"]] = relationship(
+    beds: Mapped[list[DormBed]] = relationship(
         back_populates="room", cascade="all, delete-orphan", lazy="selectin"
     )
 

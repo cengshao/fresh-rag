@@ -10,7 +10,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
 
-
 SCHOOL_STATUS = ("trial", "active", "suspended", "archived")
 
 
@@ -48,7 +47,7 @@ class School(UUIDMixin, TimestampMixin, Base):
     expire_at: Mapped[date | None] = mapped_column(Date, nullable=True)
     initialized_at: Mapped[date | None] = mapped_column(Date, nullable=True)
 
-    campuses: Mapped[list["Campus"]] = relationship(
+    campuses: Mapped[list[Campus]] = relationship(
         back_populates="school", cascade="all, delete-orphan", lazy="selectin"
     )
 
@@ -73,6 +72,11 @@ class Campus(UUIDMixin, TimestampMixin, Base):
     map_provider: Mapped[str] = mapped_column(String(20), default="amap")
     map_key: Mapped[str] = mapped_column(String(120), default="")
     base_map_image: Mapped[str] = mapped_column(String(255), default="")
+    # 底图图片对应的地理边界（西南角 / 东北角经纬度）。为空时按点位包围盒自动投影。
+    map_min_lng: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    map_min_lat: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    map_max_lng: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    map_max_lat: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     guide_text: Mapped[str] = mapped_column(Text, default="")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     is_main: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -99,7 +103,7 @@ class Department(UUIDMixin, TimestampMixin, Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
-    majors: Mapped[list["Major"]] = relationship(
+    majors: Mapped[list[Major]] = relationship(
         back_populates="department", cascade="all, delete-orphan", lazy="selectin"
     )
 
@@ -145,7 +149,7 @@ class DormBuilding(UUIDMixin, TimestampMixin, Base):
     description: Mapped[str] = mapped_column(Text, default="")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
-    checkin_point: Mapped["CheckinPoint | None"] = relationship(lazy="selectin")
+    checkin_point: Mapped[CheckinPoint | None] = relationship(lazy="selectin")
 
 
 class CheckinPoint(UUIDMixin, TimestampMixin, Base):

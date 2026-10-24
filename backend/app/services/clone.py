@@ -17,8 +17,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.models import (
-    CheckinPoint, Department, DormBuilding, Faq, FlowNode, FlowNodeDependency, FlowTemplate,
-    Major, MapPoint, MapRoute, Notice, SystemConfig,
+    CheckinPoint,
+    Department,
+    DormBuilding,
+    Faq,
+    FlowNode,
+    FlowNodeDependency,
+    FlowTemplate,
+    Major,
+    MapPoint,
+    MapRoute,
+    Notice,
+    SystemConfig,
 )
 
 logger = get_logger(__name__)

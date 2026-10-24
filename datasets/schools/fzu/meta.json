@@ -1,0 +1,64 @@
+{
+  "name": "福州大学",
+  "code": "FZU",
+  "short_name": "福大",
+  "city": "福州",
+  "province": "福建",
+  "school_type": "理工",
+  "website": "https://www.fzu.edu.cn",
+  "address": "福建省福州市闽侯县上街镇学园路（旗山校区）",
+  "intro": "福州大学位于福建省福州市，是一所理工类普通高等学校。",
+  "theme_color": "#1E5EFF",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-05",
+  "template_key": "comprehensive",
+  "admin": {
+    "username": "fzu_admin",
+    "name": "福州大学迎新管理员",
+    "phone": ""
+  },
+  "campuses": [
+    {
+      "name": "旗山校区",
+      "code": "C1",
+      "address": "福建省福州市闽侯县上街镇学园路（旗山校区）",
+      "longitude": 119.196,
+      "latitude": 26.058,
+      "zoom": 15
+    },
+    {
+      "name": "铜盘校区",
+      "code": "C2",
+      "address": "福州（铜盘校区，地址待确认）",
+      "longitude": 119.208,
+      "latitude": 26.066,
+      "zoom": 15
+    },
+    {
+      "name": "晋江校区",
+      "code": "C3",
+      "address": "福州（晋江校区，地址待确认）",
+      "longitude": 119.22,
+      "latitude": 26.074,
+      "zoom": 15
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "code": "collected",
+    "website": "collected",
+    "address": "constructed",
+    "report_start": "collected",
+    "report_end": "collected",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "departments": "pending",
+    "dorms": "pending",
+    "flow": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.fzu.edu.cn",
+    "note": "报到时间与校区名从学校官方推文提取；坐标为城市级近似值，地址仅到区/镇，需学校核对"
+  }
+}

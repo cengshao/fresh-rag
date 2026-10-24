@@ -11,7 +11,6 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
 
 const type = computed(() => props.field.type || 'text')
-const isMulti = computed(() => type.value === 'tags')
 const tagText = computed({
   get: () => (Array.isArray(props.modelValue) ? (props.modelValue as string[]).join('、') : ''),
   set: (v: string) =>

@@ -1,0 +1,56 @@
+{
+  "name": "福建农林大学",
+  "code": "FAFU",
+  "short_name": "闽农林",
+  "city": "福州",
+  "province": "福建",
+  "school_type": "农林",
+  "website": "https://www.fafu.edu.cn",
+  "address": "福建省福州市仓山区上下店路（金山校区）",
+  "intro": "福建农林大学位于福建省福州市，是一所农林类普通高等学校。",
+  "theme_color": "#1E5EFF",
+  "hotline": "",
+  "report_start": "2026-09-05",
+  "report_end": "2026-09-05",
+  "template_key": "comprehensive",
+  "admin": {
+    "username": "fafu_admin",
+    "name": "福建农林大学迎新管理员",
+    "phone": ""
+  },
+  "campuses": [
+    {
+      "name": "仓山校区",
+      "code": "C1",
+      "address": "福建省福州市仓山区上下店路（金山校区）",
+      "longitude": 119.245,
+      "latitude": 26.087,
+      "zoom": 15
+    },
+    {
+      "name": "大学城校区",
+      "code": "C2",
+      "address": "福州（大学城校区，地址待确认）",
+      "longitude": 119.257,
+      "latitude": 26.095,
+      "zoom": 15
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "code": "collected",
+    "website": "collected",
+    "address": "constructed",
+    "report_start": "collected",
+    "report_end": "collected",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "departments": "pending",
+    "dorms": "pending",
+    "flow": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.fafu.edu.cn",
+    "note": "报到时间与校区名从学校官方推文提取；坐标为城市级近似值，地址仅到区/镇，需学校核对"
+  }
+}

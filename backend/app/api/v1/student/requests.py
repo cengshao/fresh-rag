@@ -13,7 +13,10 @@ from app.core.deps import get_current_student
 from app.db.session import get_db
 from app.models import ArrivalPlan, Student, StudentRequest, SupplyOrder
 from app.services.request import (
-    create_request, list_requests, upsert_arrival, upsert_supply,
+    create_request,
+    list_requests,
+    upsert_arrival,
+    upsert_supply,
 )
 
 router = APIRouter(prefix="/requests", tags=["学生端-申请"])

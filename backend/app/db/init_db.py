@@ -40,7 +40,10 @@ async def init_db(reset: bool = False) -> None:
     from app.db.light_migrate import ensure_columns
 
     async with engine.begin() as conn:
-        await ensure_columns(conn)
+        applied = await ensure_columns(conn)
+    if applied:
+        # 出现这条日志说明模型与迁移脚本已漂移，正式环境应执行 alembic upgrade head
+        logger.info("启动时补齐 %s 列：%s", len(applied), ", ".join(f"{t}.{c}" for t, c in applied))
 
     if settings.vector_backend == "pgvector":
         try:

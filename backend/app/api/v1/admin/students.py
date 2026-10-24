@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import io
 import uuid
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
@@ -18,18 +17,32 @@ from app.core.security import encrypt_field, hash_password, mask_id_card
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import (
-    Department, DormBuilding, Material, Student, StudentFlowProgress, User,
+    Department,
+    Material,
+    Student,
+    StudentFlowProgress,
+    User,
 )
 from app.schemas.common import Message
 from app.schemas.student import (
-    ImportResult, MaterialOut, NodeReviewRequest, ProgressOverview, ReviewRequest,
-    StudentCreate, StudentOut, StudentStats, StudentUpdate,
+    ImportResult,
+    MaterialOut,
+    NodeReviewRequest,
+    ProgressOverview,
+    ReviewRequest,
+    StudentCreate,
+    StudentOut,
+    StudentStats,
+    StudentUpdate,
 )
 from app.services.audit import log_action
 from app.services.flow_service import build_progress, ensure_progress_rows
 from app.services.import_service import import_students
 from app.services.student_service import (
-    get_student, review_material, review_node, student_to_out,
+    get_student,
+    review_material,
+    review_node,
+    student_to_out,
 )
 
 router = APIRouter(prefix="/students", tags=["管理端-新生管理"])

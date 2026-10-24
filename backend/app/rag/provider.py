@@ -53,7 +53,8 @@ class LLMProvider(Protocol):
 
     async def embed(self, texts: list[str]) -> list[list[float]]: ...
 
-    async def chat_stream(
+    # 返回异步迭代器而不是协程：实现方均为 async generator（含 yield）
+    def chat_stream(
         self, messages: list[dict[str, str]], **kwargs
     ) -> AsyncIterator[str]: ...
 
@@ -242,11 +243,13 @@ class OpenAICompatProvider:
             "temperature": kwargs.get("temperature", 0.2),
             "max_tokens": kwargs.get("max_tokens", 1200),
         }
-        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT) as client:
-            async with client.stream(
+        async with (
+            httpx.AsyncClient(timeout=settings.LLM_TIMEOUT) as client,
+            client.stream(
                 "POST", f"{self.base_url}/chat/completions",
                 headers=self._headers(), json=payload,
-            ) as resp:
+            ) as resp,
+        ):
                 if resp.status_code >= 400:
                     body = (await resp.aread()).decode("utf-8", "ignore")
                     raise RuntimeError(f"LLM 流式接口 {resp.status_code}: {body[:300]}")

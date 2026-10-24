@@ -67,7 +67,8 @@ def resolve_upload_path(stored: str | None) -> Path | None:
         resolved = candidate.resolve()
     except OSError:
         return None
-    if not str(resolved).startswith(str(base)):
+    # 用 is_relative_to 而不是 startswith：`/data/uploads-evil/x` 的前缀同样是 `/data/uploads`
+    if not resolved.is_relative_to(base):
         return None
     return resolved
 

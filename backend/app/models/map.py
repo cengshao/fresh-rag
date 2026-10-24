@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import Boolean, Float, ForeignKey, Integer, JSON, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, Float, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
@@ -74,9 +74,9 @@ class MapRoute(UUIDMixin, TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
-    from_point: Mapped["MapPoint | None"] = relationship(
+    from_point: Mapped[MapPoint | None] = relationship(
         lazy="selectin", foreign_keys=[from_point_id]
     )
-    to_point: Mapped["MapPoint | None"] = relationship(
+    to_point: Mapped[MapPoint | None] = relationship(
         lazy="selectin", foreign_keys=[to_point_id]
     )

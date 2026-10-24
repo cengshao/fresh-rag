@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -15,8 +15,18 @@ from app.core.tenant import get_platform_admin
 from app.db import templates as T
 from app.db.session import get_db
 from app.models import (
-    Campus, ChatMessage, ChatSession, Department, Faq, KbChunk, KbDocument, Major, Notice,
-    School, Student, User,
+    Campus,
+    ChatMessage,
+    ChatSession,
+    Department,
+    Faq,
+    KbChunk,
+    KbDocument,
+    Major,
+    Notice,
+    School,
+    Student,
+    User,
 )
 from app.services.audit import log_action
 
@@ -104,7 +114,7 @@ async def export_config(
     ).scalars().all()
 
     return {
-        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_at": datetime.now(UTC).isoformat(),
         "version": 1,
         "school": {
             "name": school.name, "short_name": school.short_name, "code": school.code,
@@ -221,7 +231,7 @@ async def create_announcement(
         school_id=None, scope="platform", campus_id=None,
         title=payload.title, summary=payload.summary,
         content=payload.content, notice_type=payload.notice_type, status="published",
-        is_top=True, published_at=datetime.now(timezone.utc),
+        is_top=True, published_at=datetime.now(UTC),
         author_name=user.name or "平台运营",
     )
     db.add(notice)

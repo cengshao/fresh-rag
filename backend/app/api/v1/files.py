@@ -65,9 +65,7 @@ async def _authorize(request: Request, db: AsyncSession, material: Material) -> 
     if user.school_id != student.school_id:
         return False
     # 院系管理员只能看本院系学生的材料
-    if user.department_id and student.department_id != user.department_id:
-        return False
-    return True
+    return not (user.department_id and student.department_id != user.department_id)
 
 
 @router.get("/material/{material_id}", summary="预览/下载材料")
@@ -91,11 +89,14 @@ async def get_material(
     if path is None or not path.is_file():
         raise NotFoundError("文件已丢失，请联系管理员重新上传")
 
+    # 以磁盘扩展名为准推导 MIME，历史数据里被写坏的 mime 不再直接回给浏览器
+    media_type = guess_media_type(path, "application/octet-stream")
+    inline = media_type == "application/pdf" or media_type.startswith("image/")
     return FileResponse(
         path,
-        media_type=material.mime or guess_media_type(path),
+        media_type=media_type,
         filename=material.file_name or path.name,
-        content_disposition_type="inline",
+        content_disposition_type="inline" if inline else "attachment",
         headers={
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "private, max-age=300",

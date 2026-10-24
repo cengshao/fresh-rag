@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -16,7 +16,11 @@ from app.db.session import get_db
 from app.models import User
 from app.services.audit import log_action
 from app.services.checkin import (
-    compute_metrics, material_pending_count, queue_snapshot, recent_scans, resolve_student,
+    compute_metrics,
+    material_pending_count,
+    queue_snapshot,
+    recent_scans,
+    resolve_student,
     today_metrics,
 )
 from app.services.checkin import confirm_node as do_confirm
@@ -159,7 +163,7 @@ async def roster(
         for s, dept_name, dorm_name in rows
     ]
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "count": len(items),
         "items": items,
     }

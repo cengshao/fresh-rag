@@ -1,0 +1,9 @@
+﻿school_code,school_name,document_key,category,source_verified,metadata_verified,school_mapped,school_reviewed,staging_approved,production_approved,imported,index_ready,active,qa_verified,ocr_coverage,document_id,version,chunks
+HQU,华侨大学,hqu-2026-arrival-guide,报到须知,PASS,PASS,BLOCKED,PENDING,PASS,PENDING,BLOCKED,BLOCKED,BLOCKED,BLOCKED,WARN,,,0
+XMU,厦门大学,xmu-2026-arrival-guide,报到须知,PASS,PASS,BLOCKED,PENDING,PASS,PENDING,BLOCKED,BLOCKED,BLOCKED,BLOCKED,WARN,,,0
+QZTC,泉州师范学院,qztc-2026-arrival-guide,报到流程,PASS,PASS,PASS,PENDING,PASS,PENDING,PASS,PASS,PASS,PASS,PASS,6cfaae8f-b978-4825-9ba7-5805caf7fb3b,1,25
+FZU,福州大学,fzu-2026-enrollment-notice,报到须知,PASS,PASS,BLOCKED,PENDING,PASS,PENDING,BLOCKED,BLOCKED,BLOCKED,BLOCKED,PASS,,,0
+FAFU,福建农林大学,fafu-2026-enrollment-guide,报到须知,PASS,PASS,BLOCKED,PENDING,PASS,PENDING,BLOCKED,BLOCKED,BLOCKED,BLOCKED,WARN,,,0
+FJUT,福建理工大学,fjut-2026-arrival-guide,报到须知,PASS,PASS,BLOCKED,PENDING,PASS,PENDING,BLOCKED,BLOCKED,BLOCKED,BLOCKED,WARN,,,0
+JMU,集美大学,jmu-2026-arrival-guide,报到须知,PASS,PASS,BLOCKED,PENDING,PASS,PENDING,BLOCKED,BLOCKED,BLOCKED,BLOCKED,WARN,,,0
+JMU,集美大学,jmu-2026-campus-entry-guide,交通接站,PASS,PASS,BLOCKED,PENDING,PASS,PENDING,BLOCKED,BLOCKED,BLOCKED,BLOCKED,PASS,,,0

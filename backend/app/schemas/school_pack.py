@@ -24,6 +24,18 @@ class PackCampus(BaseModel):
     zoom: int = Field(default=16, ge=3, le=20)
 
 
+class PackAdmin(BaseModel):
+    """meta.json 里声明的首任管理员。
+
+    刻意不包含密码：数据包会进 Git，明文密码等于泄露。
+    密码由导入方统一提供，未提供时后端随机生成并只在响应里返回一次。
+    """
+
+    username: str = Field(min_length=3, max_length=64)
+    name: str = Field(default="", max_length=64)
+    phone: str = ""
+
+
 class PackMeta(BaseModel):
     """meta.json"""
 
@@ -42,6 +54,7 @@ class PackMeta(BaseModel):
     report_end: date | None = None
     template_key: Literal["comprehensive", "medical", "arts"] = "comprehensive"
     campuses: list[PackCampus] = Field(default_factory=list)
+    admin: PackAdmin | None = None
     # 字段级可信度：collected（公开信息）/ constructed（合理构造）/ pending（待学校确认）
     confidence: dict[str, Confidence] = Field(default_factory=dict)
     sources: dict[str, str] = Field(default_factory=dict)
@@ -191,6 +204,14 @@ class SectionResult(BaseModel):
     note: str = ""
 
 
+class AdminCredential(BaseModel):
+    """导入时创建的管理员账号，密码仅在此响应中出现一次。"""
+
+    username: str
+    password: str
+    generated: bool = False
+
+
 class ImportResult(BaseModel):
     code: str
     name: str = ""
@@ -198,3 +219,4 @@ class ImportResult(BaseModel):
     sections: dict[str, SectionResult] = Field(default_factory=dict)
     errors: list[str] = Field(default_factory=list)
     school_id: uuid.UUID | None = None
+    admin: AdminCredential | None = None

@@ -2,11 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  BedDouble, Bell, Building2, ChevronRight, GraduationCap, HeartHandshake, IdCard, KeyRound,
+  BedDouble, Building2, ChevronRight, GraduationCap, HeartHandshake, IdCard, KeyRound,
   LogOut, Phone, ShieldCheck, Train, X,
 } from 'lucide-vue-next'
 import { api } from '@/lib/api'
-import { PROGRESS } from '@/lib/format'
 import { loadMe, logoutStudent, pushToast, reportError, session } from '@/lib/store'
 
 interface ProfileData {

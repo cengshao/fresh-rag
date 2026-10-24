@@ -27,7 +27,7 @@ class PageParams(BaseModel):
         cls,
         page: int = Query(1, ge=1),
         size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    ) -> "PageParams":
+    ) -> PageParams:
         return cls(page=page, size=size)
 
 
@@ -39,7 +39,7 @@ class Page(BaseModel, Generic[T]):
     pages: int
 
     @classmethod
-    def build(cls, items: list[Any], total: int, params: PageParams) -> "Page[Any]":
+    def build(cls, items: list[Any], total: int, params: PageParams) -> Page[Any]:
         pages = (total + params.size - 1) // params.size if params.size else 0
         return cls(items=items, total=total, page=params.page, size=params.size, pages=pages)
 

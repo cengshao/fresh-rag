@@ -1,0 +1,64 @@
+{
+  "name": "福建理工大学",
+  "code": "FJUT",
+  "short_name": "闽工院",
+  "city": "福州",
+  "province": "福建",
+  "school_type": "理工",
+  "website": "https://www.fjut.edu.cn",
+  "address": "福建省福州市闽侯县上街镇（旗山校区）",
+  "intro": "福建理工大学位于福建省福州市，是一所理工类普通高等学校。",
+  "theme_color": "#1E5EFF",
+  "hotline": "",
+  "report_start": "2026-09-11",
+  "report_end": "2026-09-13",
+  "template_key": "comprehensive",
+  "admin": {
+    "username": "fjut_admin",
+    "name": "福建理工大学迎新管理员",
+    "phone": ""
+  },
+  "campuses": [
+    {
+      "name": "鼓山校区",
+      "code": "C1",
+      "address": "福建省福州市闽侯县上街镇（旗山校区）",
+      "longitude": 119.204,
+      "latitude": 26.062,
+      "zoom": 15
+    },
+    {
+      "name": "旗山校区",
+      "code": "C2",
+      "address": "福州（旗山校区，地址待确认）",
+      "longitude": 119.216,
+      "latitude": 26.07,
+      "zoom": 15
+    },
+    {
+      "name": "铜盘校区",
+      "code": "C3",
+      "address": "福州（铜盘校区，地址待确认）",
+      "longitude": 119.228,
+      "latitude": 26.078,
+      "zoom": 15
+    }
+  ],
+  "confidence": {
+    "name": "collected",
+    "code": "collected",
+    "website": "collected",
+    "address": "constructed",
+    "report_start": "collected",
+    "report_end": "collected",
+    "campuses[0].longitude": "constructed",
+    "campuses[0].latitude": "constructed",
+    "departments": "pending",
+    "dorms": "pending",
+    "flow": "pending"
+  },
+  "sources": {
+    "official_site": "https://www.fjut.edu.cn",
+    "note": "报到时间与校区名从学校官方推文提取；坐标为城市级近似值，地址仅到区/镇，需学校核对"
+  }
+}

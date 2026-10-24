@@ -1,0 +1,2037 @@
+{
+  "source_root": "D:/桌面/高校迎新/下载",
+  "frozen_at": "2026-10-24T04:57:13+00:00",
+  "file_count": 390,
+  "total_bytes": 79687320,
+  "inventory_sha256": "fd5118697e540c250c178193eb9b444282080fedd8bd4a73dafa24acc1fed2d9",
+  "files": {
+    "log20261023.txt": {
+      "sha256": "b30cf6434e9a27ad1fae0c31f1d70a91f98dd15902d800ee1b38f79334180a41",
+      "size_bytes": 22767,
+      "asset_role": "source_index"
+    },
+    "log20261024.txt": {
+      "sha256": "95e23b71857ebee88704026627e1ac3cbbc15b1ed2a2fd0826f5c0e03a207ebb",
+      "size_bytes": 78041,
+      "asset_role": "source_index"
+    },
+    "华侨大学/华大新生报到攻略请收好周六见.html": {
+      "sha256": "68885837ac65aa4ff1331d9b66d38a7ab75afb75038c835088d199e0d5432981",
+      "size_bytes": 305498,
+      "asset_role": "source_evidence"
+    },
+    "华侨大学/华大新生报到攻略请收好周六见.md": {
+      "sha256": "5daaf92c1cbc0044644e5b07de4d61b0306a9298b7aa7b2066cdd2b1ef0db038",
+      "size_bytes": 14175,
+      "asset_role": "adopted_content"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_10.jpg": {
+      "sha256": "79514ec99c78aff9489f5f3c98188b1d5c6a82278e6da0bb9800c0f23f39229c",
+      "size_bytes": 2707635,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_11.jpg": {
+      "sha256": "c9c1d8d142eb997e16d761fc810d08ce746162b4884664e91afd998e73d6ac3f",
+      "size_bytes": 205905,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_12.jpg": {
+      "sha256": "899cb6fe07509a07bf49dea5e9eeedf61f13eaffcd48b66d9f953bc20c608f5e",
+      "size_bytes": 218656,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_13.jpg": {
+      "sha256": "a34289ab5de756ade50226d211471b5392c1239f096ab1332c30dddcf591a24c",
+      "size_bytes": 28986,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_14.jpg": {
+      "sha256": "ed1212af106db818665211c0a49f510c1cf61efffe43985227d67f79c0c43725",
+      "size_bytes": 97425,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_15.jpg": {
+      "sha256": "f653cbbd1ee8ae96b302db88b3ac0f368bfb5d222076a0b82e1ce25c8c996f1b",
+      "size_bytes": 123956,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_16.jpg": {
+      "sha256": "89dbf8b21baa565048c6e1e49de6ac9991c782fe57f65e7d4a4cbea53563b365",
+      "size_bytes": 33383,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_17.jpg": {
+      "sha256": "8271027950c265187408ddc5981f10d9fe8e3bb10f7e926727367415a0ad5306",
+      "size_bytes": 25745,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_18.jpg": {
+      "sha256": "45866fe640052048630f95627160bf09fb51c66da809e6b2fa8c5a8e0f60e1e0",
+      "size_bytes": 124630,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_19.jpg": {
+      "sha256": "9c8539d84f55ca639e49100ca4b0ad029b58888394997f73529aa25bc274e2b6",
+      "size_bytes": 94403,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_2.jpg": {
+      "sha256": "da9520ae1083198cdc0250c0d6f4fe54818fc18d4be7ba6f5c226f035eb02509",
+      "size_bytes": 258720,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_20.jpg": {
+      "sha256": "62bb23024440c92bee5a8a8902058b6b3f5724d1cb1d6d622263aa262df65dd1",
+      "size_bytes": 66485,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_21.jpg": {
+      "sha256": "628b769f75b2beddb926e8a02adb7f35317aa9b0e0e666942b2ed7f946f5ecf0",
+      "size_bytes": 651276,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_22.jpg": {
+      "sha256": "b7ea307f2244e4c0797b75dbd5c12ab90144272c6b886f0b3e1bb76bf7e031f6",
+      "size_bytes": 191112,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_26.jpg": {
+      "sha256": "36c6daf7c44d0efda6da4c95cb876d166196fa28c268531e4507eaa92ce2bd21",
+      "size_bytes": 114323,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_3.jpg": {
+      "sha256": "8f24b680047ca9223edcfb578155b3246f900f676d6c36bdcec8d4cc7f516a74",
+      "size_bytes": 128219,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_4.jpg": {
+      "sha256": "024dd1fdbc7f318ce9626f39ab23a70b1be46f7e29fdfc4b6b1a95ec32b9c0d6",
+      "size_bytes": 216770,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_5.jpg": {
+      "sha256": "ea42635545029c43caa357d17e54d5d460cb69420c18f8de3289294d0628474c",
+      "size_bytes": 266686,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_6.jpg": {
+      "sha256": "af984bcba3dd15063fd9f74049d7b41d8a988842302e6d4725c4a7a115d3512a",
+      "size_bytes": 222160,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_7.jpg": {
+      "sha256": "241ea17f337734cfc488fdde3935eec482660b7cc831cff4040d52e981d15e6f",
+      "size_bytes": 31852,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_8.jpg": {
+      "sha256": "9858299025982c1c50918a3021dc32d5cbd62f1e03a57b2e9fce8fcfee7671f7",
+      "size_bytes": 112251,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/图片/华大新生报到攻略请收好周六见/华大新生报到攻略请收好周六见_9.jpg": {
+      "sha256": "0b26c779e29a3fe2cc45e7cb0b5489828060bc41805b8fbdd7bd71d1db0456f1",
+      "size_bytes": 1301182,
+      "asset_role": "visual_evidence"
+    },
+    "华侨大学/封面/华大新生报到攻略请收好周六见.jpg": {
+      "sha256": "4dbcb88453d4fa972a032b68f08f051543bfa818ffe0a7cdf54641c1688c41df",
+      "size_bytes": 128184,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/2026级厦大新生报到攻略快收好.html": {
+      "sha256": "2a759eb01daa42937ebc43f4c95b3f365134ede479f1476adcf76f4c07f64352",
+      "size_bytes": 482862,
+      "asset_role": "source_evidence"
+    },
+    "厦门大学/2026级厦大新生报到攻略快收好.md": {
+      "sha256": "bc6aa189875fd17a888f606294a58efa964e4fa5c8c1a6195eb774a75d90077f",
+      "size_bytes": 24260,
+      "asset_role": "adopted_content"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_10.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_11.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_12.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_13.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_14.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_15.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_16.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_17.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_18.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_19.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_2.jpg": {
+      "sha256": "68bc9044f0ab37d4920a9e111d6c3387a326a1f7aeb7390c1ab0411949f14363",
+      "size_bytes": 252323,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_20.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_21.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_22.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_23.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_24.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_25.jpg": {
+      "sha256": "7f53ea70976f9b3f4b8aac9cbaae10821c750b08064f80847ddaccb072e63dab",
+      "size_bytes": 57800,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_26.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_27.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_28.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_29.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_3.jpg": {
+      "sha256": "d414d4d6727282189d4fda5e1c0aacf09b1adacefc0cda4a44f5c44aa34fc77f",
+      "size_bytes": 121462,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_30.jpg": {
+      "sha256": "50eb7e62c0552affecc95537d6688be4107a29ed2629842ed0206a553e55cc82",
+      "size_bytes": 250849,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_31.jpg": {
+      "sha256": "650901b350b5bc7c8fba8d979a41cff82fa77f28e94ee4e81d6f2f5f4f9b2ae0",
+      "size_bytes": 258983,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_32.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_33.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_34.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_35.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_36.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_37.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_38.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_39.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_4.jpg": {
+      "sha256": "523d17fdfdc40fde06a57d1e39604c94103170da22f8740fde103be303487d35",
+      "size_bytes": 1932,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_40.jpg": {
+      "sha256": "6c822e166d826ccdfefbe85ee301050e388f3597a4958b8a171e76c9c7ea6271",
+      "size_bytes": 18470,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_41.jpg": {
+      "sha256": "14a5f504d97aaad53f51c4f67367617c4bc5a0ea426258f85c063f97533ea4b5",
+      "size_bytes": 845671,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_42.jpg": {
+      "sha256": "97d6d46211c35268a87e2330c8d54c9dea7567cb8b0798cc4e1a3dd51006ef30",
+      "size_bytes": 398070,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_43.jpg": {
+      "sha256": "525b4d25779557d5e74f67e1fd32babc0c24c2924d1f232099a95c22ebac5629",
+      "size_bytes": 28822,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_44.jpg": {
+      "sha256": "b212259e24e71526b8e44ce39f77628a3ac3a763d4b08817dcdd094d401357cf",
+      "size_bytes": 25711,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_45.jpg": {
+      "sha256": "1eba03a4175573fee341840b2b6377f5361dc8b26104025de30d761b92b155c5",
+      "size_bytes": 26086,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_46.jpg": {
+      "sha256": "65ddfec6c05e4c12d8571f92ff3d3e1904c63d48ca6f9fa852cc1691c265ce8a",
+      "size_bytes": 946907,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_5.jpg": {
+      "sha256": "530bf193d7851e5e1e93ff87d92e6cdc1770ecf2ec374a03e45f2aba61e46c3d",
+      "size_bytes": 1585,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_50.jpg": {
+      "sha256": "385178378c5898c9781a84c927209658882044cc1f4bc56f5d7a8cc5ed98a085",
+      "size_bytes": 143232,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_6.jpg": {
+      "sha256": "523d17fdfdc40fde06a57d1e39604c94103170da22f8740fde103be303487d35",
+      "size_bytes": 1932,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_7.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_8.jpg": {
+      "sha256": "c9054c3929fb15a9207146de0dc6f99cdca77da8bc641e787e96e0fdabcd49d8",
+      "size_bytes": 18260,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/图片/2026级厦大新生报到攻略快收好/2026级厦大新生报到攻略快收好_9.jpg": {
+      "sha256": "8ebd0fa27922d1e6575a5f285a5dfbf0b2cbdd99f5b26bd055998a42c46b6865",
+      "size_bytes": 5348,
+      "asset_role": "visual_evidence"
+    },
+    "厦门大学/封面/2026级厦大新生报到攻略快收好.jpg": {
+      "sha256": "c2de0e78e42e4e527319e021fe2187bcc6864c869457d8ea989eeb97f3be13d4",
+      "size_bytes": 57884,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/2026级新生报到指南来啦.html": {
+      "sha256": "e15b093fe51d7428eb37697dbc46a24ce7af3e9cc9dc543407597bc4c51588dc",
+      "size_bytes": 306134,
+      "asset_role": "source_evidence"
+    },
+    "泉州师范学院/2026级新生报到指南来啦.md": {
+      "sha256": "bcff5169393dfa5d8f40b79145634f51bf303161268b9eaf9116b10f4884df75",
+      "size_bytes": 18495,
+      "asset_role": "adopted_content"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_10.jpg": {
+      "sha256": "05e3d7a2f35b103fa78c6dc9bbda1b8b00cad2ef0948bed6193c20a12d72055b",
+      "size_bytes": 674416,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_11.jpg": {
+      "sha256": "9025dc777b15e24e7cea388a7c12a1a0cc279fc88bf6781911b97a0e887288d1",
+      "size_bytes": 829034,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_12.jpg": {
+      "sha256": "3a449f6d14f856ade03e377810bcbc221dbba6dfeed886ee7d4b96a0eef64a62",
+      "size_bytes": 726289,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_13.jpg": {
+      "sha256": "8498dc8324ea590de507638a8af4a7304c19cba9070aba535c97bb4ebb606515",
+      "size_bytes": 941513,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_14.jpg": {
+      "sha256": "a5874fbf01f302a2403d1613e68d5f5cb8ee5fd072418fe8375c79973fc6b0d7",
+      "size_bytes": 1044745,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_15.jpg": {
+      "sha256": "f6eac30cbdc340a4e9f02cb44ee32d2d4425cd50c6885fae0ed5628ceaaf7bb3",
+      "size_bytes": 944500,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_16.jpg": {
+      "sha256": "024e2f42b421e1c75ab195c1d79551c5acd1420a9687f3215b80a7d61c92ffe2",
+      "size_bytes": 320263,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_17.jpg": {
+      "sha256": "5defb7bd21c99bf42105ab040db28f03b593ea346ad8141b6a3cdb5c289307fc",
+      "size_bytes": 959063,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_18.jpg": {
+      "sha256": "4e67b6cdf12f990fd6040ff7caa9d1929f8e7ff25818a3e9fae316e4e6bb51e4",
+      "size_bytes": 115494,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_19.jpg": {
+      "sha256": "d0b9705be78a8f3ad1ed216670ca5710b299c3fcda66dbf2865a7a9529035fe5",
+      "size_bytes": 177961,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_2.jpg": {
+      "sha256": "a82b2ea00aed0a6af289254ab669648cfa98056f97ee88c39b9a713c5341ccd7",
+      "size_bytes": 1251398,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_20.jpg": {
+      "sha256": "88c94af41095bc2fe1d54c728b742f60bc4c671429d3eb2ae68c6d334f1ea68c",
+      "size_bytes": 95127,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_21.jpg": {
+      "sha256": "444d9b03ec36751eef15a05f73b0e454fdb5dda3a9f076d300af52ca4a95c946",
+      "size_bytes": 139367,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_22.jpg": {
+      "sha256": "4f4dca1a77071e1c7f6c3a4223a055e5e4643665ca04eac9e1b22f32966a8260",
+      "size_bytes": 1165976,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_23.jpg": {
+      "sha256": "8623d20c8612c362ea12d211d16d97b8327c406087a58ce81c74143cc16594e9",
+      "size_bytes": 878697,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_24.jpg": {
+      "sha256": "dca7c38a85ec2badc8fc95888f4fdd13ed7123965226062e34f7a32ccce4caf9",
+      "size_bytes": 1269699,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_25.jpg": {
+      "sha256": "4ab62f3d3d866b9ce02667668195948016549802b5669a2bf75f30bfb76ac85d",
+      "size_bytes": 53487,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_26.jpg": {
+      "sha256": "299cd2521050eba60e1c0243b5e6e11f3a769e0120557a4ad2ff6ae4a30bc789",
+      "size_bytes": 18340,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_27.jpg": {
+      "sha256": "0233183694485a6063f2344919b3476091a7f1b6cf1701e185e59d62fd8aa600",
+      "size_bytes": 2002283,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_3.jpg": {
+      "sha256": "9b176234ecf27054c3f980e4f57e60df2dec5bb7fc96998388f2e2ed378c2649",
+      "size_bytes": 40501,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_31.jpg": {
+      "sha256": "f9cdbae3dfc673f8946543199424fc3ba08d02255e73e225a33b9192c29e8513",
+      "size_bytes": 85845,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_4.jpg": {
+      "sha256": "331e2d30442a22e1dfb4791501a14f879d8299726405d6d323c99ab6c974f72e",
+      "size_bytes": 40302,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_5.jpg": {
+      "sha256": "26f8c6b3bd47f75fa48fd807e3b6412c6b7ea90377de5a43b7996a6c11badea6",
+      "size_bytes": 2369240,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_6.jpg": {
+      "sha256": "b3d5482846f2cce09329ac96a9930b5c1e2fa4cc4aab869a96c0729864cad102",
+      "size_bytes": 338984,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_7.jpg": {
+      "sha256": "3d0e01251ab20c2b8dfa4b090128a53c99ac4f277db43867ba9b4806320edd6c",
+      "size_bytes": 1200561,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_8.jpg": {
+      "sha256": "f1a03934680e063ce51f2e82d046d16c41eb9499820fb328814ed04bb0831a42",
+      "size_bytes": 35419,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/2026级新生报到指南来啦/2026级新生报到指南来啦_9.jpg": {
+      "sha256": "97508e211caad3fa08c1686e33e919711fcf3a594552dad232db10c6cf67388e",
+      "size_bytes": 1009868,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_10.jpg": {
+      "sha256": "3f6479a3a984b04263a8d641d1c36b2ea440f2059f384e74b8967c08298d50bb",
+      "size_bytes": 13142,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_11.jpg": {
+      "sha256": "97cf658267d977f61329e99b039e3698457bad60538d860d3f261786b648d2ae",
+      "size_bytes": 9297,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_12.jpg": {
+      "sha256": "f61f59862485ad28a2a1ae808a54f0d9bd2c90764e9312e307cd46961f95aedc",
+      "size_bytes": 280,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_13.jpg": {
+      "sha256": "f61f59862485ad28a2a1ae808a54f0d9bd2c90764e9312e307cd46961f95aedc",
+      "size_bytes": 280,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_14.jpg": {
+      "sha256": "e4b5c17b782e5a867dbd5a2dfe6f12a6e899a220aadb3ef71173400df89c85d2",
+      "size_bytes": 54057,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_15.jpg": {
+      "sha256": "2f21891ab41834995e72008e1f14699d93059a878ac317f6ee9d38f3bc430553",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_16.jpg": {
+      "sha256": "5f599fd7cdb0a395fcf8a800f168d6a7a336bbe0caa7981e21a67e15999282d2",
+      "size_bytes": 10049,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_17.jpg": {
+      "sha256": "dc8fa56452adfafcacb4f718fc79a3afb220336b85a0a3ec1027bc485dd4a9bd",
+      "size_bytes": 14287,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_18.jpg": {
+      "sha256": "98ed257acb07b58bb876607fa18677e9d1787826c3b560ae8180a30d62279f02",
+      "size_bytes": 107231,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_19.jpg": {
+      "sha256": "890d860f682db566d92dc629750a5fac30411a6c9f52b14eaa0119fa34b56570",
+      "size_bytes": 313055,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_2.jpg": {
+      "sha256": "a82b2ea00aed0a6af289254ab669648cfa98056f97ee88c39b9a713c5341ccd7",
+      "size_bytes": 1251398,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_20.jpg": {
+      "sha256": "2ff117e822a946aa75b1b1601d6712a02d73ec18e1c3e6f8f639bc73d7b6fa47",
+      "size_bytes": 3399,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_21.jpg": {
+      "sha256": "8632a9ea64deddecae17144b805b4eb4fb60aca3b7d10fe1929a5fbfbdf61953",
+      "size_bytes": 17418,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_22.jpg": {
+      "sha256": "d316917915c6945a603b4a693cbd17160d2f91ef16a395a2a3aef0fab4f8666e",
+      "size_bytes": 13110,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_23.jpg": {
+      "sha256": "3d15c1b8cb7b23e8c6ed9359afcbb1e6502bd97e95ca086854595c1c810168ea",
+      "size_bytes": 12350,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_24.jpg": {
+      "sha256": "e7f6f798f39fabd38db5a7f086c5621ad060a426137236a335853968e4443937",
+      "size_bytes": 119529,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_25.jpg": {
+      "sha256": "03644b0a48cedbd566569310c17b11f09fb047202335744d4e13453a27bd1b08",
+      "size_bytes": 99295,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_26.jpg": {
+      "sha256": "c73163a907921279ca2f5d18b5bbced0f119d0fbfccd478aedb5696cd38dc9cf",
+      "size_bytes": 188539,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_27.jpg": {
+      "sha256": "90efc45607d6b6b938ee8f7ce5032844c4231d9115453981830d50789a0b252b",
+      "size_bytes": 191407,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_28.jpg": {
+      "sha256": "9c48f5df6ee0e8b01b4f33c964ec179afe0ffdf2fc7575d9af819b61b3020b67",
+      "size_bytes": 156945,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_29.jpg": {
+      "sha256": "3242340912e21083b4b312ca295e883119b4d6fe19cf52f4894d50e14929bb31",
+      "size_bytes": 107690,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_3.jpg": {
+      "sha256": "68e6a8e4e235b00fe17fd88a7949be765fbaa9bf01238bf84447c29c8f5ba11c",
+      "size_bytes": 3629,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_30.jpg": {
+      "sha256": "f154161f18d5e53292ef86277e86d2249a0d9dd068796e42b148b6619de070d8",
+      "size_bytes": 137402,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_31.jpg": {
+      "sha256": "de7e0770a32db5d9590f0b56a4e6cfbddf8511bc45fb6a3e1f201a6c52918aa9",
+      "size_bytes": 129977,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_32.jpg": {
+      "sha256": "ef7348ef7263837db02515def870556eba1ef29cb99039d0d5f527802ac77741",
+      "size_bytes": 110187,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_33.jpg": {
+      "sha256": "6faf9dbaf6d06bd552b390111ed6809975ea0fb8e196fcec193883735d9400d0",
+      "size_bytes": 141971,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_34.jpg": {
+      "sha256": "13cd9d367457d8957e5ccca311091af8a45e995997b4b41ae1be6d9d2f7d2f01",
+      "size_bytes": 129331,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_35.jpg": {
+      "sha256": "621e3b1d9135b2e892768678861c1aa200ac03f03b068682cf1b8463429a46c2",
+      "size_bytes": 123231,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_36.jpg": {
+      "sha256": "9fb00f65c6a6325afaf70fd0cd695c10408a4eb859f0cc874a281975b71264b2",
+      "size_bytes": 127393,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_37.jpg": {
+      "sha256": "f91f16a47f7128d47156235b19bfbec4dde7403cd790a684dd678bfb0810400e",
+      "size_bytes": 120448,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_38.jpg": {
+      "sha256": "dbbc010c69694f5fdd060c7456d6a1b79bdbb9612e372ce0c7c800ef871b1409",
+      "size_bytes": 108403,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_39.jpg": {
+      "sha256": "6c266afcbe547a9920faef3d9285dcf0770cf257c445da14f458892fec20aba1",
+      "size_bytes": 136829,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_4.jpg": {
+      "sha256": "e06588688de6ee25633be6531d066f80863588d652794b4aefd30e97811e9145",
+      "size_bytes": 70128,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_40.jpg": {
+      "sha256": "2b348ebd874a63f9122cbd1e88b53656beb3454094fdbe15b5daed323f4c80c3",
+      "size_bytes": 106812,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_41.jpg": {
+      "sha256": "f87b8ecba794e26bc2635c76e1776c3e2bc0287ec4d69075f00c466cc3e0e967",
+      "size_bytes": 139790,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_42.jpg": {
+      "sha256": "5938ad6fa42b5e47725f805781304758268fabc02ee049631ba0489f9e8fbd0b",
+      "size_bytes": 121638,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_43.jpg": {
+      "sha256": "e1fb741a2c78112071655047f746b5601b121f3c7bdf8152a99be330c3fd8dfb",
+      "size_bytes": 137644,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_44.jpg": {
+      "sha256": "1101a1fbc63361fc2433a37c293571f2145987e474bd48203f6c473413dd98d3",
+      "size_bytes": 129850,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_45.jpg": {
+      "sha256": "6a972e6b86b6173ede05a1b95563417b484c5265af8a31c1e9649a772040efec",
+      "size_bytes": 165383,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_46.jpg": {
+      "sha256": "90a5abb2bea6b800317d3324889e0488ecbf4bdc2f9721bc207766a11633f839",
+      "size_bytes": 119842,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_47.jpg": {
+      "sha256": "a3383829dadfe5799f83cb2b6eb14f44c3820ee73d4e1677a5ff4f19afc5dfcf",
+      "size_bytes": 115311,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_48.jpg": {
+      "sha256": "9da8128d9ff211a95b6a6d5428c8ef70b89ecc8aef750203e9a5443612021a1d",
+      "size_bytes": 120974,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_49.jpg": {
+      "sha256": "14567d532cc6394d549fba1f05ffe84a16eda7811bf577585b49c93d5e868112",
+      "size_bytes": 176656,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_5.jpg": {
+      "sha256": "c45e0e43fe01590706b76a519d331fc2fbad6668dbde11eb05213c1d97f2bc59",
+      "size_bytes": 13581,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_50.jpg": {
+      "sha256": "e2a27aba5f1fb906f998512c4cbc4d2438a233f419ef7f42f2a38c62c00b2098",
+      "size_bytes": 52273,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_51.jpg": {
+      "sha256": "8632a9ea64deddecae17144b805b4eb4fb60aca3b7d10fe1929a5fbfbdf61953",
+      "size_bytes": 17418,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_52.jpg": {
+      "sha256": "d316917915c6945a603b4a693cbd17160d2f91ef16a395a2a3aef0fab4f8666e",
+      "size_bytes": 13110,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_53.jpg": {
+      "sha256": "299cd2521050eba60e1c0243b5e6e11f3a769e0120557a4ad2ff6ae4a30bc789",
+      "size_bytes": 18340,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_54.jpg": {
+      "sha256": "0233183694485a6063f2344919b3476091a7f1b6cf1701e185e59d62fd8aa600",
+      "size_bytes": 2002283,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_58.jpg": {
+      "sha256": "f9cdbae3dfc673f8946543199424fc3ba08d02255e73e225a33b9192c29e8513",
+      "size_bytes": 85845,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_6.jpg": {
+      "sha256": "560f417aa77fc1834f1752fdbcd105920e05a2b2784286cd02b521ff599f8d6b",
+      "size_bytes": 49928,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_7.jpg": {
+      "sha256": "560f417aa77fc1834f1752fdbcd105920e05a2b2784286cd02b521ff599f8d6b",
+      "size_bytes": 49928,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_8.jpg": {
+      "sha256": "560f417aa77fc1834f1752fdbcd105920e05a2b2784286cd02b521ff599f8d6b",
+      "size_bytes": 49928,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/图片/焕新启程2026级泉师er专属入学攻略来啦/焕新启程2026级泉师er专属入学攻略来啦_9.jpg": {
+      "sha256": "09a1cb0f65ecacbfced571f924d14a9d919f3917cdaee4336c1414264b7ed3db",
+      "size_bytes": 4440,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/封面/2026级新生报到指南来啦.jpg": {
+      "sha256": "8a682a48e46d7baa7e46c6cb6fab675efa65ce4b772fe095ad311ca58226f7ea",
+      "size_bytes": 46496,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/封面/焕新启程2026级泉师er专属入学攻略来啦.jpg": {
+      "sha256": "1f780ee7aa45528902e35fb9e0607f747a5c105468dcbef24061a19326bdf7c7",
+      "size_bytes": 30969,
+      "asset_role": "visual_evidence"
+    },
+    "泉州师范学院/焕新启程2026级泉师er专属入学攻略来啦.html": {
+      "sha256": "b4188cfb9f8d32263eb42adf9afc2d6d838454ed634d2b968b3ae967e0966902",
+      "size_bytes": 266430,
+      "asset_role": "source_evidence"
+    },
+    "泉州师范学院/焕新启程2026级泉师er专属入学攻略来啦.md": {
+      "sha256": "0a44b018c41d0d9749edcef3d8a084cefe4673baa3d129518ae3c48a12337645",
+      "size_bytes": 11027,
+      "asset_role": "adopted_content"
+    },
+    "福州大学/2026级新福大人这份入学须知必读.html": {
+      "sha256": "9b122af8527130cf82412a632320fd4655826c1c2aa23f98aaf51668151a4e5b",
+      "size_bytes": 401517,
+      "asset_role": "source_evidence"
+    },
+    "福州大学/2026级新福大人这份入学须知必读.md": {
+      "sha256": "791e136d24c5755a0699ffac4ac7c174fb813dce829f443ab9482eab05e4fad2",
+      "size_bytes": 25020,
+      "asset_role": "adopted_content"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_10.jpg": {
+      "sha256": "beda3481943bd333e7ca6cc640908dd26dc43eda59881dea8ac84751eca68726",
+      "size_bytes": 226233,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_11.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_12.jpg": {
+      "sha256": "e329b73045c9e07ff79a7b7945c1bfaa4b14edb1cae4a5cb07385463a2031d7d",
+      "size_bytes": 141181,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_13.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_14.jpg": {
+      "sha256": "c0294f7dac50f2254e6503af6f449e18327fed9bf61b1ccad88f2ad6bba27e25",
+      "size_bytes": 143520,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_15.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_16.jpg": {
+      "sha256": "875b94e96fc0baabb406373ae6ed64093a6a6d4e6967b87f37e1367439ef24f9",
+      "size_bytes": 169774,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_17.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_18.jpg": {
+      "sha256": "dd5527ed1f0db124612c1d9d971c2f0272ff6032bddd5cdb400783f03f3fb06a",
+      "size_bytes": 214345,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_19.jpg": {
+      "sha256": "3aa15fa7cf65514d4faeedb9ad874bf5da9a805462936b1370c2e2def42455b3",
+      "size_bytes": 133164,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_2.jpg": {
+      "sha256": "81c60d4da2a63a9ed4adf2ca5af11a53dad49f5751a59c035737cf4aecf39db9",
+      "size_bytes": 206407,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_20.jpg": {
+      "sha256": "be7167eeeb93ae8d8b18f7388b9b208e0ba56f165b3b07f900f54ebe2cee0cae",
+      "size_bytes": 198834,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_21.jpg": {
+      "sha256": "f2ffc496cf1cbeedf851d2e461de6a5a830d1a6c02a8dd335a7da0c7160372bc",
+      "size_bytes": 174894,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_22.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_23.jpg": {
+      "sha256": "2f6fa885b6b9a750f9482d2b7ff7d2c1f4b60c2e5ec4b288e174868d2e15433e",
+      "size_bytes": 136397,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_24.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_25.jpg": {
+      "sha256": "a4beb83c226dbf511bb3f77eaf1376c4981c476a53d25a44cbe121b4d8c6af00",
+      "size_bytes": 159368,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_26.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_27.jpg": {
+      "sha256": "1ee971bef04bc9926adca65b1af1a75c1176fef5e4cf53cb90aed03f38d89de9",
+      "size_bytes": 317346,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_28.jpg": {
+      "sha256": "20505e7981e0e4fd74259546f820396267407d2f522eaa73aa979a4b21b2596b",
+      "size_bytes": 24694,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_29.jpg": {
+      "sha256": "4a1e8d24d0ced4d99f755c04594c837f9481dced5075f35f337cc3ed35ca936d",
+      "size_bytes": 83861,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_3.jpg": {
+      "sha256": "5c75c4cb5a8efde31c853f22a20f2c8d2fbcd3fcdee66eb42119439f0e9722cb",
+      "size_bytes": 165539,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_30.jpg": {
+      "sha256": "d548406624eedb32c457706031915ec3ed2d4e3f7cbb4fa713c02bb24612b4e0",
+      "size_bytes": 92603,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_31.jpg": {
+      "sha256": "b654d2bd5d0de244079e2029eb64d02a19fc2d2c26d9cf37203e44a3110766db",
+      "size_bytes": 105588,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_35.jpg": {
+      "sha256": "139830dcda5af5636399fbeafa3d7d89b9c494eb2876f3117f68fe81428d768d",
+      "size_bytes": 105342,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_4.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_5.jpg": {
+      "sha256": "fac453f60a5bb2620233864e7165e439cfd2fcb6753c36aa1f490ca8d0684deb",
+      "size_bytes": 359779,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_6.jpg": {
+      "sha256": "6149e6954bb1ec6f1116a2bdbc1267243c0bfa5434fed6bf1f8e7f4aad39cae0",
+      "size_bytes": 88082,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_7.jpg": {
+      "sha256": "c18b4850dad1bfaf70aa5eba795132ab1de219411fd45fbc4a44afa3295f929d",
+      "size_bytes": 5027,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_8.jpg": {
+      "sha256": "36609f5ec5f2cc0d8152494220bd66c51264f248f5eaa45ba9104d32cc8aa085",
+      "size_bytes": 42168,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/图片/2026级新福大人这份入学须知必读/2026级新福大人这份入学须知必读_9.jpg": {
+      "sha256": "bd56194b7f3f56d136b6a02048c6640c1d94154dbbea53ea012c1bbd1e98e807",
+      "size_bytes": 62860,
+      "asset_role": "visual_evidence"
+    },
+    "福州大学/封面/2026级新福大人这份入学须知必读.jpg": {
+      "sha256": "dce6282d48a6154715e9a8783364ec3954cc664b36ed8a84fd9b09c41056f948",
+      "size_bytes": 179353,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_10.jpg": {
+      "sha256": "12a176e3b99486a077beabdbd16efa30dd4e994865c401a7ee83d7219da863ac",
+      "size_bytes": 92461,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_100.jpg": {
+      "sha256": "79b432a8c4aa8f0477f745e7eda9d7c63909b83ce6568c12d083ae0035c3657f",
+      "size_bytes": 6340,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_101.jpg": {
+      "sha256": "675b99b539d55015a9abcb1bf85eac65718852f8268b9f7a8885a88674a3cbd4",
+      "size_bytes": 16210,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_105.jpg": {
+      "sha256": "c1d80b6f1b791b4186196d77ee6d2477280965190eb204a9214e4ae61c9cfd1d",
+      "size_bytes": 94178,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_11.jpg": {
+      "sha256": "4d9fffc4028afd24a46e97bca5705ca7575f7dd7475e864878528389624ff1c6",
+      "size_bytes": 40465,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_12.jpg": {
+      "sha256": "99ad6dffea9695da1ed78205f6e5ccf113c38a17c60ba9f8e4d346217b77ba9c",
+      "size_bytes": 15525,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_13.jpg": {
+      "sha256": "fc4865706f8ec41f7714dac80fdef01315def7ec562a8d3b96bd2d8665681796",
+      "size_bytes": 56082,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_14.jpg": {
+      "sha256": "6ef97636ac9b2b842362b073a7fecab73831058381054a90a2325fd90bfad9ed",
+      "size_bytes": 83617,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_15.jpg": {
+      "sha256": "7eb4a0aa995d4589bad282af0873365af4b8b4662c11bedf5c6fa79bb66fcc7e",
+      "size_bytes": 15501,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_16.jpg": {
+      "sha256": "bd0d557c2b3d7112b5cdaab4d09faf264c84f004ad907280c3f305326a3097ea",
+      "size_bytes": 6759,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_17.jpg": {
+      "sha256": "77eae0206c5bef8c93bfd98b115b1763461adb25731b4a425d052ae8170e1def",
+      "size_bytes": 59316,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_18.jpg": {
+      "sha256": "ddd4ce74ca0297c16773e08c600100b2bef4a194e28c3fb2598eddd7102bf01e",
+      "size_bytes": 50915,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_19.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_2.jpg": {
+      "sha256": "89bbeabbaba6eba466bf9e39701f0afc9c17a934b07338b942c672b7b054cd15",
+      "size_bytes": 498445,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_20.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_21.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_22.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_23.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_24.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_25.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_26.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_27.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_28.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_29.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_3.jpg": {
+      "sha256": "e6f996e97f2d0d513306c7610d7b69071d6703e59df0d3c84fffea87df86dd6c",
+      "size_bytes": 866675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_30.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_31.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_32.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_33.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_34.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_35.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_36.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_37.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_38.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_39.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_4.jpg": {
+      "sha256": "da96a2b5717d8445577d9d9a76ac6f8229afd81f743994b314c281cfd78a733f",
+      "size_bytes": 10832,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_40.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_41.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_42.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_43.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_44.jpg": {
+      "sha256": "84b682afd13526e61fb353b6d64c35450017e4351dcb80dbb5286d541e18b4a3",
+      "size_bytes": 72869,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_45.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_46.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_47.jpg": {
+      "sha256": "1117ef0c6619d23fd370e7bdfed65690d06645739862c5539117d363afa4a38d",
+      "size_bytes": 48948,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_48.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_49.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_5.jpg": {
+      "sha256": "20a252f22d56f121914578934f956596c2123ac8b107ce66686fcb41a165748d",
+      "size_bytes": 8095,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_50.jpg": {
+      "sha256": "4d41588a6e8e741e16ce100b3e6e422f041511a9f8ed82a0db9d165443ecbe68",
+      "size_bytes": 87593,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_51.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_52.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_53.jpg": {
+      "sha256": "c35ed14612b057c5b3244b10ba573a55c88494ef9639cde5aa0b7341a86702c2",
+      "size_bytes": 84044,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_54.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_55.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_56.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_57.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_58.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_59.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_6.jpg": {
+      "sha256": "7cc9a642b022254f7715da5bb0e3dce2d6101fb51d8b717c92e3466736d625bc",
+      "size_bytes": 36540,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_60.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_61.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_62.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_63.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_64.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_65.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_66.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_67.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_68.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_69.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_7.jpg": {
+      "sha256": "8935a2870e9dc84964b7ac58ac9a4253b4ffa526b5e9c7cab25360b067c92d94",
+      "size_bytes": 8679,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_70.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_71.jpg": {
+      "sha256": "97802b2b447636d9bfa83eff833fe3336bb19295543c37cba21984a3966d6cbf",
+      "size_bytes": 84944,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_72.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_73.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_74.jpg": {
+      "sha256": "fb4fce0dae0e9189ce58eaa85692114f7a342d257eaa30b9df189789f0fba111",
+      "size_bytes": 47955,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_75.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_76.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_77.jpg": {
+      "sha256": "fd781c3a46d4da0a4826feadd41529136e261e6756773d42641839049fef5bff",
+      "size_bytes": 51375,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_78.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_79.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_8.jpg": {
+      "sha256": "a85c9176af89d8959f6de205dd7c1764074f1a7a072f1b69f24515a6ae008491",
+      "size_bytes": 2950,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_80.jpg": {
+      "sha256": "9b0955fc3ec2e7ca87146bc32c9ae7544b964ed5e62c0aecb531b36f7ae6cb1a",
+      "size_bytes": 137773,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_81.jpg": {
+      "sha256": "0cdabf42f069796a549dfd3cda412f0c4c673ecdfa971aad542c1e34c3f844c1",
+      "size_bytes": 6678,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_82.jpg": {
+      "sha256": "e2ab799b34bf87e33a22f1d3f4befa13934ae4f36f697613f6dc3e0a36bca9f0",
+      "size_bytes": 17631,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_83.jpg": {
+      "sha256": "3fca5b4efd05b2c49be76e72d9508fb7eaf37019663b244480a5ce8f4fc6ff13",
+      "size_bytes": 96975,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_84.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_85.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_86.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_87.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_88.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_89.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_9.jpg": {
+      "sha256": "997269712222baabad821d8dcf96ef82667f35bcfbeb30469d6335c33170dce8",
+      "size_bytes": 85388,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_90.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_91.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_92.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_93.jpg": {
+      "sha256": "0df76b21bcefc3bf26740e8142e4f00d4a8458af1d49ee96ea9b0fd2b38bd1d1",
+      "size_bytes": 4429,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_94.jpg": {
+      "sha256": "ca77ff05c7ec45410a6598e080081097f6e6c595f8f6c35a93329d7b6393450e",
+      "size_bytes": 22464,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_95.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_96.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_97.jpg": {
+      "sha256": "92e3da94ea44a54faa46f50822349b477f89eac1e66b9ab47204e6e475dadec9",
+      "size_bytes": 56675,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_98.jpg": {
+      "sha256": "c237eb967320eab8905fcbebc32d59873ab9f6dabca82583d6da8d238e6ebbdb",
+      "size_bytes": 31331,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/图片/欢迎您福建农林大学2026级新生入学指南来啦/欢迎您福建农林大学2026级新生入学指南来啦_99.jpg": {
+      "sha256": "4408b634b33c34da94ce49e07921195437bbcac223f2d6de3f8089f9c822d885",
+      "size_bytes": 11110,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/封面/欢迎您福建农林大学2026级新生入学指南来啦.jpg": {
+      "sha256": "45a0b140439d160396238ef815edf950f47b6cee72474539eaf503f2991e1ed4",
+      "size_bytes": 174387,
+      "asset_role": "visual_evidence"
+    },
+    "福建农林大学/欢迎您福建农林大学2026级新生入学指南来啦.html": {
+      "sha256": "1c75519c070417e8157514a349e96fe7938dc9a4d47b689f3cc78c434f3f8d77",
+      "size_bytes": 485666,
+      "asset_role": "source_evidence"
+    },
+    "福建农林大学/欢迎您福建农林大学2026级新生入学指南来啦.md": {
+      "sha256": "cf688589ac18d8dd80fbd03e6c8761ddfb1ecb1666bb804b3d4b14394b97bb69",
+      "size_bytes": 31699,
+      "asset_role": "adopted_content"
+    },
+    "福建理工大学/2026级新生超全报到指南.html": {
+      "sha256": "2cb53b559b49b5bda5b70dc212e861a5bb66caf95bf0c7094a05183d71b440fa",
+      "size_bytes": 366007,
+      "asset_role": "source_evidence"
+    },
+    "福建理工大学/2026级新生超全报到指南.md": {
+      "sha256": "f81f38df079850aee98e41d3e7579b89dc9aa5bb7e05dd4ead054d54b1f5552c",
+      "size_bytes": 12110,
+      "asset_role": "adopted_content"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_10.jpg": {
+      "sha256": "a7d88263d5a3b4cec762222d4feb4e835cc6820d0d2593d4904108be15c6c529",
+      "size_bytes": 136687,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_11.jpg": {
+      "sha256": "69e6a10a2c4cc0c3dc693cab41a7fc094b376ad018914d11bf07e11a4bdce375",
+      "size_bytes": 135100,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_12.jpg": {
+      "sha256": "0a04e1654acae568f7893b5ea6e2c2cdfb445274677a611d9a98501ea574cdec",
+      "size_bytes": 121300,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_13.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_14.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_15.jpg": {
+      "sha256": "efc393a46145919e9434b7a387a70f34aa5c4c3e2dcee996c07738170bc58cdb",
+      "size_bytes": 375720,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_16.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_17.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_18.jpg": {
+      "sha256": "3edfe356a82885cc561c68dbb156919801347a778209cf9f8348bcf3dd01e76c",
+      "size_bytes": 867715,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_19.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_2.jpg": {
+      "sha256": "e9903e5237998ee2742bfe50e4d3e699dd94ba878023828055046846eed5d058",
+      "size_bytes": 8187560,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_20.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_21.jpg": {
+      "sha256": "b6bf6c3f3211928c944ace8c6a5695d26ca452bfaf10230166865aa3b3102466",
+      "size_bytes": 81748,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_22.jpg": {
+      "sha256": "894510ef237da550a016f54359164fcfe2167c141d84060a910fb2560d12f959",
+      "size_bytes": 27680,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_23.jpg": {
+      "sha256": "68342c5d0d2d2b0a5eb53b0452759fdfabece49e2758a5f30b1b993ccacde080",
+      "size_bytes": 27376,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_24.jpg": {
+      "sha256": "28a4609f99bbf983af3bcc4843f219d0113e1b49e0121dfcae0388a2b4038c04",
+      "size_bytes": 134653,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_25.jpg": {
+      "sha256": "eb5f6fdb439563e82f66a990e8ca68968ced93031b631a85ace1ce048c3dc7f2",
+      "size_bytes": 43823,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_26.jpg": {
+      "sha256": "3ba9b25e12e86abbaf41bcecc4c6c51e40c99fd1829bfe08b83f128ec7af1729",
+      "size_bytes": 86073,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_27.jpg": {
+      "sha256": "6e4c86a6ee6123821dbbe82272cc7793b3e8574f8cf595a645d88ddee3511175",
+      "size_bytes": 663571,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_28.jpg": {
+      "sha256": "2c765d0f65f05a4678e1b52a28a53204eafa1f1b3ff11d04d5f5303941a15e90",
+      "size_bytes": 47546,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_29.jpg": {
+      "sha256": "7cb342c3941c9c58ffed12a1fc7c746753056e8d48dc4d94f87ad31c81dc0f41",
+      "size_bytes": 9530658,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_3.jpg": {
+      "sha256": "8d0e5325161538fe469c001893ea7fb8034f5cbd3e9689aff3e10628fefe41d1",
+      "size_bytes": 102983,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_30.jpg": {
+      "sha256": "fdbd2e7bf13397b04e52ca7f4ac1888a6fdf0363faa8c18877b1ed2f8c0ced10",
+      "size_bytes": 51855,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_31.jpg": {
+      "sha256": "76b036da18ab6add72a08b4f6fe47ccc100017c932193a2ccbdf151e43dbeebb",
+      "size_bytes": 49809,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_35.jpg": {
+      "sha256": "26b869194c26e4df9550349d974cdfbef97c7dd9434f16bd05f6f4b796e5b539",
+      "size_bytes": 87781,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_4.jpg": {
+      "sha256": "a068fabb26dc48080540cc27f09bf7735335096d9de9043bfee3ad254adc0081",
+      "size_bytes": 346916,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_5.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_6.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_7.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_8.jpg": {
+      "sha256": "0d0696502d7561e7a779447f03c5846be74f4f680c5b459418ca86a753680c9d",
+      "size_bytes": 860,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/图片/2026级新生超全报到指南/2026级新生超全报到指南_9.jpg": {
+      "sha256": "276be58c2b61a9fea85705dfc3ff684b43b2ce5c7139b319e6eaf68a9ab15a90",
+      "size_bytes": 161432,
+      "asset_role": "visual_evidence"
+    },
+    "福建理工大学/封面/2026级新生超全报到指南.jpg": {
+      "sha256": "8d0fd058239bbbaaadb9d513d4664bb013a186f71a35e0edd0cdb9aa1c03b7bb",
+      "size_bytes": 133215,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/2026级新集大人注意啦.html": {
+      "sha256": "129c9789370a3791b48b6ea2851ba00b77c008c22a845c710ba95899aa5c0a9c",
+      "size_bytes": 334470,
+      "asset_role": "source_evidence"
+    },
+    "集美大学/2026级新集大人注意啦.md": {
+      "sha256": "e2ea7c2e8b9b54085f23db2a9ab1b865a5cf3dacf698461e9e4c7473d6e9fdff",
+      "size_bytes": 15344,
+      "asset_role": "adopted_content"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_10.jpg": {
+      "sha256": "570fa48d7447e08523c05a3599312440e00e1c9cf70a6937260fa44a18af870e",
+      "size_bytes": 136625,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_11.jpg": {
+      "sha256": "f0fcbcf84643f693296155af76d403db41656d20e165021e490760fa703ae4ff",
+      "size_bytes": 77160,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_12.jpg": {
+      "sha256": "ee044d072473a3ac2822a4e706f1a1269a6b3510c2e0f3337acab38e36eba16d",
+      "size_bytes": 173624,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_13.jpg": {
+      "sha256": "5401c2d0f10e3095a921a49be3cec33fcab6acabf0d1f94af530157ab53613a5",
+      "size_bytes": 76854,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_14.jpg": {
+      "sha256": "690bbb181149a0802354fb472d5e8acedefd11e59c5ba59489b7afc6240450bf",
+      "size_bytes": 76674,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_15.jpg": {
+      "sha256": "718f4bc3e20f3c21c3cd3bfaa2ae6e7ecb9e69dceaf89105deca1c5b19492da0",
+      "size_bytes": 61974,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_16.jpg": {
+      "sha256": "08db1b56fc2ef7686a3a3a445ba1d0309e40510a12772b2f191e6ea5c70b7de1",
+      "size_bytes": 1101,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_17.jpg": {
+      "sha256": "fbb9fa216c0dcfc1181ddc0d2806137dc9cc564b57c662cb45799fd18053a291",
+      "size_bytes": 826464,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_18.jpg": {
+      "sha256": "e037f1a5af3666ffc60c7a99f7bfc8909742f4295511821e550aa236600e19d6",
+      "size_bytes": 147408,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_19.jpg": {
+      "sha256": "08db1b56fc2ef7686a3a3a445ba1d0309e40510a12772b2f191e6ea5c70b7de1",
+      "size_bytes": 1101,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_2.jpg": {
+      "sha256": "b707c36be0f5e5b0640a8794fcc356f18db53447b8b0ec8ffc3275852bfb8d11",
+      "size_bytes": 15134,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_20.jpg": {
+      "sha256": "fbb9fa216c0dcfc1181ddc0d2806137dc9cc564b57c662cb45799fd18053a291",
+      "size_bytes": 826464,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_21.jpg": {
+      "sha256": "0c73be17d92e633871e2e554ac5a77dd38e8f59bd4615ec15552ccab546228c1",
+      "size_bytes": 142577,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_22.jpg": {
+      "sha256": "08db1b56fc2ef7686a3a3a445ba1d0309e40510a12772b2f191e6ea5c70b7de1",
+      "size_bytes": 1101,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_23.jpg": {
+      "sha256": "fbb9fa216c0dcfc1181ddc0d2806137dc9cc564b57c662cb45799fd18053a291",
+      "size_bytes": 826464,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_24.jpg": {
+      "sha256": "08db1b56fc2ef7686a3a3a445ba1d0309e40510a12772b2f191e6ea5c70b7de1",
+      "size_bytes": 1101,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_25.jpg": {
+      "sha256": "fbb9fa216c0dcfc1181ddc0d2806137dc9cc564b57c662cb45799fd18053a291",
+      "size_bytes": 826464,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_26.jpg": {
+      "sha256": "e0c78b40684b3b4c6264a85ec84612719a77cf72a5f3c8de87371edae0d4a4df",
+      "size_bytes": 6212,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_27.jpg": {
+      "sha256": "ef2657cafe84d4bf79aecb124b460bbb7b478cddbf037c3dda1c2cbe70667f31",
+      "size_bytes": 75298,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_28.jpg": {
+      "sha256": "cdeb7d7f8b37949abab43a425264753dcd02785886ae6f9194958d7f23abfa9d",
+      "size_bytes": 1443,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_3.jpg": {
+      "sha256": "89393ed90893305272780f6e0291f75344fb262ecb264dc566e64009f72dd460",
+      "size_bytes": 1716,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_32.jpg": {
+      "sha256": "157907b889c881bf8af87ad97a02bd530ed3d3e7fc859174a2a7e2e471c699d6",
+      "size_bytes": 91709,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_4.jpg": {
+      "sha256": "d2778eeec198d89c2ba55cc6bd46c9ce24f7ac94970fe99b56cbb24a518f4158",
+      "size_bytes": 34972,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_5.jpg": {
+      "sha256": "08db1b56fc2ef7686a3a3a445ba1d0309e40510a12772b2f191e6ea5c70b7de1",
+      "size_bytes": 1101,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_6.jpg": {
+      "sha256": "fbb9fa216c0dcfc1181ddc0d2806137dc9cc564b57c662cb45799fd18053a291",
+      "size_bytes": 826464,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_7.jpg": {
+      "sha256": "9c36618ad106b6e2b870c47e1958486540e658763bdf34f44ccd08fa4e9cc361",
+      "size_bytes": 162162,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_8.jpg": {
+      "sha256": "08db1b56fc2ef7686a3a3a445ba1d0309e40510a12772b2f191e6ea5c70b7de1",
+      "size_bytes": 1101,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/2026级新集大人注意啦/2026级新集大人注意啦_9.jpg": {
+      "sha256": "fbb9fa216c0dcfc1181ddc0d2806137dc9cc564b57c662cb45799fd18053a291",
+      "size_bytes": 826464,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_11.jpg": {
+      "sha256": "b4ac1994febc272e7a3b802932914be6fab9224bfd9d1af20eb979b01c812aed",
+      "size_bytes": 57210,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_15.jpg": {
+      "sha256": "5774889f489a6f55029544388eee10df95f5739225856be1b60a29d5554c7aa2",
+      "size_bytes": 590,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_16.jpg": {
+      "sha256": "031a4bb9e7b10448292f724100171ab814752c77d179a89733b874d521332d0e",
+      "size_bytes": 20532,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_17.jpg": {
+      "sha256": "9970a270fe35428de3b59b207999c0ab9db062216b8b3fce0b1cff8c0fbaaf0e",
+      "size_bytes": 485250,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_18.jpg": {
+      "sha256": "547812cf14c1cbca802457a952de06d39d7e68e0fa066bf52247c23542d56f7f",
+      "size_bytes": 754,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_19.jpg": {
+      "sha256": "e34bf73a63f99714cf11b68c95211f35169f003a1f41a7a9dd0598c8f800dea8",
+      "size_bytes": 146168,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_2.jpg": {
+      "sha256": "6fb4210936b54e359d97b59806d5fc8ea67c948bb8933735341f663d8a67fd0c",
+      "size_bytes": 8880,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_20.jpg": {
+      "sha256": "5774889f489a6f55029544388eee10df95f5739225856be1b60a29d5554c7aa2",
+      "size_bytes": 590,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_21.jpg": {
+      "sha256": "031a4bb9e7b10448292f724100171ab814752c77d179a89733b874d521332d0e",
+      "size_bytes": 20532,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_22.jpg": {
+      "sha256": "2ba8630b425e8b18d11ea06d89d6f25e8d1262b8f1a36b208a9486450fb31aa7",
+      "size_bytes": 57716,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_28.jpg": {
+      "sha256": "f7a5b368ed3c87e9d7ea48dc2275c23c4ec07c9c312adeb67a5ccf9d26dbbe4c",
+      "size_bytes": 1186,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_29.jpg": {
+      "sha256": "28e9f2f93b3b3337fda65930fcb134c18810d78fd9fa6d105e18691888292ced",
+      "size_bytes": 297184,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_30.jpg": {
+      "sha256": "e2b372b1825aaf4ffa4d64e464e64a870b0daef15801e517d4991a050a3962b6",
+      "size_bytes": 1604,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_31.jpg": {
+      "sha256": "1efb884b5cfea0ee9dcd9033f053d0002ee8f05c3bf44448736cd694dfab6a7a",
+      "size_bytes": 1192,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_32.jpg": {
+      "sha256": "bbceb7e872daed06a5c1a53263f38a1583788e347a2bb02475fcf26d60de3456",
+      "size_bytes": 34226,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_33.jpg": {
+      "sha256": "c24187b6029dd2ca4c1be33590d3a27c7d5823369363b8eaaf887e6d6500eec9",
+      "size_bytes": 147362,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_34.jpg": {
+      "sha256": "51bfa8751c8cfb43ff59ed78487ae4f25fe6429e8102ce5aed37ba3c8b53bee4",
+      "size_bytes": 68268,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_35.jpg": {
+      "sha256": "3aa92d8b1063391759b910ee97dc788ab0605a124c253db9f89a37f949feff4f",
+      "size_bytes": 1273,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_41.jpg": {
+      "sha256": "157907b889c881bf8af87ad97a02bd530ed3d3e7fc859174a2a7e2e471c699d6",
+      "size_bytes": 91709,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_6.jpg": {
+      "sha256": "edfd15376034f6e96841f72112aa2a5925572e23f06e47c2bbb6032a0b082215",
+      "size_bytes": 569467,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/图片/集大人请注意9月12日入校指南/集大人请注意9月12日入校指南_7.jpg": {
+      "sha256": "e4f583d1ee1e3d2621f69be1d92c980ac83f7b8306bf958c3601b2c96da86ed4",
+      "size_bytes": 67294,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/封面/2026级新集大人注意啦.jpg": {
+      "sha256": "49644354e5b9ee22141e41fa2963f84757767fdbc69dc56a9c8bf420e8592476",
+      "size_bytes": 133964,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/封面/集大人请注意9月12日入校指南.jpg": {
+      "sha256": "279a5bb3ca0fae30a9c83f3a507f708ba122201541956bb7ec379566015a984f",
+      "size_bytes": 80784,
+      "asset_role": "visual_evidence"
+    },
+    "集美大学/集大人请注意9月12日入校指南.html": {
+      "sha256": "9ce82afbe5075bab256299ae3581cb79d350179c5f44f3f9dcab7bac8052c0fe",
+      "size_bytes": 447340,
+      "asset_role": "source_evidence"
+    },
+    "集美大学/集大人请注意9月12日入校指南.md": {
+      "sha256": "8bf2c71b362c7988177c88611c4114cd25abf092a91ea14232c4148eb1c3afe4",
+      "size_bytes": 18415,
+      "asset_role": "adopted_content"
+    }
+  },
+  "summary": {
+    "total_files": 390,
+    "total_bytes": 79687320,
+    "duplicate_groups": 24,
+    "duplicate_files": 157,
+    "schools": {
+      "华侨大学": {
+        "files": 25,
+        "size_bytes": 7669617,
+        "extensions": {
+          ".html": 1,
+          ".jpg": 23,
+          ".md": 1
+        }
+      },
+      "厦门大学": {
+        "files": 49,
+        "size_bytes": 4311873,
+        "extensions": {
+          ".html": 1,
+          ".jpg": 47,
+          ".md": 1
+        }
+      },
+      "根目录": {
+        "files": 2,
+        "size_bytes": 100808,
+        "extensions": {
+          ".txt": 2
+        }
+      },
+      "泉州师范学院": {
+        "files": 87,
+        "size_bytes": 27127262,
+        "extensions": {
+          ".html": 2,
+          ".jpg": 83,
+          ".md": 2
+        }
+      },
+      "福州大学": {
+        "files": 34,
+        "size_bytes": 4003112,
+        "extensions": {
+          ".html": 1,
+          ".jpg": 32,
+          ".md": 1
+        }
+      },
+      "福建农林大学": {
+        "files": 104,
+        "size_bytes": 5330494,
+        "extensions": {
+          ".html": 1,
+          ".jpg": 102,
+          ".md": 1
+        }
+      },
+      "福建理工大学": {
+        "files": 34,
+        "size_bytes": 21787918,
+        "extensions": {
+          ".html": 1,
+          ".jpg": 32,
+          ".md": 1
+        }
+      },
+      "集美大学": {
+        "files": 55,
+        "size_bytes": 9356236,
+        "extensions": {
+          ".html": 2,
+          ".jpg": 51,
+          ".md": 2
+        }
+      }
+    }
+  }
+}

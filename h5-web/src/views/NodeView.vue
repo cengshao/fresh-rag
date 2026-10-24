@@ -5,7 +5,7 @@ import {
   ArrowLeft, Camera, Check, CreditCard, FileText, ImagePlus, MapPin, Navigation, Trash2,
 } from 'lucide-vue-next'
 import { api } from '@/lib/api'
-import { NODE_TYPE, PROGRESS, amapNavUrl } from '@/lib/format'
+import { NODE_TYPE, PROGRESS } from '@/lib/format'
 import { pushToast, reportError } from '@/lib/store'
 import type { Material, ProgressItem } from '@/lib/types'
 

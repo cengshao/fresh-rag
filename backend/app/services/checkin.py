@@ -12,7 +12,7 @@ from __future__ import annotations
 import base64
 import io
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,8 +20,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.security import create_token, decode_token
 from app.models import (
-    Appointment, CheckinScan, Department, FlowNode, FlowNodeDependency, Material,
-    MetricsDaily, Student, StudentFlowProgress, User,
+    Appointment,
+    CheckinScan,
+    Department,
+    FlowNode,
+    FlowNodeDependency,
+    Material,
+    MetricsDaily,
+    Student,
+    StudentFlowProgress,
+    User,
 )
 
 CHECKIN_TTL = 60
@@ -32,7 +40,7 @@ STATUS_TEXT = {
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _qrcode_svg(content: str) -> str:
@@ -408,7 +416,7 @@ async def recent_scans(db: AsyncSession, school_id: uuid.UUID, limit: int = 10) 
 
 async def queue_snapshot(db: AsyncSession, school_id: uuid.UUID) -> dict:
     """预约叫号看板：当前叫号 + 今日预约量。"""
-    start = datetime.combine(date.today(), datetime.min.time(), tzinfo=timezone.utc)
+    start = datetime.combine(date.today(), datetime.min.time(), tzinfo=UTC)
     rows = (
         await db.execute(
             select(Appointment)

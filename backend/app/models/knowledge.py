@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, Integer, JSON, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
@@ -39,7 +39,7 @@ class KbDocument(UUIDMixin, TimestampMixin, Base):
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     indexed_at: Mapped[str] = mapped_column(String(40), default="")
 
-    chunks: Mapped[list["KbChunk"]] = relationship(
+    chunks: Mapped[list[KbChunk]] = relationship(
         back_populates="document", cascade="all, delete-orphan"
     )
 
@@ -80,7 +80,7 @@ class ChatSession(UUIDMixin, TimestampMixin, Base):
     channel: Mapped[str] = mapped_column(String(20), default="h5")  # h5/admin
     message_count: Mapped[int] = mapped_column(Integer, default=0)
 
-    messages: Mapped[list["ChatMessage"]] = relationship(
+    messages: Mapped[list[ChatMessage]] = relationship(
         back_populates="session",
         cascade="all, delete-orphan",
         order_by="ChatMessage.created_at",

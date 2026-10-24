@@ -14,7 +14,8 @@ from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.limiter import RateLimitMiddleware
 from app.core.logging import get_logger, setup_logging
-from app.core.metrics import MetricsMiddleware, router as metrics_router
+from app.core.metrics import MetricsMiddleware
+from app.core.metrics import router as metrics_router
 
 setup_logging()
 logger = get_logger(__name__)

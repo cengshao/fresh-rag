@@ -11,7 +11,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
-    Campus, Department, FlowTemplate, KbChunk, KbDocument, School, Student,
+    Campus,
+    Department,
+    FlowTemplate,
+    KbChunk,
+    KbDocument,
+    School,
+    Student,
 )
 
 

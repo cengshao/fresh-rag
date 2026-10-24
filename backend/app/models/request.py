@@ -11,7 +11,13 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
-    JSON, DateTime, ForeignKey, Integer, String, Text, Uuid,
+    JSON,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    Uuid,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 

@@ -17,7 +17,13 @@ from app.db.session import get_db
 from app.models import Permission, Role, User
 from app.schemas.common import Message
 from app.schemas.user import (
-    ResetPasswordRequest, RoleCreate, RoleOut, RoleUpdate, UserCreate, UserOut, UserUpdate,
+    ResetPasswordRequest,
+    RoleCreate,
+    RoleOut,
+    RoleUpdate,
+    UserCreate,
+    UserOut,
+    UserUpdate,
 )
 from app.services.audit import log_action
 

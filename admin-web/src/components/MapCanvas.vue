@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* eslint-disable @typescript-eslint/no-explicit-any -- 高德 JS API 无官方类型声明，运行时对象只能标 any */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MapPin, Move } from 'lucide-vue-next'
 import { POINT_CATEGORY } from '@/lib/format'
@@ -12,6 +13,10 @@ const props = defineProps<{
   securityCode?: string
   selectedId?: string
   height?: string
+  /** 校区底图（手绘平面图）。配置后优先于高德地图 */
+  baseMapImage?: string
+  /** 底图对应的地理边界，用于把经纬度精确投影到图片上 */
+  mapBounds?: { minLng: number; minLat: number; maxLng: number; maxLat: number } | null
 }>()
 
 const emit = defineEmits<{ pick: [lng: number, lat: number]; select: [id: string] }>()
@@ -19,6 +24,7 @@ const emit = defineEmits<{ pick: [lng: number, lat: number]; select: [id: string
 const host = ref<HTMLElement | null>(null)
 const mode = ref<'amap' | 'schematic'>('schematic')
 const mapReady = ref(false)
+const imageFailed = ref(false)
 let amap: any = null
 let markers: any[] = []
 let polylineObjs: any[] = []
@@ -39,6 +45,10 @@ const CAT_COLOR: Record<string, string> = {
 
 /** 简易示意图：把经纬度投影为 SVG 坐标，无 Key 时也能完成点位校对 */
 const bounds = computed(() => {
+  const b = props.mapBounds
+  if (b && b.maxLng > b.minLng && b.maxLat > b.minLat) {
+    return { minLng: b.minLng, maxLng: b.maxLng, minLat: b.minLat, maxLat: b.maxLat }
+  }
   const pts = props.points
   if (!pts.length) {
     return {
@@ -61,7 +71,8 @@ const bounds = computed(() => {
 })
 
 const W = 720
-const H = 460
+// 与常见校园平面图（约 1080×644）保持同比例，避免底图被拉伸
+const H = 430
 
 function project(lng: number, lat: number): { x: number; y: number } {
   const b = bounds.value
@@ -173,6 +184,11 @@ function renderAmapMarkers(): void {
 }
 
 async function initAmap(): Promise<void> {
+  // 配置了校园底图时以底图为准，不再加载高德
+  if (props.baseMapImage) {
+    mode.value = 'schematic'
+    return
+  }
   if (!props.amapKey || !host.value) return
   try {
     if (props.securityCode) {
@@ -204,6 +220,40 @@ async function initAmap(): Promise<void> {
 
 watch(() => [props.points, props.selectedId, props.routes], renderAmapMarkers, { deep: true })
 
+// 配置/取消底图后即时切换渲染方式，无需刷新页面
+watch(
+  () => props.baseMapImage,
+  (img) => {
+    imageFailed.value = false
+    if (img) {
+      mode.value = 'schematic'
+      if (amap) {
+        amap.destroy()
+        amap = null
+      }
+    } else {
+      initAmap()
+    }
+  },
+)
+
+/** 底图按原始比例渲染，避免拉伸后建筑变形 */
+const imgRatio = ref('720 / 430')
+watch(
+  () => props.baseMapImage,
+  (src) => {
+    if (!src) return
+    const probe = new Image()
+    probe.onload = () => {
+      if (probe.naturalWidth && probe.naturalHeight) {
+        imgRatio.value = `${probe.naturalWidth} / ${probe.naturalHeight}`
+      }
+    }
+    probe.src = src
+  },
+  { immediate: true },
+)
+
 onMounted(initAmap)
 
 onBeforeUnmount(() => {
@@ -215,7 +265,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="relative overflow-hidden rounded-xl border border-paper-line bg-white" :style="{ height: height || '460px' }">
+  <div
+    class="relative overflow-hidden rounded-xl border border-paper-line bg-white"
+    :style="baseMapImage && !imageFailed ? { aspectRatio: imgRatio } : { height: height || '460px' }"
+  >
     <!-- 高德地图 -->
     <div v-show="mode === 'amap'" ref="host" class="h-full w-full" />
 
@@ -224,7 +277,7 @@ onBeforeUnmount(() => {
       <svg
         :viewBox="`0 0 ${W} ${H}`"
         class="h-full w-full cursor-crosshair"
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio="none"
         @click="onCanvasClick"
       >
         <defs>
@@ -232,11 +285,25 @@ onBeforeUnmount(() => {
             <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#E4E9F2" stroke-width="1" />
           </pattern>
         </defs>
-        <rect :width="W" :height="H" fill="url(#map-grid)" />
+        <!-- 校园底图：按地理边界铺满坐标系，点位与图片共用同一投影 -->
+        <image
+          v-if="baseMapImage && !imageFailed"
+          :href="baseMapImage"
+          x="0"
+          y="0"
+          :width="W"
+          :height="H"
+          preserveAspectRatio="none"
+          @error="imageFailed = true"
+        />
 
-        <!-- 主干道示意 -->
-        <path d="M0 300 Q 180 282 360 296 T 720 288" fill="none" stroke="#DBE4F2" stroke-width="14" stroke-linecap="round" />
-        <path d="M320 0 L 336 460" fill="none" stroke="#DBE4F2" stroke-width="10" stroke-linecap="round" />
+        <rect v-if="!baseMapImage || imageFailed" :width="W" :height="H" fill="url(#map-grid)" />
+
+        <!-- 主干道示意（仅无底图时） -->
+        <template v-if="!baseMapImage || imageFailed">
+          <path d="M0 300 Q 180 282 360 296 T 720 288" fill="none" stroke="#DBE4F2" stroke-width="14" stroke-linecap="round" />
+          <path d="M320 0 L 336 460" fill="none" stroke="#DBE4F2" stroke-width="10" stroke-linecap="round" />
+        </template>
 
         <path
           v-for="r in routePaths"
@@ -286,7 +353,7 @@ onBeforeUnmount(() => {
 
       <div class="absolute bottom-3 left-3 flex items-center gap-2 rounded-lg bg-white/90 px-2.5 py-1.5 text-[10px] text-slateish-500 shadow-sm backdrop-blur">
         <Move class="h-3 w-3" />
-        点击任意位置获取经纬度 · 示意图模式
+        {{ baseMapImage && !imageFailed ? '校园底图 · 点击获取经纬度' : '点击任意位置获取经纬度 · 示意图模式' }}
       </div>
     </div>
 
@@ -298,8 +365,11 @@ onBeforeUnmount(() => {
       高德地图 · 点击地图获取坐标
     </div>
 
-    <!-- 图例 -->
-    <div class="absolute bottom-3 right-3 flex max-w-[45%] flex-wrap justify-end gap-1.5">
+    <!-- 图例：底图自带图例，避免叠加遮挡 -->
+    <div
+      v-if="!baseMapImage || imageFailed"
+      class="absolute bottom-3 right-3 flex max-w-[45%] flex-wrap justify-end gap-1.5"
+    >
       <span
         v-for="(label, key) in POINT_CATEGORY"
         :key="key"

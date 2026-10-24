@@ -1,0 +1,129 @@
+{
+  "school_code": "QZTC",
+  "campus_name": "主校区",
+  "academic_year": "2026-2027",
+  "source_document": "qztc-2026-arrival-guide",
+  "note": "20 个高频问题均可在泉州师范学院 2026 级官方公开指南中找到事实依据；本检查关注召回、事实和引用，不替代校方最终口径确认。",
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "2026级新生接站是哪一天，在哪里设接待处？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["9月5日", "泉州站"]
+    },
+    {
+      "id": "Q02",
+      "question": "从泉州动车站怎么坐公交到泉州师范学院？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["K1路", "泉州动车站"]
+    },
+    {
+      "id": "Q03",
+      "question": "泉州东站有哪些公交可以直达学校？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["K501", "K508", "泉州东站"]
+    },
+    {
+      "id": "Q04",
+      "question": "从泉州南站到学校坐哪路公交？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["K607", "泉州南站"]
+    },
+    {
+      "id": "Q05",
+      "question": "从泉州晋江机场到学校打车要多久？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["晋江机场", "30分钟"]
+    },
+    {
+      "id": "Q06",
+      "question": "自驾来校可以停哪些区域？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["P1", "P6", "停车场"]
+    },
+    {
+      "id": "Q07",
+      "question": "数学与计算机科学学院的报到点在哪里？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["数学与计算机科学学院", "荣茂楼一楼大厅（右侧靠中山礼堂）"]
+    },
+    {
+      "id": "Q08",
+      "question": "住文博苑的新生需要领宿舍钥匙吗？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["文博苑", "校园一卡通", "无需领取钥匙"]
+    },
+    {
+      "id": "Q09",
+      "question": "学校宿舍床的尺寸是多少？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["长1.9m", "宽0.9m"]
+    },
+    {
+      "id": "Q10",
+      "question": "床帘买多宽比较合适？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["床帘130cm", "床帘150cm"]
+    },
+    {
+      "id": "Q11",
+      "question": "宿舍共享洗衣机怎么收费？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["0.2-2.3元/次", "共享洗衣机"]
+    },
+    {
+      "id": "Q12",
+      "question": "宿舍有空调和热水吗，是否全天供应？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["空调", "24小时供水供电"]
+    },
+    {
+      "id": "Q13",
+      "question": "南安校区有哪些学生公寓楼？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["俊秀楼", "鹏峰楼1号", "振华楼"]
+    },
+    {
+      "id": "Q14",
+      "question": "办理了生源地助学贷款，学费怎么走绿色通道缓交？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["生源地贷款回执单", "缓交"]
+    },
+    {
+      "id": "Q15",
+      "question": "校园一卡通虚拟卡用哪个APP开通？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["完美校园APP", "虚拟卡"]
+    },
+    {
+      "id": "Q16",
+      "question": "校园一卡通的初始密码是什么？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["身份证号后6位", "替换为0"]
+    },
+    {
+      "id": "Q17",
+      "question": "快递服务站设在哪里？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["快递服务站", "文博苑（学生公寓D区）负一楼"]
+    },
+    {
+      "id": "Q18",
+      "question": "泉州主校区有几个学生餐厅和教职工餐厅？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["学生餐厅4个", "教职工餐厅1个"]
+    },
+    {
+      "id": "Q19",
+      "question": "学校心理发展指导中心的咨询电话是多少？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["心理发展指导中心", "0595-22919810"]
+    },
+    {
+      "id": "Q20",
+      "question": "迎新期间如何防范缴费和刷单诈骗？",
+      "expected_doc": "qztc-2026-arrival-guide",
+      "expected_terms": ["不轻信、不转账、不透露", "验证码"]
+    }
+  ]
+}

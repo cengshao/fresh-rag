@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from pathlib import Path
 
@@ -16,13 +17,33 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.core.security import hash_password
 from app.db.session import session_scope
 from app.models import (
-    Campus, Department, DormBed, DormBuilding, DormRoom, Faq, FlowTemplate, KbDocument,
-    Major, MapPoint, MapRoute, School, School as SchoolModel, Student, User,
+    Campus,
+    Department,
+    DormBuilding,
+    Faq,
+    FlowTemplate,
+    KbDocument,
+    Major,
+    MapPoint,
+    MapRoute,
+    Role,
+    School,
+    User,
+)
+from app.models import (
+    School as SchoolModel,
 )
 from app.schemas.school import SchoolCampusIn, SchoolCreate
-from app.schemas.school_pack import ImportResult, PackFlow, SchoolPack, SectionResult
+from app.schemas.school_pack import (
+    AdminCredential,
+    ImportResult,
+    PackFlow,
+    SchoolPack,
+    SectionResult,
+)
 from app.services.audit import log_action
 from app.services.dorm import seed_rooms
 from app.services.flow_service import replace_nodes
@@ -131,8 +152,7 @@ async def _import_departments(db: AsyncSession, school: School, campus: Campus, 
         ).scalars().all()
     }
 
-    order = 0
-    for row in pack.departments:
+    for order, row in enumerate(pack.departments):
         dept = existing_depts.get(row.department)
         if dept is None:
             dept = Department(
@@ -155,7 +175,6 @@ async def _import_departments(db: AsyncSession, school: School, campus: Campus, 
             ))
             existing_majors.add((dept.id, row.major))
             stat.created += 1
-        order += 1
 
     await db.flush()
     return stat
@@ -310,11 +329,9 @@ async def _import_map(db: AsyncSession, school: School, campus: Campus, pack: Sc
 
 async def _import_faqs(db: AsyncSession, school: School, campus: Campus, pack: SchoolPack) -> SectionResult:
     stat = SectionResult()
-    existing = {
-        q for q in (
-            await db.execute(select(Faq.question).where(Faq.school_id == school.id))
-        ).scalars().all()
-    }
+    existing = set(
+        (await db.execute(select(Faq.question).where(Faq.school_id == school.id))).scalars().all()
+    )
     for idx, faq in enumerate(pack.faqs):
         if faq.question in existing:
             stat.skipped += 1
@@ -420,12 +437,72 @@ async def _import_students(
 # ---------------- 编排 ----------------
 
 
+async def _ensure_admin(
+    db: AsyncSession,
+    school: School,
+    campus: Campus,
+    pack: SchoolPack,
+    admin_password: str | None,
+    result: ImportResult,
+) -> SectionResult:
+    """按 meta.admin 创建首任管理员；密码未指定时随机生成，仅返回一次。"""
+    stat = SectionResult()
+    spec = pack.meta.admin
+    if spec is None:
+        stat.skipped = 1
+        stat.note = "数据包未声明管理员"
+        return stat
+
+    taken = (
+        await db.execute(select(User.id).where(User.username == spec.username))
+    ).scalar_one_or_none()
+    if taken is not None:
+        stat.skipped = 1
+        stat.note = f"账号 {spec.username} 已存在，跳过"
+        return stat
+
+    password = admin_password or secrets.token_urlsafe(9)
+    role = (await db.execute(select(Role).where(Role.code == "school_admin"))).scalars().first()
+    db.add(
+        User(
+            username=spec.username,
+            password_hash=hash_password(password),
+            name=spec.name or f"{school.short_name or school.name}管理员",
+            phone=spec.phone,
+            school_id=school.id,
+            role_id=role.id if role else None,
+            campus_id=campus.id,
+            must_change_password=True,
+        )
+    )
+    await db.flush()
+    result.admin = AdminCredential(
+        username=spec.username, password=password, generated=admin_password is None
+    )
+    stat.created = 1
+    stat.note = "密码仅显示一次，首次登录必须改密"
+    return stat
+
+
+async def _preview_admin(db: AsyncSession, pack: SchoolPack) -> str:
+    spec = pack.meta.admin
+    if spec is None:
+        return ""
+    taken = (
+        await db.execute(select(User.id).where(User.username == spec.username))
+    ).scalar_one_or_none()
+    if taken is not None:
+        return f"账号 {spec.username} 已存在，导入时将跳过"
+    return f"将创建管理员 {spec.username}"
+
+
 async def import_pack(
     db: AsyncSession,
     pack: SchoolPack,
     *,
     operator: User,
     update: bool = False,
+    admin_password: str | None = None,
 ) -> ImportResult:
     result = _res(pack.code, pack.meta.name)
 
@@ -453,6 +530,11 @@ async def import_pack(
     await _section(result, "faqs", lambda: _import_faqs(db, school, campus, pack))
     await _section(result, "guide", lambda: _import_guide(db, school, campus, pack))
     await _section(result, "students", lambda: _import_students(db, school, campus, pack))
+    await _section(
+        result,
+        "admin",
+        lambda: _ensure_admin(db, school, campus, pack, admin_password, result),
+    )
 
     await log_action(
         db, action="import_school_pack", module="platform", target=school.name,
@@ -466,42 +548,83 @@ async def import_pack(
     return result
 
 
-async def import_directory(
-    root: Path, *, operator_username: str = "admin", only: list[str] | None = None,
-    update: bool = False, dry_run: bool = False,
+async def import_packs(
+    db: AsyncSession,
+    packs: list[SchoolPack],
+    *,
+    operator: User | None,
+    update: bool = False,
+    dry_run: bool = False,
+    admin_password: str | None = None,
 ) -> list[ImportResult]:
-    """批量导入整个目录。dry-run 只校验不写库。"""
-    from app.services.school_pack import load_all, validate_pack
+    """批量导入；dry-run 只校验（含管理员账号冲突），不写库。
 
-    packs = load_all(root, only=only)
-    if dry_run:
-        results: list[ImportResult] = []
-        for pack in packs:
-            validation = validate_pack(pack)
+    API 与 CLI 共用这一条实现：前者传请求上下文里的 db 与当前用户，
+    后者在 session_scope 里自己查操作账号。
+    """
+    from app.services.school_pack import validate_pack
+
+    results: list[ImportResult] = []
+    for pack in packs:
+        validation = validate_pack(pack)
+
+        if dry_run:
             item = _res(pack.code, pack.meta.name)
             item.status = "skipped" if validation.ok else "failed"
             item.errors = [f"{i.section}: {i.message}" for i in validation.errors]
             item.sections["validate"] = SectionResult(
-                created=0, failed=len(validation.errors), note=f"{len(validation.pendings)} 项待确认",
+                created=0,
+                failed=len(validation.errors),
+                note=f"{len(validation.pendings)} 项待确认",
             )
+            note = await _preview_admin(db, pack)
+            if note:
+                item.sections["admin"] = SectionResult(skipped=1, note=note)
             results.append(item)
-        return results
+            continue
 
-    results = []
+        if not validation.ok:
+            item = _res(pack.code, pack.meta.name)
+            item.status = "failed"
+            item.errors = [f"{i.section}: {i.message}" for i in validation.errors]
+            results.append(item)
+            continue
+
+        if operator is None:
+            raise RuntimeError("导入需要平台超管账号")
+
+        results.append(
+            await import_pack(
+                db,
+                pack,
+                operator=operator,
+                update=update,
+                admin_password=admin_password,
+            )
+        )
+    return results
+
+
+async def import_directory(
+    root: Path, *, operator_username: str = "admin", only: list[str] | None = None,
+    update: bool = False, dry_run: bool = False, admin_password: str | None = None,
+) -> list[ImportResult]:
+    """批量导入整个目录。dry-run 只校验不写库。"""
+    from app.services.school_pack import load_all
+
+    packs = load_all(root, only=only)
     async with session_scope() as db:
         operator = (
             await db.execute(select(User).where(User.username == operator_username))
         ).scalar_one_or_none()
-        if operator is None:
+        if operator is None and not dry_run:
             raise RuntimeError(f"操作账号 {operator_username} 不存在，请先创建平台超管")
 
-        for pack in packs:
-            validation = validate_pack(pack)
-            if not validation.ok:
-                item = _res(pack.code, pack.meta.name)
-                item.status = "failed"
-                item.errors = [f"{i.section}: {i.message}" for i in validation.errors]
-                results.append(item)
-                continue
-            results.append(await import_pack(db, pack, operator=operator, update=update))
-    return results
+        return await import_packs(
+            db,
+            packs,
+            operator=operator,
+            update=update,
+            dry_run=dry_run,
+            admin_password=admin_password,
+        )

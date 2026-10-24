@@ -44,3 +44,23 @@ h5login.yaml
 # 导入报告（生成物）
 import-report.csv
 
+# 数据库/知识库接入备份
+backups/
+
+# IDE 助手数据与覆盖率产物
+.codebuddy/
+.coverage
+backend/.coverage
+htmlcov/
+coverage.xml
+
+# 运行日志
+*.log
+
+# 根目录调试截图（子目录里的资源图不受影响）
+/*.png
+
+# 原始素材（公众号推文与图片，清洗后的文本已入库到 datasets/schools/*/guide.md）
+# 生成脚本：python datasets/tools/build_download_packs.py
+下载/
+

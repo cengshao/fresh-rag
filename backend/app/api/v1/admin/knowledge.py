@@ -23,8 +23,14 @@ from app.rag.indexer import index_document, remove_document_index
 from app.rag.retriever import retrieve
 from app.schemas.common import Message
 from app.schemas.knowledge import (
-    AskRequest, KbChunkOut, KbDocumentOut, KbDocumentUpdate, KbStats, SearchHit,
-    SearchRequest, SearchResponse,
+    AskRequest,
+    KbChunkOut,
+    KbDocumentOut,
+    KbDocumentUpdate,
+    KbStats,
+    SearchHit,
+    SearchRequest,
+    SearchResponse,
 )
 from app.services.audit import log_action
 from app.services.chat_service import answer_once, chat_stats
@@ -276,6 +282,9 @@ async def ask_test(
     db: AsyncSession = Depends(get_db),
 ):
     campus_id = tenant.require_campus(payload.campus_id)
+    if tenant.school_id is None:
+        # 平台超管未指定学校时不能拿全库检索，直接拒绝
+        raise ValidationError("请先选择学校")
     return await answer_once(
         question=payload.question, school_id=tenant.school_id, campus_id=campus_id,
         top_k=payload.top_k,
@@ -378,7 +387,6 @@ async def resolve_unresolved(
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    from datetime import datetime, timezone
 
     from app.models import ChatMessage, ChatSession, Faq
 

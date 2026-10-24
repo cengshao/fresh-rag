@@ -6,7 +6,7 @@ import base64
 import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import jwt
@@ -53,7 +53,7 @@ def create_token(
     extra: dict[str, Any] | None = None,
     ttl_seconds: int | None = None,
 ) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if ttl_seconds:
         expire = now + timedelta(seconds=ttl_seconds)
     elif token_type == "access":

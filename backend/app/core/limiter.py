@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
 from collections import defaultdict, deque
 
@@ -11,14 +12,30 @@ from starlette.responses import JSONResponse
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.netutil import resolve_client_ip
 
 logger = get_logger(__name__)
 
 _EXEMPT_PREFIXES = ("/docs", "/openapi", "/redoc", "/healthz", "/readyz")
 _CHAT_PATH_MARK = "/chat"
 
+WINDOW_SECONDS = 60
+_SWEEP_INTERVAL = 300
+
 _memory_hits: dict[str, deque[float]] = defaultdict(deque)
+_last_sweep = 0.0
 _redis = None
+
+
+def _sweep(now: float, window: int = WINDOW_SECONDS) -> None:
+    """回收过期桶：进程内限流的 key 来自 IP/token，不清理会只增不减。"""
+    global _last_sweep
+    if now - _last_sweep < _SWEEP_INTERVAL:
+        return
+    _last_sweep = now
+    stale = [k for k, dq in _memory_hits.items() if not dq or now - dq[-1] > window]
+    for key in stale:
+        _memory_hits.pop(key, None)
 
 
 async def _get_redis():
@@ -41,13 +58,13 @@ async def _get_redis():
 def _client_key(request: Request) -> str:
     auth = request.headers.get("authorization", "")
     if auth.startswith("Bearer "):
-        return f"tok:{auth[-16:]}"
-    forwarded = request.headers.get("x-forwarded-for", "")
-    ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "unknown")
-    return f"ip:{ip}"
+        # 只把 token 的哈希片段放进键里，避免明文令牌进入内存/Redis
+        digest = hashlib.sha256(auth[7:].encode()).hexdigest()[:16]
+        return f"tok:{digest}"
+    return f"ip:{resolve_client_ip(request)}"
 
 
-async def _allowed(key: str, limit: int, window: int = 60) -> bool:
+async def _allowed(key: str, limit: int, window: int = WINDOW_SECONDS) -> bool:
     redis = await _get_redis()
     if redis is not None:
         try:
@@ -60,6 +77,7 @@ async def _allowed(key: str, limit: int, window: int = 60) -> bool:
         except Exception:
             pass
     now = time.time()
+    _sweep(now, window)
     dq = _memory_hits[key]
     while dq and now - dq[0] > window:
         dq.popleft()
@@ -86,9 +104,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             else settings.RATE_LIMIT_PER_MINUTE
         )
         if not await _allowed(_client_key(request), limit):
+            # 告诉客户端窗口还剩多久，比固定 30 秒更准确
+            retry_after = max(1, int(WINDOW_SECONDS - time.time() % WINDOW_SECONDS))
             return JSONResponse(
                 status_code=429,
                 content={"code": "RATE_LIMITED", "message": "操作过于频繁，请稍后再试"},
-                headers={"Retry-After": "30"},
+                headers={"Retry-After": str(retry_after)},
             )
         return await call_next(request)

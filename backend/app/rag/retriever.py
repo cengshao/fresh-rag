@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.models import KbChunk, KbDocument
+from app.models import KbChunk, KbDocument, School
+from app.rag.answerability import judge_answerability
 from app.rag.config import RetrievalConfig
 from app.rag.provider import embed_texts, tokenize
 from app.rag.reranker import RankedHit, above_threshold, lexical_overlap, rerank
@@ -21,6 +22,11 @@ logger = get_logger(__name__)
 
 RRF_K = 60
 MAX_KEYWORD_CANDIDATES = 300
+
+
+async def _school_name(db: AsyncSession, school_id: uuid.UUID) -> str:
+    row = await db.execute(select(School.name).where(School.id == school_id))
+    return row.scalar_one_or_none() or ""
 
 
 async def _vector_recall(
@@ -141,7 +147,12 @@ async def retrieve(
         await db.execute(
             select(KbChunk, KbDocument.title)
             .join(KbDocument, KbDocument.id == KbChunk.document_id)
-            .where(KbChunk.id.in_(chunk_ids))
+            .where(
+                KbChunk.id.in_(chunk_ids),
+                KbChunk.is_enabled.is_(True),
+                KbDocument.is_enabled.is_(True),
+                KbDocument.status == "ready",
+            )
         )
     ).all()
     meta = {chunk.id: (chunk, title) for chunk, title in rows}
@@ -172,11 +183,23 @@ async def retrieve(
     ranked = rerank(query, hits, rerank_top_n) if use_rerank else hits[: (rerank_top_n or len(hits))]
     filtered = above_threshold(ranked, min_score) if apply_threshold else ranked
 
+    # 消融实验只衡量检索本身，不走端到端拒答；线上路径（config=None）按配置启用
+    abstain = None
+    before_abstain = len(filtered)
+    if config is None and settings.RAG_ABSTAIN_ENABLED:
+        abstain = judge_answerability(
+            query, filtered, school_name=await _school_name(db, school_id)
+        )
+        if not abstain.answerable:
+            filtered = []
+
     stats = {
         "vector_hits": len(vector_hits),
         "keyword_hits": len(keyword_hits),
         "fused": len(fused),
         "returned": len(filtered),
+        "returned_before_abstain": before_abstain,
+        "abstain": abstain.as_dict() if abstain else None,
         "latency_ms": int((time.perf_counter() - start) * 1000),
         "config": config.label() if config else "default",
     }

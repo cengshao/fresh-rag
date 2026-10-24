@@ -7,13 +7,17 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
-from sqlalchemy import case, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
-    Department, FlowNode, School, Student, StudentFlowProgress,
+    Department,
+    FlowNode,
+    School,
+    Student,
+    StudentFlowProgress,
 )
 
 DONE = ("verified", "completed")
@@ -145,7 +149,7 @@ async def at_risk(
         stmt = stmt.where(Student.department_id == department_id)
     rows = (await db.execute(stmt.order_by(Student.progress_percent))).all()
 
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     stage = "未开始"
     if school and school.report_start:
         start = school.report_start

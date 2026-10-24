@@ -24,7 +24,9 @@ def _next_no() -> str:
     return f"2026{_seq:06d}"
 
 
-async def _new_student_with_material(client, admin_headers) -> tuple[dict, dict]:
+async def _new_student_with_material(
+    client, admin_headers, *, content_type: str = "image/png"
+) -> tuple[dict, dict]:
     """新建一名干净新生并上传一份材料，返回 (学生请求头, 材料)。"""
     student_no = _next_no()
     school = (await client.get("/api/v1/admin/school", headers=admin_headers)).json()
@@ -67,7 +69,7 @@ async def _new_student_with_material(client, admin_headers) -> tuple[dict, dict]
     upload = await client.post(
         f"/api/v1/student/flow/{node['node_id']}/materials",
         headers=sh,
-        files={"file": (f"{spec['key']}.png", PNG, "image/png")},
+        files={"file": (f"{spec['key']}.png", PNG, content_type)},
         data={"material_key": spec["key"], "label": spec["label"]},
     )
     assert upload.status_code == 200, upload.text
@@ -117,6 +119,15 @@ async def test_other_student_forbidden(client, student_headers, admin_headers):
     _, material = await _new_student_with_material(client, admin_headers)
     res = await client.get(f"/api/v1/files/material/{material['id']}", headers=student_headers)
     assert res.status_code == 401
+
+
+async def test_client_content_type_is_not_trusted(client, admin_headers):
+    """上传 .png 却声明 text/html 时，响应仍按扩展名返回 image/png，避免存储型 XSS。"""
+    _, material = await _new_student_with_material(client, admin_headers, content_type="text/html")
+    res = await client.get(material["url"])
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("image/png")
+    assert res.headers["content-disposition"].startswith("inline")
 
 
 async def test_cross_school_admin_forbidden(client, admin_headers):

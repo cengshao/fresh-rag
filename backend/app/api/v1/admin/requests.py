@@ -17,7 +17,10 @@ from app.db.session import get_db
 from app.models import User
 from app.services.audit import log_action
 from app.services.request import (
-    list_arrivals, list_requests, review_request, supply_stats,
+    list_arrivals,
+    list_requests,
+    review_request,
+    supply_stats,
 )
 
 router = APIRouter(prefix="/requests", tags=["管理端-申请"])

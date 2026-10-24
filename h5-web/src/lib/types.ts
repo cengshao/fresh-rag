@@ -150,6 +150,7 @@ export interface MapData {
     zoom: number
     guide_text: string
     base_map_image: string
+    map_bounds: { min_lng: number; min_lat: number; max_lng: number; max_lat: number } | null
   }
   points: MapPoint[]
   routes: MapRoute[]

@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-10-24T04:58:53+00:00",
+  "backup": "D:\\桌面\\高校迎新\\backups\\kb-postimport-20261024-125852\\fresh_rag.db",
+  "live": "D:\\桌面\\高校迎新\\backend\\data\\fresh_rag.db",
+  "backup_state": {
+    "integrity": "ok",
+    "counts": {
+      "schools": 14,
+      "campuses": 15,
+      "kb_documents": 24,
+      "kb_chunks": 189
+    }
+  },
+  "live_state": {
+    "integrity": "ok",
+    "counts": {
+      "schools": 14,
+      "campuses": 15,
+      "kb_documents": 24,
+      "kb_chunks": 189
+    }
+  },
+  "ok": true,
+  "note": "恢复演练在只读副本上执行，不覆盖现网数据库。"
+}

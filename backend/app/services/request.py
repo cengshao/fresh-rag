@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -11,13 +11,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models import (
-    ArrivalPlan, Department, REQUEST_TYPES, Student, StudentRequest, SupplyOrder, User,
+    REQUEST_TYPES,
+    ArrivalPlan,
+    Department,
+    Student,
+    StudentRequest,
+    SupplyOrder,
+    User,
 )
 from app.services.message import send
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 # ---------------- 申请单 ----------------

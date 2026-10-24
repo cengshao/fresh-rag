@@ -212,8 +212,8 @@ async function submit(): Promise<void> {
           <p class="text-[11px] font-medium text-slateish-600">演示账号</p>
           <p class="mt-1 text-[11px] leading-relaxed text-slateish-400">
             平台超管 <span class="num text-ink-800">admin / Admin@12345</span><br />
-            学校管理员 <span class="num text-ink-800">qmu_admin / School@12345</span><br />
-            辅导员 <span class="num text-ink-800">counselor01 / Counselor@123</span>
+            学校管理员 <span class="num text-ink-800">qztc_admin / Qztc@12345</span>
+            <span class="text-slateish-400">（泉州师范学院）</span>
           </p>
         </div>
 

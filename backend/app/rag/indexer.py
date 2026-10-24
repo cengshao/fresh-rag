@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, delete, or_, select, update
 
@@ -94,7 +94,7 @@ async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
             doc.chunk_count = len(new_chunks)
             doc.char_count = parsed.char_count
             doc.error_message = ""
-            doc.indexed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            doc.indexed_at = datetime.now(UTC).isoformat(timespec="seconds")
             doc.version = (doc.version or 1)
             await db.commit()
         store.invalidate(school_id)
@@ -128,7 +128,7 @@ async def index_pending(limit: int = 20) -> list[dict]:
     文档会永远停在 `indexing`，而认领条件只覆盖 pending/failed，导致它再也不会被重试。
     超过 15 分钟仍是 indexing 的，视为上次执行的残留，一并重新认领。
     """
-    stale_before = datetime.now(timezone.utc) - timedelta(minutes=STALE_INDEXING_MINUTES)
+    stale_before = datetime.now(UTC) - timedelta(minutes=STALE_INDEXING_MINUTES)
 
     async with SessionFactory() as db:
         claimed = (

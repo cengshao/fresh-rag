@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, text
 
@@ -104,7 +104,7 @@ async def _remind_loop() -> None:
                 if not await _try_advisory_lock(db, REMIND_LOCK_KEY):
                     await asyncio.sleep(REMIND_INTERVAL)
                     continue
-                now = datetime.now(timezone.utc)
+                now = datetime.now(UTC)
                 schools = (
                     await db.execute(
                         select(School).where(School.report_start.is_not(None))
@@ -112,11 +112,11 @@ async def _remind_loop() -> None:
                 ).scalars().all()
                 for school in schools:
                     start = datetime.combine(
-                        school.report_start, datetime.min.time(), tzinfo=timezone.utc
+                        school.report_start, datetime.min.time(), tzinfo=UTC
                     )
                     # 上下界都要判：报到结束一周后继续推送只会制造骚扰
                     end = (
-                        datetime.combine(school.report_end, datetime.min.time(), tzinfo=timezone.utc)
+                        datetime.combine(school.report_end, datetime.min.time(), tzinfo=UTC)
                         + timedelta(days=7)
                         if school.report_end
                         else start + timedelta(days=30)

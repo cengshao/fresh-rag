@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import {
-  BookOpen, CircleAlert, FileText, Loader2, RefreshCw, Search, Send, Sparkles, Trash2, Upload,
+  BookOpen, CircleAlert, FileText, Loader2, RefreshCw, Send, Sparkles, Trash2, Upload,
 } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'

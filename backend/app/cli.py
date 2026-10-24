@@ -31,6 +31,19 @@ async def _init_db(reset: bool = False) -> None:
     print("数据库初始化完成" + ("（已清空重建）" if reset else ""))
 
 
+async def _db_check(strict: bool = False) -> int:
+    """只读比对模型定义与实库，定位「改了模型忘记写迁移」的差异。"""
+    from app.db.dbcheck import audit_schema
+    from app.db.session import engine
+
+    async with engine.begin() as conn:
+        audit = await audit_schema(conn)
+    print(audit.summary())
+    if audit.ok:
+        return 0
+    return 1 if strict else 0
+
+
 async def _seed_demo() -> None:
     from app.db.init_db import init_db
     from app.db.seed import seed_demo_school
@@ -49,7 +62,7 @@ async def _create_admin(username: str, password: str, school_code: str | None) -
     from app.core.security import hash_password
     from app.db.init_db import init_db
     from app.db.session import session_scope
-    from app.models import Role, School, User
+    from app.models import Campus, Role, School, User
 
     await init_db()
     async with session_scope() as db:
@@ -61,6 +74,7 @@ async def _create_admin(username: str, password: str, school_code: str | None) -
             return
 
         school_id = None
+        campus_id = None
         role_code = "super_admin"
         if school_code:
             school = (
@@ -71,6 +85,16 @@ async def _create_admin(username: str, password: str, school_code: str | None) -
                 return
             school_id = school.id
             role_code = "school_admin"
+            # 绑定主校区，否则知识库上传等需要校区的接口会缺上下文
+            campus = (
+                await db.execute(
+                    select(Campus)
+                    .where(Campus.school_id == school.id)
+                    .order_by(Campus.sort_order)
+                    .limit(1)
+                )
+            ).scalars().first()
+            campus_id = campus.id if campus else None
 
         role = (await db.execute(select(Role).where(Role.code == role_code))).scalars().first()
         db.add(
@@ -80,7 +104,10 @@ async def _create_admin(username: str, password: str, school_code: str | None) -
                 name="系统管理员" if school_id is None else "学校管理员",
                 is_superuser=school_id is None,
                 school_id=school_id,
+                campus_id=campus_id,
                 role_id=role.id if role else None,
+                # 与建校向导保持一致：初始密码属于一次性凭据
+                must_change_password=school_id is not None,
             )
         )
     kind = "平台超管" if school_id is None else f"{school_code} 学校管理员"
@@ -110,6 +137,7 @@ async def _index(target: str) -> None:
 
 async def _import_schools(
     directory: str, only: str | None, dry_run: bool, update: bool, report: str | None,
+    admin_password: str | None = None,
 ) -> int:
     """批量导入学校数据包，返回退出码（有失败则非 0）。"""
     from pathlib import Path
@@ -125,7 +153,7 @@ async def _import_schools(
     await init_db()
     only_list = [c.strip() for c in only.split(",") if c.strip()] if only else None
     results = await import_directory(
-        root, only=only_list, update=update, dry_run=dry_run,
+        root, only=only_list, update=update, dry_run=dry_run, admin_password=admin_password,
     )
 
     total_sections: dict[str, int] = {}
@@ -159,6 +187,14 @@ async def _import_schools(
     if total_sections:
         print("累计新增：" + "，".join(f"{k} {v}" for k, v in total_sections.items()))
 
+    created_admins = [item for item in results if item.admin is not None]
+    if created_admins:
+        print("\n已创建管理员（密码仅显示一次，首次登录需改密）：")
+        for item in created_admins:
+            assert item.admin is not None
+            suffix = "（随机生成）" if item.admin.generated else ""
+            print(f"  {item.code}: {item.admin.username} / {item.admin.password} {suffix}")
+
     if report:
         import csv
 
@@ -178,6 +214,139 @@ async def _import_schools(
         print(f"报告已写入：{report}")
 
     return 0 if not failed_schools else 1
+
+
+async def _purge_schools(
+    keep: str, yes: bool, purge_files: bool, no_backup: bool,
+) -> int:
+    """物理删除除 ``--keep`` 之外的学校（级联清空学生/材料/知识库/消息）。
+
+    默认只预览；``--yes`` 才执行，执行前自动对 SQLite 做一致性备份。
+    """
+    from datetime import datetime
+    from pathlib import Path
+
+    from sqlalchemy import func, text
+
+    from app.core.config import settings
+    from app.db.session import engine, session_scope
+    from app.models import KbDocument, Material, School, Student, User
+    from app.services.audit import log_action
+    from app.services.files import resolve_upload_path
+
+    keep_codes = [code.strip().upper() for code in keep.split(",") if code.strip()]
+    if not keep_codes:
+        print("必须用 --keep 指定至少一个要保留的学校代码")
+        return 2
+
+    async with session_scope() as db:
+        schools = (await db.execute(select(School).order_by(School.code))).scalars().all()
+        known = {school.code for school in schools}
+        missing = [code for code in keep_codes if code not in known]
+        if missing:
+            print(f"保留的学校代码不存在：{', '.join(missing)}")
+            print(f"当前学校：{', '.join(sorted(known)) or '（空库）'}")
+            return 2
+
+        targets = [school for school in schools if school.code not in keep_codes]
+        if not targets:
+            print("没有需要删除的学校")
+            return 0
+
+        rows: list[tuple[School, int, int]] = []
+        for school in targets:
+            students = int(
+                (
+                    await db.execute(
+                        select(func.count()).select_from(Student).where(Student.school_id == school.id)
+                    )
+                ).scalar_one()
+            )
+            documents = int(
+                (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(KbDocument)
+                        .where(KbDocument.school_id == school.id)
+                    )
+                ).scalar_one()
+            )
+            rows.append((school, students, documents))
+
+        print(f"待删除 {len(rows)} 所学校（保留 {', '.join(keep_codes)}）：")
+        for school, students, documents in rows:
+            print(f"  {school.code:<8}{school.name[:20]:<22}学生 {students:<4} 文档 {documents}")
+
+        if not yes:
+            print("\n未加 --yes，以上仅为预览，未做任何修改。")
+            return 0
+
+        if not no_backup:
+            if not settings.is_sqlite:
+                print("非 SQLite 环境请先自行 pg_dump，本命令不代跑备份（确认已备份可加 --no-backup）")
+                return 2
+            db_file = Path(settings.resolved_database_url.split("///")[-1])
+            if db_file.exists():
+                target = db_file.with_name(f"backup-{datetime.now():%Y%m%d-%H%M%S}{db_file.suffix}")
+                try:
+                    async with engine.begin() as conn:
+                        await conn.execute(text("VACUUM INTO :path"), {"path": str(target)})
+                except Exception as exc:  # 备份失败必须中止
+                    print(f"备份失败，已中止：{exc}")
+                    return 2
+                print(f"已备份数据库：{target}")
+
+        operator = (
+            await db.execute(
+                select(User).where(User.is_superuser.is_(True), User.school_id.is_(None))
+            )
+        ).scalars().first()
+
+        stale_files: list[Path] = []
+        if purge_files:
+            for school, _, _ in rows:
+                student_ids = (
+                    await db.execute(select(Student.id).where(Student.school_id == school.id))
+                ).scalars().all()
+                if student_ids:
+                    paths = (
+                        await db.execute(
+                            select(Material.file_path).where(Material.student_id.in_(student_ids))
+                        )
+                    ).scalars().all()
+                    stale_files.extend(p for p in (resolve_upload_path(v) for v in paths) if p)
+                doc_paths = (
+                    await db.execute(
+                        select(KbDocument.file_path).where(KbDocument.school_id == school.id)
+                    )
+                ).scalars().all()
+                stale_files.extend(p for p in (resolve_upload_path(v) for v in doc_paths) if p)
+
+        removed = 0
+        for school, students, documents in rows:
+            await log_action(
+                db, action="purge_school", module="platform", target=school.name,
+                detail={"code": school.code, "students": students, "documents": documents},
+                user=operator, school_name=school.name,
+            )
+            await db.delete(school)
+            await db.commit()
+            removed += 1
+            print(f"  已删除 {school.code} {school.name}")
+
+        if purge_files:
+            deleted = 0
+            for path in stale_files:
+                try:
+                    if path.exists():
+                        path.unlink()
+                        deleted += 1
+                except OSError as exc:
+                    print(f"    文件删除失败 {path}: {exc}")
+            print(f"  已清理 {deleted} 个上传文件")
+
+        print(f"\n完成：删除 {removed} 所学校，保留 {', '.join(keep_codes)}")
+    return 0
 
 
 async def _evaluate(dataset: str, campus_id: str | None, config_name: str = "") -> None:
@@ -248,6 +417,9 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("seed-demo", help="写入「启明大学」演示校（含流程、地图、知识库、新生）")
 
+    p_dbcheck = sub.add_parser("db-check", help="检查模型定义与实库的 schema 差异")
+    p_dbcheck.add_argument("--strict", action="store_true", help="存在差异时返回非零退出码")
+
     p_admin = sub.add_parser("create-platform-admin", help="创建平台超管账号")
     p_admin.add_argument("--username", required=True)
     p_admin.add_argument("--password", required=True)
@@ -277,6 +449,16 @@ def main(argv: list[str] | None = None) -> int:
     p_import.add_argument("--dry-run", action="store_true", help="只校验不写库")
     p_import.add_argument("--update", action="store_true", help="已存在学校时覆盖基础信息")
     p_import.add_argument("--report", default=None, help="导出 CSV 报告路径")
+    p_import.add_argument(
+        "--admin-password", default=None,
+        help="为数据包声明的管理员设置统一初始密码；留空则随机生成",
+    )
+
+    p_purge = sub.add_parser("purge-schools", help="物理删除学校（保留 --keep 指定的学校）")
+    p_purge.add_argument("--keep", required=True, help="要保留的学校代码，逗号分隔，例如 QZTC")
+    p_purge.add_argument("--yes", action="store_true", help="确认执行；不加则只预览")
+    p_purge.add_argument("--purge-files", action="store_true", help="同时删除该校上传的材料与知识库原文")
+    p_purge.add_argument("--no-backup", action="store_true", help="跳过自动备份（不推荐）")
 
     args = parser.parse_args(argv)
     if args.command == "init-db":
@@ -295,7 +477,16 @@ def main(argv: list[str] | None = None) -> int:
         return asyncio.run(_experiment(args.kind, args.dataset, args.campus_id, args.out))
     elif args.command == "import-schools":
         return asyncio.run(
-            _import_schools(args.dir, args.only, args.dry_run, args.update, args.report)
+            _import_schools(
+                args.dir, args.only, args.dry_run, args.update, args.report,
+                args.admin_password,
+            )
+        )
+    elif args.command == "db-check":
+        return asyncio.run(_db_check(args.strict))
+    elif args.command == "purge-schools":
+        return asyncio.run(
+            _purge_schools(args.keep, args.yes, args.purge_files, args.no_backup)
         )
     return 0
 

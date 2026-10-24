@@ -9,6 +9,7 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.core.netutil import resolve_client_ip
 from app.models import AuditLog, School, Student, User
 
 logger = get_logger(__name__)
@@ -35,10 +36,7 @@ async def _school_name(db: AsyncSession, school_id: uuid.UUID) -> str:
 def client_ip(request: Request | None) -> str:
     if request is None:
         return ""
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else ""
+    return resolve_client_ip(request)
 
 
 async def log_action(

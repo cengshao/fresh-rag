@@ -85,14 +85,11 @@ async def _replay_constraint_check(student: dict) -> dict:
     """
     import uuid as _uuid
 
+    from sqlalchemy import select
     from sqlalchemy.exc import IntegrityError
 
     from app.db.session import SessionFactory
-    from app.models import CheckinScan
-
-    from sqlalchemy import select
-
-    from app.models import School, StudentFlowProgress
+    from app.models import CheckinScan, School, StudentFlowProgress
 
     jti = f"replay-{_uuid.uuid4().hex[:8]}"
     inserted = 0
@@ -141,7 +138,6 @@ async def _replay_constraint_check(student: dict) -> dict:
 
 async def run_concurrency() -> dict:
     cases: list[dict] = []
-    transport = None
     async with httpx.AsyncClient(base_url="", timeout=60) as c:
         admin = await _platform(c)
         students = await _make_students(c, admin, CONTENDERS)
@@ -157,7 +153,7 @@ async def run_concurrency() -> dict:
             ok = sum(1 for r in results if r.status_code == 200)
             conflict = sum(1 for r in results if r.status_code == 409)
             cases.append({
-                "name": "抢床并发（%d 人同一床位）" % len(students),
+                "name": f"抢床并发（{len(students)} 人同一床位）",
                 "result": "PASS" if ok == 1 else "FAIL",
                 "detail": f"成功 {ok} / 冲突 {conflict} / 其他 {len(results) - ok - conflict}，期望成功 1",
                 "success": ok, "conflict": conflict,

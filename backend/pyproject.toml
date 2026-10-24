@@ -48,3 +48,18 @@ python_version = "3.11"
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = false
+
+[tool.coverage.run]
+source = ["app"]
+# 运维脚本与常驻 worker 不在单测范围内，统计进来只会稀释信号
+omit = ["app/cli.py", "app/worker.py"]
+
+[tool.coverage.report]
+fail_under = 60
+skip_covered = true
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

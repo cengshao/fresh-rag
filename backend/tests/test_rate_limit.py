@@ -1,0 +1,99 @@
+"""限流与客户端 IP 解析：XFF 只在受信代理后生效。
+
+回归背景：历史实现直接采信 ``X-Forwarded-For`` 第一段作为限流键，
+任意客户端每次换一个伪造头即可绕开限流（登录爆破、问答刷量）。
+"""
+
+from __future__ import annotations
+
+import time
+
+from starlette.requests import Request
+
+from app.core import limiter
+from app.core.config import settings
+from app.core.netutil import is_trusted_proxy, resolve_client_ip
+
+
+def make_request(
+    client: tuple[str, int] | None = ("203.0.113.9", 5000),
+    headers: dict[str, str] | None = None,
+) -> Request:
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/api/v1/public/schools",
+        "headers": [(k.lower().encode(), v.encode()) for k, v in (headers or {}).items()],
+        "client": client,
+        "scheme": "http",
+        "server": ("testserver", 80),
+        "query_string": b"",
+    }
+    return Request(scope)
+
+
+def test_xff_ignored_without_trusted_proxy(monkeypatch):
+    monkeypatch.setattr(settings, "TRUSTED_PROXIES", "")
+    request = make_request(headers={"x-forwarded-for": "1.1.1.1"})
+    assert resolve_client_ip(request) == "203.0.113.9"
+    assert limiter._client_key(request) == "ip:203.0.113.9"
+
+
+def test_xff_used_only_from_trusted_proxy(monkeypatch):
+    monkeypatch.setattr(settings, "TRUSTED_PROXIES", "10.0.0.0/8")
+    trusted = make_request(
+        client=("10.0.0.5", 5000),
+        headers={"x-forwarded-for": "198.51.100.7, 10.0.0.5"},
+    )
+    untrusted = make_request(
+        client=("203.0.113.9", 5000),
+        headers={"x-forwarded-for": "198.51.100.7"},
+    )
+    assert limiter._client_key(trusted) == "ip:198.51.100.7"
+    assert limiter._client_key(untrusted) == "ip:203.0.113.9"
+
+
+def test_broken_proxy_config_is_not_trusted():
+    assert is_trusted_proxy("10.0.0.1", ["not-an-ip"]) is False
+    assert is_trusted_proxy("10.0.0.1", ["10.0.0.0/8"]) is True
+    assert is_trusted_proxy("", ["10.0.0.0/8"]) is False
+
+
+def test_token_key_is_hashed():
+    token = "Bearer abcdefghijklmnopqrstuvwxyz0123456789"
+    request = make_request(headers={"authorization": token})
+    key = limiter._client_key(request)
+    assert key.startswith("tok:")
+    assert "abcdefghijklmnop" not in key
+    assert len(key) == len("tok:") + 16
+
+
+async def test_rate_limit_returns_429(client, monkeypatch):
+    monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", True)
+    monkeypatch.setattr(settings, "RATE_LIMIT_PER_MINUTE", 1)
+    monkeypatch.setattr(settings, "CHAT_RATE_LIMIT_PER_MINUTE", 1)
+    limiter._memory_hits.clear()
+
+    first = await client.get("/api/v1/public/schools")
+    second = await client.get("/api/v1/public/schools")
+
+    assert first.status_code == 200
+    assert second.status_code == 429
+    # 按窗口余量返回，落在 1..60 秒之间
+    retry_after = int(second.headers.get("Retry-After", "0"))
+    assert 1 <= retry_after <= limiter.WINDOW_SECONDS
+    limiter._memory_hits.clear()
+
+
+def test_expired_buckets_are_swept(monkeypatch):
+    """进程内限流桶若不回收，长期运行会持续占用内存。"""
+    limiter._memory_hits.clear()
+    limiter._memory_hits["ip:stale"].append(time.time() - 3600)
+    limiter._memory_hits["ip:fresh"].append(time.time())
+    monkeypatch.setattr(limiter, "_last_sweep", 0.0)
+
+    limiter._sweep(time.time())
+
+    assert "ip:stale" not in limiter._memory_hits
+    assert "ip:fresh" in limiter._memory_hits
+    limiter._memory_hits.clear()

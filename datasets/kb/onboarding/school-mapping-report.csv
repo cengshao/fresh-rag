@@ -1,0 +1,8 @@
+﻿school_code,school_name,school_exists,campus,expected_documents,imported_documents,active_ready_documents,status,reason
+FAFU,福建农林大学,False,,1,0,0,blocked_school_not_provisioned,目标学校未建立
+FJUT,福建理工大学,False,,1,0,0,blocked_school_not_provisioned,目标学校未建立
+FZU,福州大学,False,,1,0,0,blocked_school_not_provisioned,目标学校未建立
+HQU,华侨大学,False,,1,0,0,blocked_school_not_provisioned,目标学校未建立
+JMU,集美大学,False,,2,0,0,blocked_school_not_provisioned,目标学校未建立
+QZTC,泉州师范学院,True,主校区,1,1,1,staging_ready_production_review_pending,试导可检索；生产发布待学校审核
+XMU,厦门大学,False,,1,0,0,blocked_school_not_provisioned,目标学校未建立

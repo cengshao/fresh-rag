@@ -1,0 +1,122 @@
+{
+  "catalog_version": 1,
+  "retire_after_import": [
+    {
+      "school_code": "QZTC",
+      "title": "泉州师范学院新生报到指南（公开信息整理）",
+      "reason": "旧模板含推测性流程与交通口径，已被2026级官方公开指南替代"
+    }
+  ],
+  "documents": [
+    {
+      "source_file": "华侨大学/华大新生报到攻略请收好周六见.md",
+      "document_key": "hqu-2026-arrival-guide",
+      "school_code": "HQU",
+      "category": "报到须知",
+      "tags": ["2026级", "迎新", "华侨大学", "报到"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "staging_approved": true,
+      "production_approved": false,
+      "school_reviewed": false
+    },
+    {
+      "source_file": "厦门大学/2026级厦大新生报到攻略快收好.md",
+      "document_key": "xmu-2026-arrival-guide",
+      "school_code": "XMU",
+      "category": "报到须知",
+      "tags": ["2026级", "迎新", "厦门大学", "报到"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "staging_approved": true,
+      "production_approved": false,
+      "school_reviewed": false
+    },
+    {
+      "source_file": "泉州师范学院/2026级新生报到指南来啦.md",
+      "document_key": "qztc-2026-arrival-guide",
+      "school_code": "QZTC",
+      "category": "报到流程",
+      "tags": ["2026级", "迎新", "泉州师范学院", "泉州主校区", "南安校区", "接站", "宿舍", "绿色通道"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "staging_approved": true,
+      "production_approved": false,
+      "school_reviewed": false
+    },
+    {
+      "source_file": "泉州师范学院/焕新启程2026级泉师er专属入学攻略来啦.md",
+      "document_key": "qztc-2026-campus-guide-images",
+      "school_code": "QZTC",
+      "category": "校园服务",
+      "tags": ["2026级", "迎新", "泉州师范学院", "图片手册"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "ocr_required": true,
+      "exclude_reason": "正文仅约 500 字、主要入学信息位于 80 余张图片中，直接清洗会形成空壳文档；需 OCR 后人工校对再纳入",
+      "staging_approved": false,
+      "production_approved": false,
+      "school_reviewed": false
+    },
+    {
+      "source_file": "福州大学/2026级新福大人这份入学须知必读.md",
+      "document_key": "fzu-2026-enrollment-notice",
+      "school_code": "FZU",
+      "category": "报到须知",
+      "tags": ["2026级", "迎新", "福州大学", "入学须知"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "staging_approved": true,
+      "production_approved": false,
+      "school_reviewed": false
+    },
+    {
+      "source_file": "福建农林大学/欢迎您福建农林大学2026级新生入学指南来啦.md",
+      "document_key": "fafu-2026-enrollment-guide",
+      "school_code": "FAFU",
+      "category": "报到须知",
+      "tags": ["2026级", "迎新", "福建农林大学", "入学指南"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "staging_approved": true,
+      "production_approved": false,
+      "school_reviewed": false
+    },
+    {
+      "source_file": "福建理工大学/2026级新生超全报到指南.md",
+      "document_key": "fjut-2026-arrival-guide",
+      "school_code": "FJUT",
+      "category": "报到须知",
+      "tags": ["2026级", "迎新", "福建理工大学", "报到"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "staging_approved": true,
+      "production_approved": false,
+      "school_reviewed": false
+    },
+    {
+      "source_file": "集美大学/2026级新集大人注意啦.md",
+      "document_key": "jmu-2026-arrival-guide",
+      "school_code": "JMU",
+      "category": "报到须知",
+      "tags": ["2026级", "迎新", "集美大学", "报到"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "staging_approved": true,
+      "production_approved": false,
+      "school_reviewed": false
+    },
+    {
+      "source_file": "集美大学/集大人请注意9月12日入校指南.md",
+      "document_key": "jmu-2026-campus-entry-guide",
+      "school_code": "JMU",
+      "category": "交通接站",
+      "tags": ["2026级", "迎新", "集美大学", "入校", "交通"],
+      "effective_from": "2026-08-01",
+      "effective_to": "2027-08-31",
+      "staging_approved": true,
+      "production_approved": false,
+      "school_reviewed": false
+    }
+  ]
+}

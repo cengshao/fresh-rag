@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     FIELD_ENCRYPT_KEY: str = ""
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
     TRUSTED_HOSTS: str = "*"
+    # 受信反向代理：只有来自这些地址（IP 或 CIDR，逗号分隔）的 X-Forwarded-For 才被采信。
+    # 留空表示不信任任何代理，客户端 IP 一律取 socket peer，防止伪造 XFF 绕过限流。
+    TRUSTED_PROXIES: str = ""
 
     # ---------- 存储 ----------
     DATABASE_URL: str = ""
@@ -73,6 +76,13 @@ class Settings(BaseSettings):
     RETRIEVE_KEYWORD_TOP_K: int = 30
     RERANK_TOP_N: int = 8
     SCORE_THRESHOLD: float = 0.18
+    # 可回答性判定：检索到「相关但没有答案」的片段时拒答，而不是硬拼一段回答
+    RAG_ABSTAIN_ENABLED: bool = True
+    # 查询实词在片段中的覆盖率下限（低于则判定为答非所问）。
+    # 0.12 是 60 条五层样本上的平衡点：完全无关的问题覆盖率为 0，同义改写通常 ≥ 0.2
+    RAG_ABSTAIN_COVERAGE: float = 0.12
+    # 高于该分数视为强相关，直接作答，避免同义改写被误拒
+    RAG_HIGH_CONFIDENCE: float = 0.55
     CHUNK_SIZE: int = 700
     CHUNK_OVERLAP: int = 80
     EMBED_BATCH_SIZE: int = 16
@@ -108,6 +118,10 @@ class Settings(BaseSettings):
         return [h.strip() for h in self.TRUSTED_HOSTS.split(",") if h.strip()]
 
     @property
+    def trusted_proxy_list(self) -> list[str]:
+        return [p.strip() for p in self.TRUSTED_PROXIES.split(",") if p.strip()]
+
+    @property
     def allowed_doc_ext(self) -> set[str]:
         return {e.strip().lower() for e in self.ALLOWED_DOC_EXT.split(",") if e.strip()}
 
@@ -141,7 +155,8 @@ class Settings(BaseSettings):
         return p
 
     def ensure_dirs(self) -> None:
-        self.upload_path
+        # 访问属性即触发上传目录创建
+        _ = self.upload_path
         Path(self.LOG_DIR).mkdir(parents=True, exist_ok=True)
         if self.is_sqlite:
             db_file = self.resolved_database_url.split("///")[-1]

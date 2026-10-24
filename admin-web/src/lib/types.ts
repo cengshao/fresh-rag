@@ -55,6 +55,11 @@ export interface Campus {
   map_provider: string
   map_key: string
   base_map_image: string
+  /** 底图地理边界：图片左下角与右上角经纬度；为空表示自动投影 */
+  map_min_lng: number | null
+  map_min_lat: number | null
+  map_max_lng: number | null
+  map_max_lat: number | null
   guide_text: string
   is_main: boolean
   is_active: boolean

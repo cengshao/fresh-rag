@@ -24,6 +24,10 @@ COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("chat_messages", "actions", "JSON"),
     ("chat_messages", "resolved_action", "VARCHAR(40) NOT NULL DEFAULT ''"),
     ("schools", "template_key", "VARCHAR(40) NOT NULL DEFAULT 'template'"),
+    ("campuses", "map_min_lng", "FLOAT"),
+    ("campuses", "map_min_lat", "FLOAT"),
+    ("campuses", "map_max_lng", "FLOAT"),
+    ("campuses", "map_max_lat", "FLOAT"),
 )
 
 
@@ -44,13 +48,27 @@ async def _existing_columns(conn: AsyncConnection, table: str) -> set[str]:
     return {str(r[0]) for r in rows}
 
 
-async def ensure_columns(conn: AsyncConnection) -> None:
-    for table, column, ddl in COLUMNS:
+async def pending_columns(conn: AsyncConnection) -> list[tuple[str, str]]:
+    """只读：返回清单里尚未落库的列，供 db-check 与测试复用。"""
+    pending: list[tuple[str, str]] = []
+    for table, column, _ddl in COLUMNS:
+        existing = await _existing_columns(conn, table)
+        # 表不存在说明是全新库，交给 create_all 处理
+        if not existing or column in existing:
+            continue
+        pending.append((table, column))
+    return pending
+
+
+async def ensure_columns(conn: AsyncConnection) -> list[tuple[str, str]]:
+    """幂等补列；返回本次真正执行的 (表, 列)，便于日志与回归断言。"""
+    applied: list[tuple[str, str]] = []
+    for table, column in await pending_columns(conn):
         try:
-            existing = await _existing_columns(conn, table)
-            if not existing or column in existing:
-                continue
+            ddl = next(d for t, c, d in COLUMNS if t == table and c == column)
             await conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+            applied.append((table, column))
             logger.info("补齐列 %s.%s", table, column)
         except Exception as exc:  # 单列失败不阻断启动
             logger.warning("补齐列失败 %s.%s: %s", table, column, exc)
+    return applied

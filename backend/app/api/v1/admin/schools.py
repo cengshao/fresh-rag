@@ -5,22 +5,32 @@
 
 from __future__ import annotations
 
+import tempfile
 import uuid
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.tenant import get_platform_admin
 from app.db.session import get_db
 from app.models import Campus, School, Student, User
 from app.schemas.common import Message
 from app.schemas.school import (
-    CampusOut, PlatformStats, SchoolAdminIn, SchoolCreate, SchoolListItem, SchoolUpdate,
+    CampusOut,
+    PlatformStats,
+    SchoolAdminIn,
+    SchoolCreate,
+    SchoolListItem,
+    SchoolUpdate,
 )
 from app.services.audit import log_action
 from app.services.provision import clone_into_school, create_school, create_school_admin
+from app.services.school_import import import_packs
+from app.services.school_pack import extract_pack_zip, load_all, resolve_pack_root
 from app.services.school_stats import list_schools, platform_summary
 
 router = APIRouter(prefix="/schools", tags=["平台-学校管理"])
@@ -82,6 +92,60 @@ async def create_school_api(
     return await create_school(db, payload, operator=operator)
 
 
+@router.post("/import-pack", summary="导入学校数据包（zip）")
+async def import_pack_api(
+    file: UploadFile = File(...),
+    dry_run: bool = Form(True),
+    update: bool = Form(False),
+    admin_password: str = Form(""),
+    operator: User = Depends(get_platform_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """上传数据包 zip：默认只校验（dry_run），确认后再执行导入。
+
+    密码策略：数据包只声明管理员用户名，密码由本次请求传入；
+    留空则随机生成，随响应返回一次，账号强制首登改密。
+    """
+    if Path(file.filename or "").suffix.lower() != ".zip":
+        raise ValidationError("只支持 .zip 数据包")
+    blob = await file.read()
+    if not blob:
+        raise ValidationError("上传内容为空")
+    if len(blob) / 1024 / 1024 > settings.MAX_UPLOAD_MB:
+        raise ValidationError(f"压缩包超过 {settings.MAX_UPLOAD_MB}MB 限制")
+    if admin_password and len(admin_password) < 8:
+        raise ValidationError("初始密码至少 8 位")
+
+    with tempfile.TemporaryDirectory(prefix="school-pack-") as tmp:
+        root = Path(tmp)
+        try:
+            written = extract_pack_zip(blob, root)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
+        packs = load_all(resolve_pack_root(root))
+        if not packs:
+            raise ValidationError("压缩包里没有找到学校数据包（缺少 meta.json）")
+
+        results = await import_packs(
+            db,
+            packs,
+            operator=operator,
+            update=update,
+            dry_run=dry_run,
+            admin_password=admin_password or None,
+        )
+
+    # 审计由 import_pack 内部按校写入（带 school_id，学校管理员也能在自己的审计里看到），
+    # 这里不再重复写一条平台级记录，避免出现界面查不到的孤儿审计。
+    return {
+        "dry_run": dry_run,
+        "files": written,
+        "packages": len(packs),
+        "results": [item.model_dump(mode="json") for item in results],
+    }
+
+
 @router.get("/{school_id}", response_model=SchoolListItem, summary="学校详情")
 async def read_school(
     school_id: uuid.UUID,
@@ -89,7 +153,7 @@ async def read_school(
     db: AsyncSession = Depends(get_db),
 ):
     school = await _load_school(db, school_id)
-    rows = dict((s.id, st) for s, st in await list_schools(db))
+    rows = {s.id: st for s, st in await list_schools(db)}
     return _to_list_item(school, rows.get(school.id, {}))
 
 
@@ -114,7 +178,7 @@ async def update_school_api(
     )
     await db.commit()
     await db.refresh(school)
-    rows = dict((s.id, st) for s, st in await list_schools(db))
+    rows = {s.id: st for s, st in await list_schools(db)}
     return _to_list_item(school, rows.get(school.id, {}))
 
 

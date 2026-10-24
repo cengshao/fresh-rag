@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
@@ -17,15 +17,15 @@ from app.db.session import get_db
 from app.models import FlowNode, Material, Student, StudentFlowProgress
 from app.schemas.common import Message
 from app.schemas.student import MaterialOut, ProgressItem, ProgressOverview, SubmitNodeRequest
-from app.services.files import resolve_upload_path, to_relative_path
 from app.services.audit import log_action
+from app.services.files import guess_media_type, resolve_upload_path, to_relative_path
 from app.services.flow_service import build_progress, refresh_student_percent
 
 router = APIRouter(prefix="/flow", tags=["学生端-报到流程"])
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 async def _resolve_node(db: AsyncSession, student: Student, node_id: uuid.UUID) -> tuple[FlowNode, StudentFlowProgress, ProgressOverview]:
@@ -188,7 +188,8 @@ async def upload_material(
         file_name=(file.filename or safe)[:255],
         file_path=to_relative_path(stored_path),
         file_size=len(blob),
-        mime=file.content_type or "",
+        # 不采信客户端 Content-Type：按扩展名推导，避免上传 .png 却声明 text/html 造成存储型 XSS
+        mime=guess_media_type(stored_path, "application/octet-stream"),
         status="pending",
     )
     db.add(material)

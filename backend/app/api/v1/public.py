@@ -306,6 +306,22 @@ async def public_map(
             "longitude": campus.longitude, "latitude": campus.latitude,
             "zoom": campus.zoom, "guide_text": campus.guide_text,
             "base_map_image": campus.base_map_image,
+            "map_bounds": (
+                {
+                    "min_lng": campus.map_min_lng,
+                    "min_lat": campus.map_min_lat,
+                    "max_lng": campus.map_max_lng,
+                    "max_lat": campus.map_max_lat,
+                }
+                if None
+                not in (
+                    campus.map_min_lng,
+                    campus.map_min_lat,
+                    campus.map_max_lng,
+                    campus.map_max_lat,
+                )
+                else None
+            ),
         },
         "points": [
             {

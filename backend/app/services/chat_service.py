@@ -178,11 +178,11 @@ async def stream_answer(
             tokens=len(answer),
         )
         db.add(msg)
-        session = (
+        stored = (
             await db.execute(select(ChatSession).where(ChatSession.id == session_id_out))
         ).scalar_one_or_none()
-        if session:
-            session.message_count = (session.message_count or 0) + 1
+        if stored:
+            stored.message_count = (stored.message_count or 0) + 1
         await db.commit()
         message_id = str(msg.id)
 

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   Clock3, Compass, Footprints, MapPin, Navigation, Phone, Route as RouteIcon, X,
 } from 'lucide-vue-next'
 import { api } from '@/lib/api'
 import { CAT_COLOR, POINT_CATEGORY, amapMarkerUrl, amapNavUrl } from '@/lib/format'
+import { normalizeMapImage } from '@/lib/mapImage'
 import type { MapData, MapPoint, MapRoute } from '@/lib/types'
 
 const data = ref<MapData | null>(null)
@@ -13,7 +14,8 @@ const activeCategory = ref('all')
 const selected = ref<MapPoint | null>(null)
 
 const W = 460
-const H = 340
+// 与校园平面图同比例（1080×644），底图与点位共用一套坐标
+const H = 274
 
 const categories = computed(() => {
   const set = new Set((data.value?.points || []).map((p) => p.category))
@@ -29,6 +31,11 @@ const points = computed(() => {
 const bounds = computed(() => {
   const list = data.value?.points || []
   const c = data.value?.campus
+  // 已校准的底图优先：点位按图片覆盖的经纬度范围投影
+  const mb = c?.map_bounds
+  if (mb && mb.max_lng > mb.min_lng && mb.max_lat > mb.min_lat) {
+    return { minLng: mb.min_lng, maxLng: mb.max_lng, minLat: mb.min_lat, maxLat: mb.max_lat }
+  }
   if (!list.length || !c) {
     return { minLng: 118.946, maxLng: 118.958, minLat: 32.111, maxLat: 32.12 }
   }
@@ -82,6 +89,29 @@ const relatedRoutes = computed<MapRoute[]>(() => {
     .filter((r) => r.to_point_id === selected.value?.id || r.from_point_id === selected.value?.id)
     .sort((a, b) => Number(b.is_recommended) - Number(a.is_recommended) || a.duration_min - b.duration_min)
 })
+
+/** 后端存的是站点根路径（管理端用），H5 部署在 /m/ 下需要补前缀 */
+const mapImage = computed(() =>
+  normalizeMapImage(data.value?.campus?.base_map_image, import.meta.env.BASE_URL),
+)
+
+/** 底图按原始比例展示，避免拉伸导致建筑变形 */
+const mapRatio = ref('1080 / 644')
+
+watch(
+  mapImage,
+  (src) => {
+    if (!src) return
+    const probe = new Image()
+    probe.onload = () => {
+      if (probe.naturalWidth && probe.naturalHeight) {
+        mapRatio.value = `${probe.naturalWidth} / ${probe.naturalHeight}`
+      }
+    }
+    probe.src = src
+  },
+  { immediate: true },
+)
 
 const campusNavTarget = computed(() => {
   const c = data.value?.campus
@@ -142,16 +172,28 @@ onMounted(load)
     <!-- 地图 -->
     <section class="px-4">
       <div class="card overflow-hidden">
-        <div class="relative" :style="{ height: '340px' }">
-          <svg :viewBox="`0 0 ${W} ${H}`" class="h-full w-full bg-[#F8FAFD]" preserveAspectRatio="xMidYMid slice">
+        <div class="relative" :style="mapImage ? { aspectRatio: mapRatio } : { height: '274px' }">
+          <svg :viewBox="`0 0 ${W} ${H}`" class="h-full w-full bg-[#F8FAFD]" preserveAspectRatio="none">
             <defs>
               <pattern id="h5-grid" width="30" height="30" patternUnits="userSpaceOnUse">
                 <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#E8EDF6" stroke-width="1" />
               </pattern>
             </defs>
-            <rect :width="W" :height="H" fill="url(#h5-grid)" />
-            <path d="M0 226 Q 120 210 240 222 T 460 214" fill="none" stroke="#DDE5F2" stroke-width="12" stroke-linecap="round" />
-            <path d="M196 0 L 208 340" fill="none" stroke="#DDE5F2" stroke-width="9" stroke-linecap="round" />
+            <!-- 校园底图：与点位共用同一经纬度投影 -->
+            <image
+              v-if="mapImage"
+              :href="mapImage"
+              x="0"
+              y="0"
+              :width="W"
+              :height="H"
+              preserveAspectRatio="none"
+            />
+            <template v-else>
+              <rect :width="W" :height="H" fill="url(#h5-grid)" />
+              <path d="M0 182 Q 120 168 240 178 T 460 170" fill="none" stroke="#DDE5F2" stroke-width="12" stroke-linecap="round" />
+              <path d="M196 0 L 208 274" fill="none" stroke="#DDE5F2" stroke-width="9" stroke-linecap="round" />
+            </template>
 
             <path
               v-for="r in routePaths"
@@ -168,7 +210,7 @@ onMounted(load)
                 v-if="selected?.id === p.id"
                 :cx="p.x"
                 :cy="p.y"
-                r="12"
+                r="14"
                 fill="none"
                 :stroke="CAT_COLOR[p.category] || '#1E5EFF'"
                 stroke-opacity="0.35"
@@ -177,15 +219,15 @@ onMounted(load)
               <circle
                 :cx="p.x"
                 :cy="p.y"
-                :r="selected?.id === p.id ? 6.5 : 4.5"
+                :r="selected?.id === p.id ? 7.5 : 5.5"
                 :fill="CAT_COLOR[p.category] || '#1E5EFF'"
                 stroke="#fff"
                 stroke-width="2"
               />
               <text
                 :x="p.x + 9"
-                :y="p.y + 3.5"
-                font-size="9.5"
+                :y="p.y + 4"
+                font-size="11"
                 :fill="selected?.id === p.id ? '#0B1220' : '#5B6B84'"
                 :font-weight="selected?.id === p.id ? 600 : 400"
                 stroke="#F8FAFD"
@@ -203,7 +245,10 @@ onMounted(load)
         </div>
 
         <div class="flex items-center justify-between border-t border-paper-line px-4 py-2.5 text-[10px] text-muted-400">
-          <span class="flex items-center gap-1"><Compass class="h-3 w-3" />示意图仅供位置参考</span>
+          <span class="flex items-center gap-1">
+            <Compass class="h-3 w-3" />
+            {{ data?.campus?.base_map_image ? '校园平面图 · 点位可点击' : '示意图仅供位置参考' }}
+          </span>
           <button class="flex items-center gap-1 text-brand-600" @click="open(amapMarkerUrl(campusNavTarget))">
             在高德中打开校区
           </button>

@@ -3,16 +3,20 @@
 from app.db.base import Base
 from app.models.checkin import Appointment, CheckinScan, MetricsDaily
 from app.models.dorm import BED_STATUS, DormBed, DormRoom
-from app.models.flow import FlowNode, FlowNodeDependency, FlowTemplate, NODE_TYPES
-from app.models.knowledge import ChatMessage, ChatSession, DOC_STATUS, KbChunk, KbDocument
-from app.models.map import MapPoint, MapRoute, POINT_CATEGORIES
+from app.models.flow import NODE_TYPES, FlowNode, FlowNodeDependency, FlowTemplate
+from app.models.knowledge import DOC_STATUS, ChatMessage, ChatSession, KbChunk, KbDocument
+from app.models.map import POINT_CATEGORIES, MapPoint, MapRoute
 from app.models.message import CATEGORIES, Message, MessageRead
-from app.models.request import (
-    REQUEST_STATUS, REQUEST_TYPES, ArrivalPlan, StudentRequest, SupplyOrder,
-)
 from app.models.notice import Faq, Notice
 from app.models.organization import Campus, CheckinPoint, Department, DormBuilding, Major, School
-from app.models.student import Material, PROGRESS_STATUS, Student, StudentFlowProgress
+from app.models.request import (
+    REQUEST_STATUS,
+    REQUEST_TYPES,
+    ArrivalPlan,
+    StudentRequest,
+    SupplyOrder,
+)
+from app.models.student import PROGRESS_STATUS, Material, Student, StudentFlowProgress
 from app.models.system import AuditLog, SystemConfig
 from app.models.user import Permission, Role, User, role_permissions
 

@@ -1,0 +1,82 @@
+{
+  "generated_at": "2026-10-24T04:56:36+00:00",
+  "rows": [
+    {
+      "school_code": "FAFU",
+      "school_name": "福建农林大学",
+      "school_exists": false,
+      "campus": "",
+      "expected_documents": 1,
+      "imported_documents": 0,
+      "active_ready_documents": 0,
+      "status": "blocked_school_not_provisioned",
+      "reason": "目标学校未建立"
+    },
+    {
+      "school_code": "FJUT",
+      "school_name": "福建理工大学",
+      "school_exists": false,
+      "campus": "",
+      "expected_documents": 1,
+      "imported_documents": 0,
+      "active_ready_documents": 0,
+      "status": "blocked_school_not_provisioned",
+      "reason": "目标学校未建立"
+    },
+    {
+      "school_code": "FZU",
+      "school_name": "福州大学",
+      "school_exists": false,
+      "campus": "",
+      "expected_documents": 1,
+      "imported_documents": 0,
+      "active_ready_documents": 0,
+      "status": "blocked_school_not_provisioned",
+      "reason": "目标学校未建立"
+    },
+    {
+      "school_code": "HQU",
+      "school_name": "华侨大学",
+      "school_exists": false,
+      "campus": "",
+      "expected_documents": 1,
+      "imported_documents": 0,
+      "active_ready_documents": 0,
+      "status": "blocked_school_not_provisioned",
+      "reason": "目标学校未建立"
+    },
+    {
+      "school_code": "JMU",
+      "school_name": "集美大学",
+      "school_exists": false,
+      "campus": "",
+      "expected_documents": 2,
+      "imported_documents": 0,
+      "active_ready_documents": 0,
+      "status": "blocked_school_not_provisioned",
+      "reason": "目标学校未建立"
+    },
+    {
+      "school_code": "QZTC",
+      "school_name": "泉州师范学院",
+      "school_exists": true,
+      "campus": "主校区",
+      "expected_documents": 1,
+      "imported_documents": 1,
+      "active_ready_documents": 1,
+      "status": "staging_ready_production_review_pending",
+      "reason": "试导可检索；生产发布待学校审核"
+    },
+    {
+      "school_code": "XMU",
+      "school_name": "厦门大学",
+      "school_exists": false,
+      "campus": "",
+      "expected_documents": 1,
+      "imported_documents": 0,
+      "active_ready_documents": 0,
+      "status": "blocked_school_not_provisioned",
+      "reason": "目标学校未建立"
+    }
+  ]
+}
