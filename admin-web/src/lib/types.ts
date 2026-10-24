@@ -238,6 +238,8 @@ export interface Student {
   dorm_name: string
   is_active: boolean
   checkin_at: string | null
+  /** 为空表示尚未走「名单激活」，学生还不能登录 */
+  activated_at?: string | null
 }
 
 export interface ProgressItem {

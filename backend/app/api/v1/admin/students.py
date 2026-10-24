@@ -358,6 +358,34 @@ async def update_student(
     return student_to_out(student)
 
 
+@router.post("/{student_id}/reset-activation", response_model=Message, summary="重置为待激活")
+async def reset_student_activation(
+    student_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(require_perms("student:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    """把账号退回「名单已导入、未激活」，学生需重新用身份证后 6 位激活。
+
+    密码同时恢复成初始密码（学号后 6 位 + Qm）：令牌里的 pv 会失配，
+    学生当前的登录会话会被立即踢下线。
+    """
+    tenant.ensure_writable()
+    student = await _load_student(db, student_id, tenant, user)
+    if student.activated_at is None:
+        raise ValidationError("该账号本来就是待激活状态")
+    student.activated_at = None
+    student.password_hash = hash_password(student.student_no[-6:] + "Qm")
+    student.must_change_password = True
+    await log_action(
+        db, action="reset_activation", module="student", target=student.student_no,
+        user=user, request=request, school_id=tenant.school_id,
+    )
+    await db.commit()
+    return Message(message=f"{student.name} 已重置为待激活，请通知学生重新激活账号")
+
+
 @router.delete("/{student_id}", response_model=Message, summary="删除新生")
 async def delete_student(
     student_id: uuid.UUID,

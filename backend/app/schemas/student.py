@@ -28,6 +28,8 @@ class StudentOut(Timestamped):
     checkin_at: datetime | None = None
     progress_percent: int = 0
     is_active: bool = True
+    # 为空表示还没走过「名单激活」，管理员据此决定是否显示「重置激活」
+    activated_at: datetime | None = None
     department_id: uuid.UUID | None = None
     major_id: uuid.UUID | None = None
     dorm_building_id: uuid.UUID | None = None

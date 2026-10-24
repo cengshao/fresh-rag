@@ -36,6 +36,9 @@ const importing = ref(false)
 const importFile = ref<File | null>(null)
 const importResult = ref<ImportResult | null>(null)
 
+const resetTarget = ref<Student | null>(null)
+const resetting = ref(false)
+
 const detailOpen = ref(false)
 const detail = ref<Student | null>(null)
 const progress = ref<ProgressOverview | null>(null)
@@ -51,6 +54,7 @@ const columns: ColumnSpec[] = [
   { key: 'dorm_name', label: '宿舍', max: 14 },
   { key: 'progress_percent', label: '完成度', width: '150px' },
   { key: 'checkin_status', label: '状态', width: '100px' },
+  { key: 'activation', label: '账号', width: '96px' },
 ]
 
 const statCards = computed(() => [
@@ -91,6 +95,21 @@ async function loadMeta(): Promise<void> {
     stats.value = st
   } catch (err) {
     console.error('[students] 加载统计失败', err)
+  }
+}
+
+async function doResetActivation(): Promise<void> {
+  if (!resetTarget.value) return
+  resetting.value = true
+  try {
+    await api.post(`/admin/students/${resetTarget.value.id}/reset-activation`)
+    toast.success('已重置为待激活', `${resetTarget.value.name} 需重新激活账号`)
+    resetTarget.value = null
+    await load()
+  } catch (err) {
+    reportError(err, '重置失败')
+  } finally {
+    resetting.value = false
   }
 }
 
@@ -292,12 +311,25 @@ onMounted(() => {
           </UiBadge>
         </template>
 
+        <template #cell-activation="{ row }">
+          <UiBadge :tone="(row as unknown as Student).activated_at ? 'green' : 'amber'" dot>
+            {{ (row as unknown as Student).activated_at ? '已激活' : '待激活' }}
+          </UiBadge>
+        </template>
+
         <template #actions="{ row }">
           <button
             class="rounded-md px-2 py-1 text-[12px] text-brand-600 transition hover:bg-brand-50"
             @click="openDetail(row as Record<string, unknown>)"
           >
             详情
+          </button>
+          <button
+            v-if="(row as unknown as Student).activated_at"
+            class="rounded-md px-2 py-1 text-[12px] text-amber-700 transition hover:bg-amber-50"
+            @click="resetTarget = row as unknown as Student"
+          >
+            重置激活
           </button>
         </template>
       </DataTable>
@@ -487,6 +519,30 @@ onMounted(() => {
           <template #icon><BadgeCheck class="h-3.5 w-3.5" /></template>
           开始导入
         </UiButton>
+      </template>
+    </UiModal>
+
+    <!-- 重置为待激活 -->
+    <UiModal
+      :model-value="Boolean(resetTarget)"
+      title="重置为待激活"
+      width="sm"
+      @update:model-value="resetTarget = null"
+    >
+      <p class="text-[12.5px] leading-relaxed text-slateish-600">
+        将把
+        <b class="text-ink-900">{{ resetTarget?.name }}</b>
+        <span class="num">（{{ resetTarget?.student_no }}）</span>
+        退回「名单已导入、未激活」状态：
+      </p>
+      <ul class="mt-2.5 list-disc space-y-1 pl-4 text-[12px] leading-relaxed text-slateish-500">
+        <li>密码恢复为初始密码（学号后 6 位 + Qm），当前登录会话立即失效</li>
+        <li>学生需重新用「姓名 + 身份证后 6 位」激活并设置新密码</li>
+        <li>报到进度、材料与床位不受影响</li>
+      </ul>
+      <template #footer>
+        <UiButton variant="ghost" @click="resetTarget = null">取消</UiButton>
+        <UiButton :loading="resetting" @click="doResetActivation">确认重置</UiButton>
       </template>
     </UiModal>
   </div>
