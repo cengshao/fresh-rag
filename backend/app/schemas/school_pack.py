@@ -150,6 +150,8 @@ class PackStudent(BaseModel):
     class_name: str = ""
     phone: str = ""
     dorm_building: str = ""
+    # 用于「名单激活」核对身份，入库时加密存储，不参与任何日志输出
+    id_card: str = ""
 
 
 class SchoolPack(BaseModel):

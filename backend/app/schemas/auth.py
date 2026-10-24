@@ -24,6 +24,18 @@ class StudentLoginRequest(BaseModel):
     consent_version: str = Field(default="", description="已阅读并同意的告知版本号")
 
 
+class StudentActivateRequest(BaseModel):
+    """名单激活：用学号 + 姓名 + 身份证后 6 位认领账号并自设密码。"""
+
+    school_id: uuid.UUID = Field(description="所属学校")
+    student_no: str = Field(min_length=4, max_length=40)
+    name: str = Field(min_length=2, max_length=40, description="与录取名单一致的姓名")
+    id_card_last6: str = Field(min_length=6, max_length=6, description="身份证后 6 位")
+    password: str = Field(min_length=8, max_length=64)
+    consent: bool = False
+    consent_version: str = Field(default="", description="已阅读并同意的告知版本号")
+
+
 class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str | None = None
@@ -86,6 +98,7 @@ class StudentMeResponse(ORMModel):
     major_name: str = ""
     dorm_name: str = ""
     must_change_password: bool = False
+    activated_at: datetime | None = None
     checkin_status: str = "not_started"
     progress_percent: int = 0
     # 学生端据此应用校色（theme_color），避免前端再打一次接口

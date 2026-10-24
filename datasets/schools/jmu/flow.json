@@ -1,0 +1,143 @@
+{
+  "name": "新生报到流程",
+  "code": "freshman",
+  "version": 1,
+  "description": "信息确认 → 材料上传 → 宿舍确认 → 缴费确认 → 现场核销 → 完成",
+  "nodes": [
+    {
+      "code": "info",
+      "name": "信息确认",
+      "order_no": 1,
+      "node_type": "form",
+      "description": "核对姓名、身份证号、联系方式与紧急联系人",
+      "icon": "user",
+      "estimated_minutes": 3,
+      "form_fields": [
+        {
+          "key": "name",
+          "label": "姓名",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "phone",
+          "label": "本人手机号",
+          "type": "phone",
+          "required": true
+        },
+        {
+          "key": "emergency_contact",
+          "label": "紧急联系人",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "emergency_phone",
+          "label": "紧急联系人电话",
+          "type": "phone",
+          "required": true
+        }
+      ],
+      "depends_on": []
+    },
+    {
+      "code": "material",
+      "name": "材料上传",
+      "order_no": 2,
+      "node_type": "material",
+      "description": "上传录取通知书、身份证正反面等材料，等待辅导员审核",
+      "icon": "camera",
+      "estimated_minutes": 5,
+      "need_verify": true,
+      "verifier_role": "counselor",
+      "required_materials": [
+        {
+          "key": "admission",
+          "label": "录取通知书",
+          "accept": "image",
+          "max_count": 2,
+          "required": true
+        },
+        {
+          "key": "id_card",
+          "label": "身份证正反面",
+          "accept": "image",
+          "max_count": 2,
+          "required": true
+        }
+      ],
+      "depends_on": [
+        "info"
+      ]
+    },
+    {
+      "code": "dorm",
+      "name": "宿舍确认",
+      "order_no": 3,
+      "node_type": "form",
+      "description": "确认宿舍楼栋、房间号与床位，登记到校时间",
+      "icon": "home",
+      "estimated_minutes": 2,
+      "form_fields": [
+        {
+          "key": "room_no",
+          "label": "房间号",
+          "type": "text",
+          "required": false
+        },
+        {
+          "key": "arrival_time",
+          "label": "预计到校时间",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "depends_on": [
+        "info"
+      ]
+    },
+    {
+      "code": "payment",
+      "name": "费用缴纳",
+      "order_no": 4,
+      "node_type": "payment",
+      "description": "登记学费与住宿费缴纳情况，支持现场缴费与绿色通道",
+      "icon": "credit-card",
+      "estimated_minutes": 3,
+      "config": {
+        "pay_channel": "offline"
+      },
+      "depends_on": [
+        "dorm"
+      ]
+    },
+    {
+      "code": "verify",
+      "name": "现场核验",
+      "order_no": 5,
+      "node_type": "verify",
+      "description": "到校后在接待点出示电子报到单，核验身份并领取校园卡",
+      "icon": "shield",
+      "estimated_minutes": 10,
+      "need_verify": true,
+      "verifier_role": "counselor",
+      "depends_on": [
+        "material",
+        "payment"
+      ]
+    },
+    {
+      "code": "finish",
+      "name": "报到完成",
+      "order_no": 6,
+      "node_type": "notice",
+      "description": "全部环节已完成，可前往宿舍入住",
+      "icon": "check",
+      "estimated_minutes": 1,
+      "is_required": false,
+      "depends_on": [
+        "verify"
+      ]
+    }
+  ]
+}

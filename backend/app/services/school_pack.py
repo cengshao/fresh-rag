@@ -110,6 +110,7 @@ def load_pack(school_dir: Path) -> SchoolPack:
             class_name=row.get("class_name", "").strip(),
             phone=row.get("phone", "").strip(),
             dorm_building=row.get("dorm_building", "").strip(),
+            id_card=row.get("id_card", "").strip(),
         )
         for row in _read_csv(school_dir / "students.csv")
     ]

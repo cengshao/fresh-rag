@@ -259,6 +259,11 @@ async function submit(): Promise<void> {
           <ShieldCheck class="h-3.5 w-3.5" />
           信息仅用于迎新业务，全程加密存储
         </div>
+
+        <p class="mt-3 text-center text-[11.5px] text-muted-500">
+          第一次使用？
+          <RouterLink class="font-medium text-brand-600 underline" to="/activate">用学号激活账号</RouterLink>
+        </p>
       </div>
 
       <div class="mt-4 rounded-2xl bg-white/70 px-4 py-3 backdrop-blur">

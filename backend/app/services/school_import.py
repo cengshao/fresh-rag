@@ -404,11 +404,11 @@ async def _import_students(
 
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["学号", "姓名", "性别", "院系", "专业", "班级", "手机号", "宿舍楼"])
+    writer.writerow(["学号", "姓名", "性别", "院系", "专业", "班级", "手机号", "宿舍楼", "身份证"])
     for s in pack.students:
         writer.writerow([
             s.student_no, s.name, s.gender, s.department, s.major,
-            s.class_name, s.phone, s.dorm_building,
+            s.class_name, s.phone, s.dorm_building, s.id_card,
         ])
 
     template = (

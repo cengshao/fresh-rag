@@ -9,8 +9,11 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.deps import get_current_student
-from app.core.exceptions import AuthError, ConsentRequiredError
+from app.core.exceptions import AuthError, ConsentRequiredError, RateLimitError
+from app.core.limiter import allow
+from app.core.netutil import resolve_client_ip
 from app.core.policies import CONSENT_VERSION
 from app.core.security import (
     decode_token,
@@ -23,6 +26,7 @@ from app.models import School, Student
 from app.schemas.auth import (
     ChangePasswordRequest,
     RefreshRequest,
+    StudentActivateRequest,
     StudentLoginRequest,
     StudentMeResponse,
     TokenResponse,
@@ -30,6 +34,7 @@ from app.schemas.auth import (
 from app.schemas.common import Message
 from app.services.audit import log_action
 from app.services.auth_service import authenticate_student, school_brief, student_tokens
+from app.services.student_activate import activate_student
 
 router = APIRouter(prefix="/auth", tags=["学生端-认证"])
 
@@ -77,6 +82,45 @@ async def login(
     await log_action(
         db, action="login", module="student_auth", target=student.student_no,
         student=student, request=request,
+    )
+    await db.commit()
+    return TokenResponse(**student_tokens(student, school))
+
+
+@router.post("/activate", response_model=TokenResponse, summary="新生账号激活（认领名单）")
+async def activate(
+    payload: StudentActivateRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    """用学号 + 姓名 + 身份证后 6 位认领名单中的账号，并设置自己的密码。"""
+    if not payload.consent:
+        raise ConsentRequiredError(detail={"version": CONSENT_VERSION})
+    if payload.consent_version and payload.consent_version != CONSENT_VERSION:
+        raise ConsentRequiredError(
+            "个人信息处理告知已更新，请重新阅读并同意",
+            detail={"version": CONSENT_VERSION, "accepted": payload.consent_version},
+        )
+
+    # 按 IP + 学号限流：身份证后 6 位只有 100 万种可能，不限流可以穷举
+    if not await allow(
+        f"activate:{resolve_client_ip(request)}:{payload.student_no.strip()}",
+        settings.ACTIVATE_RATE_LIMIT_PER_MINUTE,
+    ):
+        raise RateLimitError("尝试次数过多，请 1 分钟后再试")
+
+    student = await activate_student(
+        db,
+        school_id=payload.school_id,
+        student_no=payload.student_no,
+        name=payload.name,
+        id_card_last6=payload.id_card_last6,
+        password=payload.password,
+    )
+    school = await school_brief(db, student.school_id)
+    await log_action(
+        db, action="activate_account", module="student_auth", target=student.student_no,
+        detail={"method": "self_activate"}, student=student, request=request,
     )
     await db.commit()
     return TokenResponse(**student_tokens(student, school))

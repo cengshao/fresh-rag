@@ -28,6 +28,7 @@ COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("campuses", "map_min_lat", "FLOAT"),
     ("campuses", "map_max_lng", "FLOAT"),
     ("campuses", "map_max_lat", "FLOAT"),
+    ("students", "activated_at", "TIMESTAMP"),
 )
 
 

@@ -103,10 +103,16 @@ npm run dev          # http://localhost:5174/m/
 | --- | --- | --- | --- |
 | 平台超管 | `admin` | `Admin@12345` | 建校、启停学校、数据包导入、跨校总览 |
 | 学校管理员 | `qztc_admin` | `Qztc@12345` | 泉州师范学院的全部配置与新生管理（首次登录需改密） |
-| 新生（陈知遥） | `202601Q001` | `01Q001Qm` | 泉州师范学院报到流程 |
+| 新生（已激活示例） | `2026110001` | `MockPass2026` | 福建理工大学，可直接登录 |
+| 新生（待激活） | 见 `datasets/schools/<code>/students.csv` | — | 7 校各 100 名，需先在 H5 激活 |
 
-> 新生初始密码规则：学号后 6 位 + `Qm`。多校下同一学号可在不同学校并存。
-> 当前库内只保留泉州师范学院（`QZTC`）与归档状态的评测语料库（`EVAL`，用于 RAG 评测，勿删）。
+> **已开启强制激活**（`STUDENT_REQUIRE_ACTIVATION=true`）：所有学生必须先在 H5 登录页
+> 点「用学号激活账号」，用「学号 + 姓名 + 身份证后 6 位」认领名单账号并自设密码，之后才能登录。
+> 初始密码「学号后 6 位 + `Qm`」只在导入时生成，不能绕过激活。
+> 名单与身份证见 `datasets/schools/<code>/students.csv`，规则详见 [`docs/22-新生账号激活.md`](docs/22-新生账号激活.md)。
+>
+> 当前库内 7 所启用学校（泉州师范学院、福建理工、福建农林、福州大学、华侨、集美、厦门），
+> 另有归档状态的评测语料库（`EVAL`，用于 RAG 评测，勿删）。
 
 ### 接入真实大模型
 
@@ -174,10 +180,14 @@ python scripts/usability.py --score usability.csv
 
 ```bash
 cd backend
-pytest -q                                   # 149 项（租户隔离、核销、床位、申请、报表、拒答、迁移幂等、文件路径）
+pytest -q                                   # 198 项（隔离、核销、床位、报表、拒答、迁移、文件路径、账号激活）
 python -m app.cli evaluate --dataset tests/rag_eval_v2.jsonl   # RAG 评测（60 条五层样本）
 python scripts/smoke_tenant.py              # 多租户端到端冒烟（需服务已启动）
 python scripts/e2e_materials.py             # 材料上传→审核链路
+
+# 模拟学生：先生成数据包，再导入并启用流程（7 校各 100 人）
+python ../datasets/tools/generate_mock_students.py
+python scripts/seed_mock_students.py
 ```
 
 当前基线（mock provider，`tests/rag_eval_v2.jsonl` 60 条）：

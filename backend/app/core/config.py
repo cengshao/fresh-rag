@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     PASSWORD_MIN_LENGTH: int = 8
     LOGIN_MAX_ATTEMPTS: int = 10
     LOGIN_LOCK_SECONDS: int = 300
+    # 学生是否必须先自助激活（学号 + 姓名 + 身份证后 6 位）才能登录。
+    # 默认 False 以兼容演示环境；正式上线建议开启，避免「学号后 6 位 + Qm」被人猜到。
+    STUDENT_REQUIRE_ACTIVATION: bool = False
+    # 激活接口限流：同一 IP + 学号每分钟可尝试次数
+    ACTIVATE_RATE_LIMIT_PER_MINUTE: int = 5
     # 身份证等敏感字段加密密钥（32 字节 base64），留空则使用 SECRET_KEY 派生
     FIELD_ENCRYPT_KEY: str = ""
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"

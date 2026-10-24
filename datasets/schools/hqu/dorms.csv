@@ -1,0 +1,6 @@
+﻿building,code,gender,floors,rooms_per_floor,beds_per_room
+1 号学生公寓,D1,男,6,6,4
+2 号学生公寓,D2,男,6,6,4
+3 号学生公寓,D3,女,6,6,4
+4 号学生公寓,D4,女,6,6,4
+5 号学生公寓,D5,不限,5,8,4

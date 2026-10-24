@@ -28,6 +28,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '环节办理' },
   },
   {
+    path: '/activate',
+    name: 'activate',
+    component: () => import('@/views/ActivateView.vue'),
+    meta: { public: true, title: '激活账号' },
+  },
+  {
     path: '/password',
     name: 'password',
     component: () => import('@/views/PasswordView.vue'),

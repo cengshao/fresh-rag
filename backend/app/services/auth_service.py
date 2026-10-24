@@ -85,6 +85,9 @@ async def authenticate_student(
         raise AuthError("学号或密码错误，请检查学号与初始密码（学号后 6 位 + Qm）")
     if not student.password_hash or not verify_password(password, student.password_hash):
         raise AuthError("学号或密码错误，请检查学号与初始密码（学号后 6 位 + Qm）")
+    # 放在密码校验之后：未持有密码的人不应得知账号是否已激活
+    if settings.STUDENT_REQUIRE_ACTIVATION and student.activated_at is None:
+        raise AuthError("账号尚未激活，请先在登录页点击「激活账号」")
     student.last_login_at = _now()
     await db.flush()
     return student

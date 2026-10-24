@@ -87,6 +87,15 @@ async def _allowed(key: str, limit: int, window: int = WINDOW_SECONDS) -> bool:
     return True
 
 
+async def allow(key: str, limit: int, window: int = WINDOW_SECONDS) -> bool:
+    """业务端点复用的窗口限流：与全局中间件共用同一套桶。
+
+    用于「按业务键限流」的场景，例如激活接口按 IP + 学号计数，
+    避免全局限流被同一 IP 的其它请求稀释。
+    """
+    return await _allowed(f"biz:{key}", limit, window)
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if not settings.RATE_LIMIT_ENABLED:

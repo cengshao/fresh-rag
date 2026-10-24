@@ -64,6 +64,32 @@ export async function loginStudent(
   return { mustChangePassword: Boolean(data.must_change_password) }
 }
 
+/** 名单激活：认领账号并设置自己的密码，成功后直接进入登录态。 */
+export async function activateStudent(input: {
+  schoolId: string
+  studentNo: string
+  name: string
+  idCardLast6: string
+  password: string
+  consentVersion: string
+}): Promise<void> {
+  const data = await api.post<{ access_token: string; refresh_token: string }>(
+    '/student/auth/activate',
+    {
+      school_id: input.schoolId,
+      student_no: input.studentNo.trim(),
+      name: input.name.trim(),
+      id_card_last6: input.idCardLast6.trim().toUpperCase(),
+      password: input.password,
+      consent: true,
+      consent_version: input.consentVersion,
+    },
+  )
+  setTokens(data.access_token, data.refresh_token)
+  rememberSchool(input.schoolId)
+  await loadMe(true)
+}
+
 export interface ConsentDoc {
   version: string
   title: string
