@@ -106,9 +106,11 @@ npm run dev          # http://localhost:5174/m/
 | 新生（已激活示例） | `2026110001` | `MockPass2026` | 福建理工大学，可直接登录 |
 | 新生（待激活） | 见 `datasets/schools/<code>/students.csv` | — | 7 校各 100 名，需先在 H5 激活 |
 
-> **已开启强制激活**（`STUDENT_REQUIRE_ACTIVATION=true`）：所有学生必须先在 H5 登录页
-> 点「用学号激活账号」，用「学号 + 姓名 + 身份证后 6 位」认领名单账号并自设密码，之后才能登录。
+> **强制激活由环境变量控制**：生产模板 `.env.prod.example` 已设为
+> `STUDENT_REQUIRE_ACTIVATION=true`，所有学生必须先在 H5 登录页点「用学号激活账号」，
+> 用「学号 + 姓名 + 身份证后 6 位」认领名单账号并自设密码，之后才能登录。
 > 初始密码「学号后 6 位 + `Qm`」只在导入时生成，不能绕过激活。
+> 本地演示若临时关闭该开关，请勿把关闭状态带到生产。
 > 名单与身份证见 `datasets/schools/<code>/students.csv`，规则详见 [`docs/22-新生账号激活.md`](docs/22-新生账号激活.md)。
 >
 > 当前库内 7 所启用学校（泉州师范学院、福建理工、福建农林、福州大学、华侨、集美、厦门），
@@ -145,6 +147,13 @@ cp ../.env.example .env
 
 未配置时，系统使用等比投影示意图（仍可录入点位与路线），H5 端「导航」按钮会直接唤起高德 App / 网页导航。
 
+### 维护校园地图（非技术操作）
+
+换底图、两点校准、拖动点位、配路线与回退都在管理端「校园地图」完成，不需要改代码。
+逐步操作与常见问题见 [`docs/25-校园地图维护说明.md`](docs/25-校园地图维护说明.md)；
+学校管理员的整体上手流程、导入/权限/回收站见 [`docs/26-学校管理员上手指南.md`](docs/26-学校管理员上手指南.md)，
+可用性测试任务卡见 [`docs/27-可用性测试脚本与任务卡.md`](docs/27-可用性测试脚本与任务卡.md)。
+
 ## 毕设实验（可复现）
 
 ```bash
@@ -173,14 +182,14 @@ python scripts/usability.py --score usability.csv
 
 实验结论、局限与答辩讲稿见 `docs/09`–`docs/12`。
 
-> 当前 embedding 为本地特征哈希（DeepSeek 未提供 embedding 接口），
-> 语义检索能力有限；接入真实 embedding 后需重建索引并重跑全部实验。
+> 本地 `.env` 已接入通义 `text-embedding-v3`；`LLM_PROVIDER=mock` 或无密钥时仍会回退
+> 特征哈希向量。切换 embedding 后需 `python -m app.cli index all` 重建索引并重跑全部实验。
 
 ## 测试与评测
 
 ```bash
 cd backend
-pytest -q                                   # 198 项（隔离、核销、床位、报表、拒答、迁移、文件路径、账号激活）
+pytest -q                                   # 235 项（隔离、令牌、核销、床位、报表、拒答、迁移、文件路径、账号激活、预约时区）
 python -m app.cli evaluate --dataset tests/rag_eval_v2.jsonl   # RAG 评测（60 条五层样本）
 python scripts/smoke_tenant.py              # 多租户端到端冒烟（需服务已启动）
 python scripts/e2e_materials.py             # 材料上传→审核链路
@@ -190,15 +199,15 @@ python ../datasets/tools/generate_mock_students.py
 python scripts/seed_mock_students.py
 ```
 
-当前基线（mock provider，`tests/rag_eval_v2.jsonl` 60 条）：
+当前基线（`tests/rag_eval_v2.jsonl` 60 条，两次口径不同，不要混用）：
 
-```
-Recall@K      : 76.67%
-MRR           : 0.756
-关键词命中率  : 100.00%
-拒答准确率    : 92.31%   （abstain 层 100%）
-平均检索耗时  : 14 ms
-```
+| 条件 | Recall@K | MRR | 关键词 | 拒答 | 引用 | 平均检索 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 本地 `.env` 实测（通义 `text-embedding-v3`） | 78.33% | 0.764 | 100% | 92.31% | 78.33% | 471 ms |
+| `LLM_PROVIDER=mock`（哈希向量，历史基线） | 76.67% | 0.756 | 100% | 92.31% | 76.67% | 14 ms |
+
+> 换 embedding 模型、改切块参数或换语料后必须重跑并重新校准 `RAG_ABSTAIN_COVERAGE`；
+> 两套数字不能直接与别人的系统比较，只能用于本项目的版本间回归。
 
 > 拒答由 `app/rag/answerability.py` 在检索后判定，不再靠调阈值硬凑；
 > 接入真实 embedding 后需重跑评测并重新校准 `RAG_ABSTAIN_COVERAGE`。
@@ -213,10 +222,27 @@ powershell -ExecutionPolicy Bypass -File scripts/quality.ps1
 bash scripts/quality.sh
 ```
 
-依次执行 ruff、mypy（核心模块）、pytest + 覆盖率（门槛 60%，当前 64.96%）、
+依次执行 ruff、mypy（核心模块）、pytest + 覆盖率（门槛 60%，当前 65.91%）、
 `db-check`，以及两个前端应用的 `typecheck / lint / vitest`。
 CI 配置见 `.github/workflows/quality.yml`，不依赖 PostgreSQL / Redis / 模型 Key。
-细则见 [`docs/21-质量门禁与测试指南.md`](docs/21-质量门禁与测试指南.md)。
+细则见 [`docs/21-质量门禁与测试指南.md`](docs/21-质量门禁与测试指南.md)，
+全栈审查见 [`docs/23-代码审查与流程测试报告.md`](docs/23-代码审查与流程测试报告.md)，
+全流程验证（210 个 API + 35 条浏览器用例）见
+[`docs/24-全流程测试报告.md`](docs/24-全流程测试报告.md)。
+
+### 浏览器全流程（Playwright）
+
+使用系统安装的 Edge（`channel: 'msedge'`），不依赖 Chromium 下载；
+Playwright 会自动启动后端（8000）、管理端（5173）与学生端（5174）。
+
+```bash
+cp backend/data/fresh_rag.db backend/data/review-e2e.db
+cd backend && python scripts/prepare_ui_fixtures.py
+cd ../admin-web && npm run test:e2e
+```
+
+测试会逐页走查管理端 19 页与 H5 15 页，并覆盖首次改密、账号激活、
+现场核销、AI 问答等写流程；截图与 HTML 报告写入 `results/e2e-20261026/`。
 
 ## 批量接入真实学校
 

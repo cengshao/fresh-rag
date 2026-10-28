@@ -18,6 +18,7 @@ export interface CurrentUser {
   avatar: string
   is_superuser: boolean
   is_platform_admin: boolean
+  must_change_password: boolean
   school_id: string | null
   school_name: string
   campus_id: string | null

@@ -124,7 +124,7 @@ onMounted(load)
           @click="activeBuilding = b.id; activeRoom = ''"
         >
           <p class="text-[12.5px] font-medium text-ink-900">{{ b.name }}</p>
-          <p class="mt-0.5 text-[10.5px] text-muted-400">空 {{ b.free_count }} 床 · {{ b.gender }}</p>
+          <p class="mt-0.5 text-[11.5px] text-muted-500">空 {{ b.free_count }} 床 · {{ b.gender }}</p>
         </button>
       </div>
 
@@ -138,7 +138,7 @@ onMounted(load)
           @click="activeRoom = r.id"
         >
           {{ r.room_no }} 房
-          <span class="num text-[10px] text-muted-400">({{ r.free_count }})</span>
+          <span class="num text-xs text-muted-500">({{ r.free_count }})</span>
         </button>
       </div>
 
@@ -148,7 +148,7 @@ onMounted(load)
           <p class="text-[12.5px] font-medium text-ink-900">
             {{ building?.name }} · {{ room.room_no }} 房 · {{ room.room_type }}
           </p>
-          <span class="tag bg-paper-soft text-[10px] text-muted-500">空 {{ room.free_count }} / {{ room.capacity }}</span>
+          <span class="tag bg-paper-soft text-xs text-muted-500">空 {{ room.free_count }} / {{ room.capacity }}</span>
         </div>
         <div class="mt-3 grid grid-cols-4 gap-2">
           <button
@@ -172,7 +172,7 @@ onMounted(load)
             <Check v-if="bed.is_mine" class="absolute right-1 top-1 h-3 w-3 text-teal-600" />
           </button>
         </div>
-        <p v-if="!room.free_count" class="mt-3 text-center text-[11px] text-muted-400">
+        <p v-if="!room.free_count" class="mt-3 text-center text-xs text-muted-500">
           本房间已满，试试其他房间
         </p>
       </section>
@@ -194,7 +194,7 @@ onMounted(load)
           <p class="text-[12.5px] font-medium text-ink-900">
             {{ picked.building.name }} · {{ picked.room.room_no }} 房 {{ picked.bed.bed_no }} 号床
           </p>
-          <p class="mt-0.5 flex items-center gap-1 text-[10.5px] text-muted-400">
+          <p class="mt-0.5 flex items-center gap-1 text-[11.5px] text-muted-500">
             <ShieldCheck class="h-3 w-3" /> 确认后不可自行更改
           </p>
         </div>

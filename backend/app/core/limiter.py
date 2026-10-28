@@ -13,6 +13,7 @@ from starlette.responses import JSONResponse
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.netutil import resolve_client_ip
+from app.core.security import decode_token
 
 logger = get_logger(__name__)
 
@@ -58,9 +59,11 @@ async def _get_redis():
 def _client_key(request: Request) -> str:
     auth = request.headers.get("authorization", "")
     if auth.startswith("Bearer "):
-        # 只把 token 的哈希片段放进键里，避免明文令牌进入内存/Redis
-        digest = hashlib.sha256(auth[7:].encode()).hexdigest()[:16]
-        return f"tok:{digest}"
+        token = auth[7:].strip()
+        # 只有签名校验通过的令牌才单独成桶；否则随便填一个 Bearer 就能无限换桶
+        if decode_token(token, expect="access") is not None:
+            digest = hashlib.sha256(token.encode()).hexdigest()[:16]
+            return f"tok:{digest}"
     return f"ip:{resolve_client_ip(request)}"
 
 

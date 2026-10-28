@@ -14,7 +14,7 @@ FastAPI 需要在函数定义时拿到真实的 Pydantic 类对象；延迟注�
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -31,6 +31,8 @@ from app.models import User
 from app.services.audit import log_action
 
 SerializeHook = Callable[[Any, Any], None]
+# 更新前后钩子：拿到 ORM 对象与本次提交的字段，用于快照、联动重算等场景
+UpdateHook = Callable[[AsyncSession, Any, dict[str, Any]], Awaitable[None]]
 
 
 def build_crud_router(
@@ -53,9 +55,12 @@ def build_crud_router(
     has_status: bool = False,
     order_by: tuple[str, str] = ("sort_order", "asc"),
     serialize: SerializeHook | None = None,
-    before_save: Callable[[AsyncSession, dict[str, Any]], None] | None = None,
+    before_save: Callable[[AsyncSession, dict[str, Any]], Awaitable[None]] | None = None,
+    before_update: UpdateHook | None = None,
+    after_update: UpdateHook | None = None,
     tenant_school_field: str | None = "school_id",
     tenant_parent: tuple[str, Any] | None = None,
+    recycle: bool = False,
 ) -> APIRouter:
     router = APIRouter(prefix=prefix, tags=[tag])
     reader = require_perms(perm_read)
@@ -238,8 +243,12 @@ def build_crud_router(
         await _validate_parent(db, tenant, data)
         if before_save:
             await before_save(db, data)
+        if before_update:
+            await before_update(db, obj, data)
         for k, v in data.items():
             setattr(obj, k, v)
+        if after_update:
+            await after_update(db, obj, data)
         await log_action(
             db, action="update", module=module, target=str(item_id),
             detail={"fields": list(data.keys())}, user=user, request=request,
@@ -263,12 +272,27 @@ def build_crud_router(
         ).scalar_one_or_none()
         if obj is None:
             raise NotFoundError(f"{tag}不存在")
+
+        recycle_id = ""
+        if recycle:
+            # 先存快照再删：恢复时按原 ID 写回，不影响其他关联
+            from app.services.recycle import snapshot_for_delete
+
+            entry = await snapshot_for_delete(
+                db, obj, deleted_by=user.name or user.username
+            )
+            recycle_id = str(entry.id)
         await db.delete(obj)
         await log_action(
             db, action="delete", module=module, target=str(item_id),
+            detail={"recycle_id": recycle_id} if recycle_id else None,
             user=user, request=request, school_id=tenant.school_id,
         )
         await db.commit()
-        return {"success": True, "message": "已删除"}
+        return {
+            "success": True,
+            "message": "已移入回收站" if recycle_id else "已删除",
+            "recycle_id": recycle_id,
+        }
 
     return router

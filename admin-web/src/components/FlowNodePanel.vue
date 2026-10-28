@@ -6,33 +6,41 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import type { CheckinPoint, FieldSpec, FlowNode } from '@/lib/types'
 import { NODE_TYPE } from '@/lib/format'
 
-const props = defineProps<{
-  node: FlowNode
-  nodes: FlowNode[]
-  points: CheckinPoint[]
-  readonly?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    node: FlowNode
+    nodes: FlowNode[]
+    points: CheckinPoint[]
+    readonly?: boolean
+    /** 高级模式才显示内部编码 / key，默认给非技术用户隐藏 */
+    advanced?: boolean
+  }>(),
+  { readonly: false, advanced: false },
+)
 
 const emit = defineEmits<{ patch: [patch: Partial<FlowNode>]; remove: [] }>()
 
 const typeOptions = Object.entries(NODE_TYPE).map(([value, v]) => ({ label: v.label, value }))
 
-const baseFields = computed<FieldSpec[]>(() => [
-  { key: 'name', label: '环节名称', required: true, span: 7 },
-  { key: 'code', label: '环节编码', span: 5, hint: '英文小写' },
-  { key: 'node_type', label: '环节类型', type: 'select', options: typeOptions, span: 7 },
-  { key: 'estimated_minutes', label: '预计耗时', type: 'number', suffix: '分钟', span: 5 },
-  { key: 'description', label: '环节说明', type: 'textarea', rows: 3, span: 12 },
-  {
-    key: 'checkin_point_id',
-    label: '关联报到点',
-    type: 'select',
-    options: [{ label: '不关联', value: '' }, ...props.points.map((p) => ({ label: p.name, value: p.id }))],
-    span: 7,
-  },
-  { key: 'is_required', label: '计入完成度', type: 'switch', span: 5 },
-  { key: 'need_verify', label: '需要人工核验', type: 'switch', span: 6 },
-])
+const baseFields = computed<FieldSpec[]>(() => {
+  const fields: FieldSpec[] = [
+    { key: 'name', label: '环节名称', required: true, span: 7 },
+    { key: 'code', label: '环节编号', span: 5, hint: '由系统生成，一般不用改' },
+    { key: 'node_type', label: '环节类型', type: 'select', options: typeOptions, span: 7 },
+    { key: 'estimated_minutes', label: '预计耗时', type: 'number', suffix: '分钟', span: 5 },
+    { key: 'description', label: '环节说明', type: 'textarea', rows: 3, span: 12 },
+    {
+      key: 'checkin_point_id',
+      label: '关联报到点',
+      type: 'select',
+      options: [{ label: '不关联', value: '' }, ...props.points.map((p) => ({ label: p.name, value: p.id }))],
+      span: 7,
+    },
+    { key: 'is_required', label: '计入完成度', type: 'switch', span: 5 },
+    { key: 'need_verify', label: '需要人工核验', type: 'switch', span: 6 },
+  ]
+  return props.advanced ? fields : fields.filter((f) => f.key !== 'code')
+})
 
 const others = computed(() => props.nodes.filter((n) => n.code !== props.node.code))
 
@@ -124,7 +132,7 @@ function removeMaterial(index: number): void {
         >
           {{ n.order_no }}. {{ n.name }}
         </button>
-        <span v-if="!others.length" class="text-[11px] text-slateish-400">这是首个环节，无需依赖</span>
+        <span v-if="!others.length" class="text-xs text-slateish-500">这是首个环节，无需依赖</span>
       </div>
     </section>
 
@@ -136,7 +144,7 @@ function removeMaterial(index: number): void {
           <Plus class="h-3 w-3" /> 添加字段
         </button>
       </div>
-      <div v-if="!node.form_fields.length" class="rounded-lg border border-dashed border-paper-line px-3 py-4 text-center text-[11px] text-slateish-400">
+      <div v-if="!node.form_fields.length" class="rounded-lg border border-dashed border-paper-line px-3 py-4 text-center text-xs text-slateish-500">
         新生进入该环节将只看到说明文字
       </div>
       <div v-else class="space-y-2">
@@ -154,6 +162,7 @@ function removeMaterial(index: number): void {
               @input="updateFormField(idx, 'label', ($event.target as HTMLInputElement).value)"
             />
             <input
+              v-if="advanced"
               :value="field.key"
               class="field w-28 py-1 font-mono text-[11px]"
               placeholder="key"
@@ -170,7 +179,7 @@ function removeMaterial(index: number): void {
               <option value="radio">单选</option>
               <option value="date">日期</option>
             </select>
-            <label class="flex shrink-0 cursor-pointer items-center gap-1 text-[11px] text-slateish-500">
+            <label class="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-slateish-500">
               <input
                 type="checkbox"
                 class="h-3 w-3 rounded border-paper-line text-brand-500"
@@ -208,7 +217,7 @@ function removeMaterial(index: number): void {
           <Plus class="h-3 w-3" /> 添加材料
         </button>
       </div>
-      <div v-if="!node.required_materials.length" class="rounded-lg border border-dashed border-paper-line px-3 py-4 text-center text-[11px] text-slateish-400">
+      <div v-if="!node.required_materials.length" class="rounded-lg border border-dashed border-paper-line px-3 py-4 text-center text-xs text-slateish-500">
         未配置材料，新生可直接提交
       </div>
       <div v-else class="space-y-2">
@@ -224,6 +233,7 @@ function removeMaterial(index: number): void {
             @input="updateMaterial(idx, 'label', ($event.target as HTMLInputElement).value)"
           />
           <input
+            v-if="advanced"
             :value="mat.key"
             class="field w-28 py-1 font-mono text-[11px]"
             placeholder="key"
@@ -238,7 +248,7 @@ function removeMaterial(index: number): void {
             <option value="pdf">PDF</option>
             <option value="any">不限</option>
           </select>
-          <label class="flex shrink-0 cursor-pointer items-center gap-1 text-[11px] text-slateish-500">
+          <label class="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-slateish-500">
             <input
               type="checkbox"
               class="h-3 w-3 rounded border-paper-line text-brand-500"

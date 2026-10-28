@@ -47,7 +47,7 @@ const offset = computed(
         <p class="text-[13px] font-medium text-ink-900 pretty">
           已办 <span class="tnum">{{ completed }}/{{ total }}</span> 环节
         </p>
-        <p v-if="countdownText" class="mt-0.5 text-[11px] text-muted-500 pretty">{{ countdownText }}</p>
+        <p v-if="countdownText" class="mt-0.5 text-xs text-muted-500 pretty">{{ countdownText }}</p>
       </div>
 
       <button

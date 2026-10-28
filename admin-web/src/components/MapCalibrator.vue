@@ -30,6 +30,23 @@ const H = 430
 const anchorA = ref<Anchor | null>(null)
 const anchorB = ref<Anchor | null>(null)
 const error = ref('')
+/** 按底图原始比例展示，手绘图不再被横向拉伸；坐标系仍固定 720×430 */
+const ratio = ref('720 / 430')
+
+watch(
+  () => props.image,
+  (src) => {
+    if (!src) return
+    const probe = new Image()
+    probe.onload = () => {
+      if (probe.naturalWidth && probe.naturalHeight) {
+        ratio.value = `${probe.naturalWidth} / ${probe.naturalHeight}`
+      }
+    }
+    probe.src = src
+  },
+  { immediate: true },
+)
 
 const visible = computed({
   get: () => props.modelValue,
@@ -98,8 +115,11 @@ function apply(): void {
   <UiModal v-model="visible" title="底图校准" subtitle="让点位精准落在底图的建筑上" width="md">
     <div class="space-y-3">
       <p class="rounded-lg bg-paper-soft px-3 py-2 text-[11px] leading-relaxed text-slateish-500">
-        在底图上依次点击 <b>两个你确定经纬度的位置</b>（如南门、图书馆），再填入它们的真实经纬度。
+        在底图上依次点击 <b>两个你确定经纬度的位置</b>（如正大门、学生公寓），再填入它们的真实经纬度。
         系统据此反算整张图片覆盖的经纬度范围，之后新增或拖动点位都会与底图严格对齐。
+        <br />
+        两点要尽量靠近图片的两端，横向、纵向都拉开；离得太近会无法反算或误差很大。
+        经纬度可以在地图软件里搜索该建筑，复制坐标（与系统导航同为高德坐标）。
       </p>
 
       <div class="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-xl border border-paper-line">
@@ -107,7 +127,7 @@ function apply(): void {
           :viewBox="`0 0 ${W} ${H}`"
           class="w-full cursor-crosshair"
           preserveAspectRatio="none"
-          style="aspect-ratio: 720 / 430"
+          :style="{ aspectRatio: ratio }"
           @click="onPick"
         >
           <image :href="image" x="0" y="0" :width="W" :height="H" preserveAspectRatio="none" />
@@ -128,7 +148,7 @@ function apply(): void {
             <text :x="anchorB.x + 10" :y="anchorB.y + 4" font-size="11" font-weight="700" fill="#15803D">B</text>
           </g>
         </svg>
-        <div class="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-slateish-500">
+        <div class="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded bg-white/90 px-1.5 py-0.5 text-xs text-slateish-500">
           <Crosshair class="h-3 w-3" />
           {{ !anchorA ? '点击参考点 A' : !anchorB ? '点击参考点 B' : '已取两点，可重新点击 A' }}
         </div>
@@ -141,7 +161,7 @@ function apply(): void {
             <input v-model="anchorA.lng" class="field py-1 text-[12px]" placeholder="经度" />
             <input v-model="anchorA.lat" class="field py-1 text-[12px]" placeholder="纬度" />
           </div>
-          <p v-else class="text-[11px] text-slateish-400">先在底图上点击取点</p>
+          <p v-else class="text-xs text-slateish-500">先在底图上点击取点</p>
         </div>
         <div class="rounded-lg border border-paper-line p-2.5">
           <p class="mb-1.5 text-[12px] font-medium text-ink-800">参考点 B</p>
@@ -149,7 +169,7 @@ function apply(): void {
             <input v-model="anchorB.lng" class="field py-1 text-[12px]" placeholder="经度" />
             <input v-model="anchorB.lat" class="field py-1 text-[12px]" placeholder="纬度" />
           </div>
-          <p v-else class="text-[11px] text-slateish-400">再点击第二个位置</p>
+          <p v-else class="text-xs text-slateish-500">再点击第二个位置</p>
         </div>
       </div>
 

@@ -14,6 +14,12 @@ describe('normalizeMapImage', () => {
     expect(normalizeMapImage('/campus-map.jpg', '/')).toBe('/campus-map.jpg')
   })
 
+  it('后端接口地址保持站点根路径，不补 /m/ 前缀', () => {
+    expect(normalizeMapImage('/api/v1/public/branding/s1/a.png', '/m/')).toBe(
+      '/api/v1/public/branding/s1/a.png',
+    )
+  })
+
   it('外链与 data URL 原样返回', () => {
     expect(normalizeMapImage('https://cdn.example.com/a.jpg', '/m/')).toBe(
       'https://cdn.example.com/a.jpg',

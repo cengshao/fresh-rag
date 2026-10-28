@@ -134,7 +134,7 @@ onMounted(load)
               <p class="min-w-0 flex-1 text-[13px]" :class="msg.is_read ? 'text-muted-600' : 'font-medium text-ink-900'">
                 {{ msg.title }}
               </p>
-              <span class="num shrink-0 text-[10px] text-muted-400">{{ fmt(msg.created_at) }}</span>
+              <span class="num shrink-0 text-xs text-muted-500">{{ fmt(msg.created_at) }}</span>
               <span v-if="!msg.is_read" class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
             </div>
             <p
@@ -144,7 +144,7 @@ onMounted(load)
               {{ msg.body || '点击查看详情' }}
             </p>
             <div v-if="openId === msg.id" class="mt-2 flex items-center justify-between">
-              <span class="text-[10.5px] text-muted-400">{{ msg.sender_name }}</span>
+              <span class="text-[11.5px] text-muted-500">{{ msg.sender_name }}</span>
               <button
                 v-if="msg.link_type"
                 class="rounded-lg bg-brand-500 px-3 py-1 text-[11.5px] text-white"

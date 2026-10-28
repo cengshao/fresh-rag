@@ -14,7 +14,7 @@ const activeCategory = ref('all')
 const selected = ref<MapPoint | null>(null)
 
 const W = 460
-// 与校园平面图同比例（1080×644），底图与点位共用一套坐标
+// 底图与点位共用的 SVG 坐标系；实际比例由容器按图片原始尺寸决定
 const H = 274
 
 const categories = computed(() => {
@@ -151,7 +151,7 @@ onMounted(load)
   <div class="min-h-screen">
     <header class="sticky top-0 z-20 border-b border-paper-line bg-white/92 px-5 py-3 backdrop-blur">
       <h1 class="text-[16px] font-semibold text-ink-900">校园地图</h1>
-      <p class="mt-0.5 truncate text-[11px] text-muted-500">
+      <p class="mt-0.5 truncate text-xs text-muted-500">
         {{ data?.campus?.name || '主校区' }} · {{ data?.points?.length || 0 }} 个点位
       </p>
     </header>
@@ -239,19 +239,26 @@ onMounted(load)
             </g>
           </svg>
 
-          <div class="absolute left-3 top-3 rounded-lg bg-white/90 px-2.5 py-1.5 text-[10px] text-muted-500 shadow-sm backdrop-blur">
+          <div class="absolute left-3 top-3 rounded-lg bg-white/90 px-2.5 py-1.5 text-xs text-muted-500 shadow-sm backdrop-blur">
             {{ data?.campus?.guide_text || '点击点位查看详情与导航' }}
           </div>
         </div>
 
-        <div class="flex items-center justify-between border-t border-paper-line px-4 py-2.5 text-[10px] text-muted-400">
+        <div class="flex items-center justify-between border-t border-paper-line px-4 py-2.5 text-xs text-muted-500">
           <span class="flex items-center gap-1">
             <Compass class="h-3 w-3" />
             {{ data?.campus?.base_map_image ? '校园平面图 · 点位可点击' : '示意图仅供位置参考' }}
           </span>
-          <button class="flex items-center gap-1 text-brand-600" @click="open(amapMarkerUrl(campusNavTarget))">
+          <button
+            v-if="!data?.campus?.base_map_image"
+            class="flex items-center gap-1 text-brand-600"
+            @click="open(amapMarkerUrl(campusNavTarget))"
+          >
             在高德中打开校区
           </button>
+          <span v-else class="flex items-center gap-1 text-muted-400">
+            <MapPin class="h-3 w-3" /> 校园平面图
+          </span>
         </div>
       </div>
     </section>
@@ -266,7 +273,7 @@ onMounted(load)
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="truncate text-[13px] font-medium text-ink-900">{{ r.name }}</p>
-              <p class="mt-0.5 truncate text-[10.5px] text-muted-400">{{ r.description }}</p>
+              <p class="mt-0.5 truncate text-[11.5px] text-muted-500">{{ r.description }}</p>
             </div>
             <span class="chip shrink-0 bg-brand-50 text-brand-600">
               {{ r.route_type === 'walk' ? '步行' : '接驳' }}
@@ -283,7 +290,7 @@ onMounted(load)
             </button>
           </div>
         </div>
-        <p v-if="!(data?.routes || []).filter((x) => x.is_recommended).length" class="py-6 text-center text-[11px] text-muted-400">
+        <p v-if="!(data?.routes || []).filter((x) => x.is_recommended).length" class="py-6 text-center text-xs text-muted-500">
           学校还没有配置推荐路线
         </p>
       </div>
@@ -304,7 +311,7 @@ onMounted(load)
           <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: CAT_COLOR[p.category] }" />
           <div class="min-w-0 flex-1">
             <p class="truncate text-[13px] font-medium text-ink-900">{{ p.name }}</p>
-            <p class="truncate text-[10.5px] text-muted-400">{{ p.description }}</p>
+            <p class="truncate text-[11.5px] text-muted-500">{{ p.description }}</p>
           </div>
           <span class="chip shrink-0 bg-ink-900/[0.05] text-muted-500">{{ POINT_CATEGORY[p.category] }}</span>
         </button>
@@ -328,7 +335,7 @@ onMounted(load)
                   <h3 class="text-[17px] font-semibold text-ink-900">{{ selected.name }}</h3>
                   <span class="chip bg-brand-50 text-brand-600">{{ POINT_CATEGORY[selected.category] }}</span>
                 </div>
-                <p class="mt-1 text-[11px] text-muted-400">{{ selected.address }}</p>
+                <p class="mt-1 text-xs text-muted-500">{{ selected.address }}</p>
               </div>
               <button class="rounded-lg p-1.5 text-muted-400" @click="selected = null">
                 <X class="h-4 w-4" />
@@ -337,7 +344,7 @@ onMounted(load)
 
             <p class="text-[12px] leading-relaxed text-muted-600">{{ selected.description }}</p>
 
-            <div class="mt-2 flex flex-wrap gap-3 text-[11px] text-muted-400">
+            <div class="mt-2 flex flex-wrap gap-3 text-xs text-muted-500">
               <span v-if="selected.open_time" class="flex items-center gap-1">
                 <Clock3 class="h-3 w-3" />{{ selected.open_time }}
               </span>
@@ -348,7 +355,7 @@ onMounted(load)
 
             <div v-if="relatedRoutes.length" class="mt-3 rounded-xl bg-paper-soft p-3">
               <p class="text-[11px] font-medium text-ink-800">到这里去</p>
-              <div v-for="r in relatedRoutes.slice(0, 2)" :key="r.id" class="mt-1.5 flex items-center gap-2 text-[11px] text-muted-500">
+              <div v-for="r in relatedRoutes.slice(0, 2)" :key="r.id" class="mt-1.5 flex items-center gap-2 text-xs text-muted-500">
                 <Footprints class="h-3 w-3 text-brand-500" />
                 <span class="min-w-0 flex-1 truncate">{{ r.name }}</span>
                 <span class="num shrink-0">{{ r.distance_m }}m / {{ r.duration_min }}分钟</span>
@@ -368,6 +375,6 @@ onMounted(load)
       </Transition>
     </Teleport>
 
-    <p v-if="loading" class="pb-4 text-center text-[11px] text-muted-400">正在加载校园地图…</p>
+    <p v-if="loading" class="pb-4 text-center text-xs text-muted-500">正在加载校园地图…</p>
   </div>
 </template>

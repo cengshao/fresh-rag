@@ -12,13 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_student
 from app.core.exceptions import NotFoundError
+from app.core.logging import get_logger
 from app.db.session import get_db
 from app.models import ChatMessage, ChatSession, Faq, Student
 from app.schemas.common import Message
 from app.schemas.knowledge import AskRequest, ChatMessageOut, ChatSessionOut, FeedbackRequest
-from app.services.chat_service import stream_answer
+from app.services.chat_service import ensure_session_owner, stream_answer
 
 router = APIRouter(prefix="/chat", tags=["学生端-智能问答"])
+
+logger = get_logger(__name__)
 
 SSE_HEADERS = {
     "Cache-Control": "no-cache, no-transform",
@@ -35,7 +38,10 @@ def _sse(event: str, data: dict) -> str:
 async def ask_stream(
     payload: AskRequest,
     student: Student = Depends(get_current_student),
+    db: AsyncSession = Depends(get_db),
 ):
+    await ensure_session_owner(db, payload.session_id, student_id=student.id)
+
     async def generator():
         try:
             async for chunk in stream_answer(
@@ -50,7 +56,9 @@ async def ask_stream(
                 event = chunk.pop("event", "delta")
                 yield _sse(event, chunk)
         except Exception as exc:  # 流式响应中不能再抛 HTTP 异常
-            yield _sse("error", {"message": f"生成失败：{exc}"})
+            # 不把上游异常文本回给客户端：可能包含模型 Key、内网地址或 SQL 片段
+            logger.exception("流式问答失败: %s", exc)
+            yield _sse("error", {"message": "生成失败，请稍后重试或联系管理员"})
         finally:
             yield "event: end\ndata: {}\n\n"
 

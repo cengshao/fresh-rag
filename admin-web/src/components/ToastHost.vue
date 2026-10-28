@@ -30,6 +30,13 @@ const toneMap = {
             {{ item.description }}
           </p>
         </div>
+        <button
+          v-if="item.action"
+          class="shrink-0 rounded-md px-2 py-1 text-[12px] font-medium text-brand-600 hover:bg-brand-50"
+          @click="item.action.run(); dismiss(item.id)"
+        >
+          {{ item.action.label }}
+        </button>
         <button class="rounded p-0.5 text-slateish-400 hover:text-ink-900" @click="dismiss(item.id)">
           <X class="h-3.5 w-3.5" />
         </button>

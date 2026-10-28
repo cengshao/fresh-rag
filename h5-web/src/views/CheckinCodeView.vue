@@ -99,7 +99,7 @@ onUnmounted(() => {
           <div v-else class="grid h-[210px] place-items-center">
             <div class="text-center">
               <p class="text-[13px] text-ink-800">二维码已过期</p>
-              <p class="mt-1 text-[11px] text-muted-400">点击下方按钮刷新后再出示</p>
+              <p class="mt-1 text-xs text-muted-500">点击下方按钮刷新后再出示</p>
               <button class="btn-primary mt-3 !py-2 text-[12px]" @click="load">重新生成</button>
             </div>
           </div>
@@ -110,7 +110,7 @@ onUnmounted(() => {
               :style="{ width: `${progress}%` }"
             />
           </div>
-          <p class="mt-2 text-center text-[10.5px] text-muted-400">
+          <p class="mt-2 text-center text-[11.5px] text-muted-500">
             {{ expired ? '已过期，请刷新' : `${left} 秒后自动刷新` }}
           </p>
         </div>
@@ -130,7 +130,7 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <p class="mt-3 text-center text-[11px] text-muted-400">
+      <p class="mt-3 text-center text-xs text-muted-500">
         向工作人员出示此码，或直接报出学号即可核验
       </p>
 

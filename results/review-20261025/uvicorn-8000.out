@@ -1,0 +1,4 @@
+{"ts": "2026-10-25T02:53:21.362+00:00", "level": "INFO", "logger": "app.main", "msg": "启动 高校迎新智能服务系统 v1.0.0 env=dev"}
+{"ts": "2026-10-25T02:53:21.495+00:00", "level": "INFO", "logger": "app.db.init_db", "msg": "数据库初始化完成 backend=python"}
+{"ts": "2026-10-25T02:53:32.030+00:00", "level": "INFO", "logger": "app.services.provision", "msg": "学校创建完成 name=临江理工大学 mode=template stats={'departments': 3, 'majors': 6, 'flow_templates': 1, 'flow_nodes': 6, 'faqs': 6}"}
+{"ts": "2026-10-25T02:53:32.209+00:00", "level": "WARNING", "logger": "app.core.tenant", "msg": "跨租户访问被拒绝 user=ljut_admin target=fd9c94cb-9877-49b5-ad19-59f095d22547 path=/api/v1/admin/school"}

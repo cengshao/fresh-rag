@@ -68,6 +68,8 @@ class Student(UUIDMixin, TimestampMixin, Base):
     progress_percent: Mapped[int] = mapped_column(Integer, default=0)
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     consent_version: Mapped[str] = mapped_column(String(20), default="")
+    # 批量导入批次：只记录“本批次新建”的新生，用于撤销导入
+    import_batch_id: Mapped[str] = mapped_column(String(40), default="", index=True)
 
     progresses: Mapped[list[StudentFlowProgress]] = relationship(
         back_populates="student", cascade="all, delete-orphan", lazy="selectin"

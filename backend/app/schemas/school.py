@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -113,6 +114,19 @@ class CampusOut(Timestamped, CampusBase):
     school_id: uuid.UUID
     department_count: int = 0
     student_count: int = 0
+    # 只读：这批边界属于哪张底图；与 base_map_image 不一致表示换图后待校准
+    map_calibrated_image: str = ""
+    # 只读：上一次校准快照 {"image": ..., "min_lng": ..., ...}
+    map_prev_bounds: dict[str, Any] | None = None
+
+
+class CampusMapBoundsIn(BaseModel):
+    """底图校准提交的经纬度范围（图片西南角 / 东北角）。"""
+
+    min_lng: float = Field(ge=-180, le=180)
+    min_lat: float = Field(ge=-90, le=90)
+    max_lng: float = Field(ge=-180, le=180)
+    max_lat: float = Field(ge=-90, le=90)
 
 
 # ---------------- 院系 ----------------
@@ -266,6 +280,14 @@ class SchoolCampusIn(BaseModel):
     longitude: float = Field(default=116.397428, ge=-180, le=180)
     latitude: float = Field(default=39.90923, ge=-90, le=90)
     zoom: int = Field(default=16, ge=3, le=20)
+    # 有底图时地图页优先渲染底图，高德只作为无底图时的兜底
+    map_provider: str = "amap"
+    map_key: str = ""
+    base_map_image: str = ""
+    map_min_lng: float | None = Field(default=None, ge=-180, le=180)
+    map_min_lat: float | None = Field(default=None, ge=-90, le=90)
+    map_max_lng: float | None = Field(default=None, ge=-180, le=180)
+    map_max_lat: float | None = Field(default=None, ge=-90, le=90)
 
 
 class SchoolAdminIn(BaseModel):

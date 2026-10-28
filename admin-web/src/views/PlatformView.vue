@@ -98,7 +98,7 @@ onMounted(load)
       <div class="flex items-center justify-between border-b border-paper-line/70 px-5 py-3.5">
         <div>
           <h2 class="text-[14px] font-semibold text-ink-900">学校状态</h2>
-          <p class="mt-0.5 text-[11px] text-slateish-400">点击进入即可切换到该校后台</p>
+          <p class="mt-0.5 text-xs text-slateish-500">点击进入即可切换到该校后台</p>
         </div>
         <span class="tag bg-brand-50 text-brand-600">{{ schools.length }} 所</span>
       </div>
@@ -141,7 +141,7 @@ onMounted(load)
                 </span>
                 <div class="min-w-0">
                   <p class="truncate text-[13px] font-medium text-ink-900">{{ s.name }}</p>
-                  <p class="num truncate text-[11px] text-slateish-400">{{ s.code }}</p>
+                  <p class="num truncate text-xs text-slateish-500">{{ s.code }}</p>
                 </div>
               </div>
             </td>

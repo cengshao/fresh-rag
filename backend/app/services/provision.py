@@ -119,10 +119,19 @@ async def create_school(
 
     campuses: list[Campus] = []
     for idx, item in enumerate(payload.campuses):
+        bounds = (item.map_min_lng, item.map_min_lat, item.map_max_lng, item.map_max_lat)
         campus = Campus(
             school_id=school.id, name=item.name, code=item.code or f"C{idx + 1}",
             address=item.address, longitude=item.longitude, latitude=item.latitude,
             zoom=item.zoom, is_main=(idx == 0), sort_order=idx,
+            map_provider=item.map_provider, map_key=item.map_key,
+            base_map_image=item.base_map_image,
+            map_min_lng=item.map_min_lng, map_min_lat=item.map_min_lat,
+            map_max_lng=item.map_max_lng, map_max_lat=item.map_max_lat,
+            # 建校时底图与四至一起给出，视为已校准
+            map_calibrated_image=(
+                item.base_map_image if item.base_map_image and all(v is not None for v in bounds) else ""
+            ),
         )
         db.add(campus)
         campuses.append(campus)

@@ -60,6 +60,10 @@ async def list_slots(db: AsyncSession, school_id: uuid.UUID, node_id: uuid.UUID)
 
 
 async def book(db: AsyncSession, student: Student, node_id: uuid.UUID, slot_start: datetime) -> Appointment:
+    # 前端可能提交不带时区的本地时间（如 2026-10-26T09:00:00），
+    # 直接与 aware 的 _now() 比较会抛 TypeError 变成 500；统一按 UTC 解释。
+    if slot_start.tzinfo is None:
+        slot_start = slot_start.replace(tzinfo=UTC)
     if slot_start < _now():
         raise ValidationError("该时段已过期，请选择后续时段")
 

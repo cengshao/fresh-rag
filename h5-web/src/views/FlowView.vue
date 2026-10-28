@@ -39,7 +39,7 @@ onMounted(load)
   <div class="min-h-screen">
     <header class="sticky top-0 z-20 border-b border-paper-line bg-white/92 px-5 py-3 backdrop-blur">
       <h1 class="text-[16px] font-semibold text-ink-900">报到流程</h1>
-      <p class="mt-0.5 text-[11px] text-muted-500">{{ data?.template_name || '2026 级新生报到流程' }}</p>
+      <p class="mt-0.5 text-xs text-muted-500">{{ data?.template_name || '2026 级新生报到流程' }}</p>
     </header>
 
     <!-- 总进度 -->
@@ -78,7 +78,7 @@ onMounted(load)
           </div>
         </div>
 
-        <div class="flex items-center gap-2 px-5 py-3 text-[11px] text-muted-500">
+        <div class="flex items-center gap-2 px-5 py-3 text-xs text-muted-500">
           <Info class="h-3.5 w-3.5 shrink-0 text-brand-500" />
           材料提交后由辅导员审核，通常 1 个工作日内完成
         </div>
@@ -130,7 +130,7 @@ onMounted(load)
                 {{ item.description }}
               </p>
 
-              <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-muted-400">
+              <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-500">
                 <span class="chip" :class="`bg-ink-900/[0.05] ${PROGRESS[item.status] ? '' : ''}`">
                   {{ PROGRESS[item.status]?.label || item.status }}
                 </span>
@@ -154,7 +154,7 @@ onMounted(load)
         </li>
       </ol>
 
-      <p class="mt-4 text-center text-[10px] text-muted-400">
+      <p class="mt-4 text-center text-xs text-muted-500">
         报到过程中如遇问题，可随时向 AI 助手提问
       </p>
     </section>

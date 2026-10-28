@@ -6,7 +6,7 @@ import FormModal from '@/components/FormModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiModal from '@/components/ui/UiModal.vue'
-import { api, type Paged } from '@/lib/api'
+import { ApiError, api, type Paged } from '@/lib/api'
 import { reportError, toast } from '@/lib/toast'
 import type { ColumnSpec, FieldSpec } from '@/lib/types'
 import type { Tone } from '@/lib/format'
@@ -39,6 +39,7 @@ const submitting = ref(false)
 const formOpen = ref(false)
 const editing = ref<Record<string, unknown> | null>(null)
 const confirmTarget = ref<Record<string, unknown> | null>(null)
+const serverErrors = ref<Record<string, string>>({})
 
 const modalTitle = computed(() =>
   editing.value ? `编辑${props.entityName}` : `新增${props.entityName}`,
@@ -66,16 +67,19 @@ async function load(): Promise<void> {
 
 function openCreate(): void {
   editing.value = null
+  serverErrors.value = {}
   formOpen.value = true
 }
 
 function openEdit(row: Record<string, unknown>): void {
   editing.value = row
+  serverErrors.value = {}
   formOpen.value = true
 }
 
 async function submit(payload: Record<string, unknown>): Promise<void> {
   submitting.value = true
+  serverErrors.value = {}
   try {
     const body = { ...(props.defaults || {}), ...payload }
     if (editing.value) {
@@ -89,6 +93,7 @@ async function submit(payload: Record<string, unknown>): Promise<void> {
     await load()
     emit('changed')
   } catch (err) {
+    if (err instanceof ApiError) serverErrors.value = err.fieldErrors
     reportError(err, `保存${props.entityName}失败`)
   } finally {
     submitting.value = false
@@ -98,9 +103,28 @@ async function submit(payload: Record<string, unknown>): Promise<void> {
 async function remove(): Promise<void> {
   if (!confirmTarget.value) return
   try {
-    await api.del(`${props.apiPath}/${confirmTarget.value.id}`)
-    toast.success(`${props.entityName}已删除`)
+    const res = await api.del<{ recycle_id?: string }>(
+      `${props.apiPath}/${confirmTarget.value.id}`,
+    )
     confirmTarget.value = null
+    if (res.recycle_id) {
+      const recycleId = res.recycle_id
+      toast.success(`${props.entityName}已移入回收站`, '可在回收站恢复', {
+        label: '撤销',
+        run: async () => {
+          try {
+            await api.post(`/admin/recycle-bin/${recycleId}/restore`)
+            toast.success('已恢复')
+            await load()
+            emit('changed')
+          } catch (err) {
+            reportError(err, '恢复失败，请到回收站重试')
+          }
+        },
+      })
+    } else {
+      toast.success(`${props.entityName}已删除`)
+    }
     await load()
     emit('changed')
   } catch (err) {
@@ -197,6 +221,7 @@ defineExpose({ load })
       :fields="fields"
       :initial="editing"
       :submitting="submitting"
+      :server-errors="serverErrors"
       @submit="submit"
     />
 

@@ -1,0 +1,9 @@
+环节：材料上传，需上传 ['admission', 'id_card']
+  上传 录取通知书: 200 status=pending
+  上传 身份证正反面: 200 status=pending
+提交环节：200 完成度=17%
+  审核 录取通知书: 200 status=approved
+  审核 身份证正反面: 200 status=approved
+核验环节：200 完成度=33%
+待审核材料 0 条 / 待核验环节 0 条
+[OK] 材料链路验证通过

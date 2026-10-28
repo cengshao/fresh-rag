@@ -112,7 +112,7 @@ watch(open, (value) => {
           </span>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-[13px] font-medium text-ink-900">{{ item.name }}</span>
-            <span class="block truncate text-[11px] text-slateish-400">
+            <span class="block truncate text-xs text-slateish-500">
               {{ item.code }} · {{ schoolStatusLabel(item.status) }}
               <template v-if="item.student_count !== undefined"> · {{ item.student_count }} 名新生</template>
             </span>

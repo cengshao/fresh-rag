@@ -1,0 +1,21 @@
+# 构建上下文为 backend/：不要把密钥、运行数据与测试带进镜像
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+tests/
+data/
+uploads/
+logs/
+*.db
+*.sqlite3
+*.log
+.git/

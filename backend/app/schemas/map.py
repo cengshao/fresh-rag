@@ -121,3 +121,17 @@ class AmapConfigUpdate(BaseModel):
     js_key: str = ""
     security_code: str = ""
     web_key: str = ""
+
+
+class MapPointMoveIn(BaseModel):
+    """拖拽点位后提交的新坐标。"""
+
+    longitude: float = Field(ge=-180, le=180)
+    latitude: float = Field(ge=-90, le=90)
+
+
+class MapPointMoveOut(BaseModel):
+    """移动结果：点位 + 因坐标变化而重算的关联路线。"""
+
+    point: MapPointOut
+    routes: list[MapRouteOut] = Field(default_factory=list)

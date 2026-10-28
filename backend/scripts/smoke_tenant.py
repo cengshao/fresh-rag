@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -12,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import httpx
 
-BASE = "http://127.0.0.1:8000/api/v1"
+BASE = os.getenv("SMOKE_BASE_URL", "http://127.0.0.1:8000").rstrip("/") + "/api/v1"
+ADMIN_USER = os.getenv("SMOKE_ADMIN_USER", "admin")
+ADMIN_PASSWORD = os.getenv("SMOKE_ADMIN_PASSWORD", "Admin@12345")
 
 
 def ok(label: str, cond: bool, extra: str = "") -> None:
@@ -27,10 +30,16 @@ def main() -> int:
     # 1. 公开学校列表
     schools = c.get("/public/schools").json()
     ok("公开学校列表非空", len(schools) >= 1, f"count={len(schools)}")
-    qmu = next((s for s in schools if s["code"] == "QMU"), schools[0])
+    demo_code = os.getenv("SMOKE_SCHOOL_CODE", "QZTC")
+    qmu = next((s for s in schools if s["code"] == demo_code), schools[0])
+    demo_no = os.getenv("SMOKE_STUDENT_NO", "202601Q001")
+    demo_pwd = os.getenv("SMOKE_STUDENT_PWD", "01Q001Qm")
 
     # 2. 平台超管登录
-    login = c.post("/admin/auth/login", json={"username": "admin", "password": "Admin@12345"}).json()
+    login = c.post(
+        "/admin/auth/login",
+        json={"username": ADMIN_USER, "password": ADMIN_PASSWORD},
+    ).json()
     ok("平台超管登录", login["is_platform_admin"] and login["need_school_select"])
     ph = {"Authorization": f"Bearer {login['access_token']}"}
 
@@ -74,9 +83,26 @@ def main() -> int:
     res = c.get("/admin/school/departments", headers=th)
     ok("新学校院系按租户隔离", res.status_code == 200, f"total={res.json()['total']}")
 
-    # 7. 学校管理员登录：只能看本校
-    sl = c.post("/admin/auth/login", json={"username": "ljut_admin", "password": "Ljut@12345"}).json()
-    ok("学校管理员登录", not sl["is_platform_admin"] and sl["school_name"] == "临江理工大学")
+    # 7. 学校管理员登录：首次登录必须先改密，再看本校
+    admin_pwd = "Ljut@12345"
+    sl_res = c.post("/admin/auth/login", json={"username": "ljut_admin", "password": admin_pwd})
+    if sl_res.status_code != 200:
+        admin_pwd = "Ljut@2026new"
+        sl_res = c.post("/admin/auth/login", json={"username": "ljut_admin", "password": admin_pwd})
+    ok("学校管理员登录", sl_res.status_code == 200, sl_res.text[:80])
+    sl = sl_res.json()
+    if sl.get("must_change_password"):
+        changed = c.post(
+            "/admin/auth/change-password",
+            headers={"Authorization": f"Bearer {sl['access_token']}"},
+            json={"old_password": admin_pwd, "new_password": "Ljut@2026new"},
+        )
+        ok("学校管理员首次登录强制改密", changed.status_code == 200, changed.text[:80])
+        admin_pwd = "Ljut@2026new"
+        sl = c.post(
+            "/admin/auth/login", json={"username": "ljut_admin", "password": admin_pwd}
+        ).json()
+    ok("学校管理员登录后归属本校", not sl["is_platform_admin"] and sl["school_name"] == "临江理工大学")
     sh = {"Authorization": f"Bearer {sl['access_token']}"}
     res = c.get("/admin/school", headers=sh)
     ok("学校管理员直接读本校", res.status_code == 200)
@@ -91,20 +117,23 @@ def main() -> int:
 
     # 9. H5 选校登录（启明大学演示新生）
     home = c.get("/public/school", params={"school_id": qmu["id"]}).json()
-    ok("H5 学校详情按校返回", home["code"] == "QMU", home["name"])
+    ok("H5 学校详情按校返回", home["code"] == demo_code, home["name"])
     st = c.post("/student/auth/login", json={
-        "school_id": qmu["id"], "student_no": "2026010101",
-        "password": "010101Qm", "consent": True,
+        "school_id": qmu["id"], "student_no": demo_no,
+        "password": demo_pwd, "consent": True,
     })
     ok("新生按学校登录", st.status_code == 200, st.text[:80])
     sth = {"Authorization": f"Bearer {st.json()['access_token']}"}
     res = c.get("/student/home", headers=sth)
-    ok("新生首页数据", res.status_code == 200 and res.json()["school"]["name"] == "启明大学")
+    ok(
+        "新生首页数据",
+        res.status_code == 200 and res.json()["school"].get("name") == qmu["name"],
+    )
 
     # 10. 同校同学号唯一、跨校可重复
     res = c.post("/student/auth/login", json={
-        "school_id": school_id, "student_no": "2026010101",
-        "password": "010101Qm",
+        "school_id": school_id, "student_no": demo_no,
+        "password": demo_pwd,
     })
     ok("跨校同学号不能登录他校", res.status_code == 401, str(res.status_code))
 

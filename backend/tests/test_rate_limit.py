@@ -60,12 +60,22 @@ def test_broken_proxy_config_is_not_trusted():
 
 
 def test_token_key_is_hashed():
-    token = "Bearer abcdefghijklmnopqrstuvwxyz0123456789"
-    request = make_request(headers={"authorization": token})
+    from app.core.security import create_token
+
+    token = create_token("user-1", "access", {"scope": "admin"})
+    request = make_request(headers={"authorization": f"Bearer {token}"})
     key = limiter._client_key(request)
     assert key.startswith("tok:")
-    assert "abcdefghijklmnop" not in key
+    assert token[:16] not in key
     assert len(key) == len("tok:") + 16
+
+
+def test_forged_bearer_falls_back_to_ip():
+    # 未通过验签的 Bearer 不能单独成桶，否则每请求换一个随机串就能绕过限流
+    request = make_request(
+        headers={"authorization": "Bearer abcdefghijklmnopqrstuvwxyz0123456789"}
+    )
+    assert limiter._client_key(request) == "ip:203.0.113.9"
 
 
 async def test_rate_limit_returns_429(client, monkeypatch):

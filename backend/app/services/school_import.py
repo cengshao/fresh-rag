@@ -93,6 +93,9 @@ async def _ensure_school(db: AsyncSession, pack: SchoolPack, operator: User, upd
                 SchoolCampusIn(
                     name=c.name, code=c.code, address=c.address,
                     longitude=c.longitude, latitude=c.latitude, zoom=c.zoom,
+                    base_map_image=c.base_map_image,
+                    map_min_lng=c.map_min_lng, map_min_lat=c.map_min_lat,
+                    map_max_lng=c.map_max_lng, map_max_lat=c.map_max_lat,
                 )
                 for c in meta.campuses
             ],
@@ -131,6 +134,30 @@ async def _main_campus(db: AsyncSession, school: School, pack: SchoolPack) -> Ca
         ).scalars().first()
     if campus is None:
         raise RuntimeError("学校没有可用校区")
+    # 数据包更新时同步底图配置，避免「图片在 public 下但校区没挂上」的回退到高德
+    if pack.meta.campuses:
+        first = pack.meta.campuses[0]
+        old_image = campus.base_map_image
+        if first.base_map_image:
+            campus.base_map_image = first.base_map_image
+        for attr in ("map_min_lng", "map_min_lat", "map_max_lng", "map_max_lat"):
+            value = getattr(first, attr)
+            if value is not None:
+                setattr(campus, attr, value)
+        # 底图与四个边界同时给出才算一次完整校准；只换图不换边界时保留旧标记，
+        # 让前端能识别“底图已更换、待重新校准”。
+        has_bounds = all(
+            getattr(first, attr) is not None
+            for attr in ("map_min_lng", "map_min_lat", "map_max_lng", "map_max_lat")
+        )
+        if first.base_map_image and has_bounds:
+            campus.map_calibrated_image = first.base_map_image
+        elif (
+            first.base_map_image
+            and first.base_map_image != old_image
+            and not campus.map_calibrated_image
+        ):
+            campus.map_calibrated_image = old_image
     return campus
 
 

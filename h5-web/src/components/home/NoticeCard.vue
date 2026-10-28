@@ -25,7 +25,7 @@ function shortDate(iso: string): string {
     <div class="flex items-center gap-1.5">
       <Megaphone class="h-3.5 w-3.5 text-brand-500 i-inline" :stroke-width="2" />
       <h3 class="flex-1 text-[12.5px] font-semibold text-ink-900">通知公告</h3>
-      <button class="tap flex items-center text-[10.5px] text-muted-400" @click="emit('more')">
+      <button class="tap flex items-center text-[11.5px] text-muted-500" @click="emit('more')">
         全部
         <ChevronRight class="h-3 w-3 i-inline" />
       </button>
@@ -40,10 +40,10 @@ function shortDate(iso: string): string {
             </span>
             {{ item.title }}
           </p>
-          <p class="mt-0.5 text-[10px] text-muted-400 tnum">{{ shortDate(item.published_at) }}</p>
+          <p class="mt-0.5 text-xs text-muted-500 tnum">{{ shortDate(item.published_at) }}</p>
         </button>
       </li>
-      <li v-if="!items.length" class="py-4 text-center text-[11px] text-muted-400">暂无公告</li>
+      <li v-if="!items.length" class="py-4 text-center text-xs text-muted-500">暂无公告</li>
     </ul>
   </article>
 </template>

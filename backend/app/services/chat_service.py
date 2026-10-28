@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import func, or_, select
 
 from app.core.config import settings
+from app.core.exceptions import NotFoundError
 from app.core.logging import get_logger
 from app.db.session import SessionFactory
 from app.models import ChatMessage, ChatSession, Faq, School
@@ -44,7 +45,17 @@ async def _ensure_session(
             )
         ).scalar_one_or_none()
         if session:
-            return session
+            # 会话必须属于当前提问人：否则可以把别人的历史消息带进本次 prompt
+            owner_ok = True
+            if student_id is not None:
+                owner_ok = session.student_id == student_id
+            if user_id is not None:
+                owner_ok = owner_ok and session.user_id == user_id
+            if student_id is None and user_id is None:
+                owner_ok = session.student_id is None and session.user_id is None
+            if owner_ok:
+                return session
+            raise NotFoundError("会话不存在或已失效，请新建对话")
     session = ChatSession(
         school_id=school_id, campus_id=campus_id, student_id=student_id, user_id=user_id,
         channel=channel, title=question[:40] or "新的对话",
@@ -52,6 +63,22 @@ async def _ensure_session(
     db.add(session)
     await db.flush()
     return session
+
+
+async def ensure_session_owner(
+    db, session_id: uuid.UUID | None, *, student_id: uuid.UUID | None = None,
+    user_id: uuid.UUID | None = None,
+) -> None:
+    """在建立流式响应前先校验会话归属，避免把别人的历史带进 prompt。"""
+    if session_id is None:
+        return
+    session = await db.get(ChatSession, session_id)
+    if session is None:
+        raise NotFoundError("会话不存在")
+    if student_id is not None and session.student_id != student_id:
+        raise NotFoundError("会话不存在")
+    if user_id is not None and session.user_id != user_id:
+        raise NotFoundError("会话不存在")
 
 
 async def _faq_suggestions(

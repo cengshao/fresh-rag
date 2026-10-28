@@ -72,6 +72,131 @@ const logLoading = ref(false)
 const logModule = ref('')
 const info = ref<Record<string, unknown>>({})
 
+const ACTION_LABEL: Record<string, string> = {
+  create: '新建',
+  update: '修改',
+  delete: '删除',
+  upload: '上传文件',
+  import: '批量导入',
+  move: '移动点位',
+  review_node: '审核环节',
+  review_material: '审核材料',
+  review_grant: '审批绿色通道',
+  reset_activation: '重置激活',
+  reset_password: '重置密码',
+  login: '登录',
+  logout: '退出登录',
+  calibrate: '底图校准',
+  restore: '还原校准',
+  publish: '发布',
+}
+
+function actionLabel(action: string): string {
+  return ACTION_LABEL[action] || '其他操作'
+}
+
+interface PermissionItem {
+  code: string
+  name: string
+  module: string
+}
+
+const permissionDict = ref<PermissionItem[]>([])
+const matrixRole = ref<RoleItem | null>(null)
+const matrixDraft = ref<string[]>([])
+const savingMatrix = ref(false)
+
+const MODULE_LABEL: Record<string, string> = {
+  auth: '登录与账号',
+  school: '学校信息',
+  campus: '校区',
+  org: '组织架构',
+  flow: '迎新流程',
+  map: '校园地图',
+  knowledge: '知识库',
+  student: '新生管理',
+  checkin: '现场核销',
+  dorm: '宿舍床位',
+  request: '申请与接站',
+  report: '报表',
+  message: '消息通知',
+  notice: '公告与 FAQ',
+  system: '系统与权限',
+  file: '文件',
+}
+
+const PERMISSION_HELP: Record<string, string> = {
+  'school:write': '修改学校名称、校区与报到时间',
+  'campus:write': '新增或修改校区信息',
+  'flow:write': '编排迎新环节并启用流程',
+  'map:write': '维护地图点位、路线与校准',
+  'student:read': '查看新生名单和报到进度',
+  'student:write': '导入名单、修改新生信息',
+  'student:review': '审核材料与环节',
+  'checkin:write': '现场扫码核销',
+  'notice:write': '发布公告和常见问题',
+  'knowledge:write': '上传和维护问答资料',
+  'system:write': '管理账号与角色',
+}
+
+const groupedPermissions = computed(() => {
+  const groups = new Map<string, PermissionItem[]>()
+  for (const item of permissionDict.value) {
+    const list = groups.get(item.module) || []
+    list.push(item)
+    groups.set(item.module, list)
+  }
+  return Array.from(groups.entries()).map(([module, items]) => ({
+    module,
+    label: MODULE_LABEL[module] || module,
+    items,
+  }))
+})
+
+const canEditMatrix = computed(
+  () => Boolean(auth.user?.is_platform_admin) && matrixRole.value?.code !== 'super_admin',
+)
+
+function openMatrix(role: RoleItem): void {
+  matrixRole.value = role
+  matrixDraft.value = role.permissions.map((p) => p.code)
+}
+
+function togglePermission(code: string): void {
+  if (!canEditMatrix.value) return
+  const set = new Set(matrixDraft.value)
+  if (set.has(code)) set.delete(code)
+  else set.add(code)
+  matrixDraft.value = Array.from(set)
+}
+
+async function saveMatrix(): Promise<void> {
+  if (!matrixRole.value || !canEditMatrix.value) return
+  savingMatrix.value = true
+  try {
+    const updated = await api.put<RoleItem>(
+      `/admin/users/roles/${matrixRole.value.id}`,
+      { permissions: matrixDraft.value },
+    )
+    roles.value = roles.value.map((r) => (r.id === updated.id ? updated : r))
+    matrixRole.value = updated
+    toast.success('权限已更新', '对应角色的管理员重新登录后生效')
+  } catch (err) {
+    reportError(err, '保存权限失败')
+  } finally {
+    savingMatrix.value = false
+  }
+}
+
+async function loadPermissionDict(): Promise<void> {
+  try {
+    const res = await api.get<{ items: PermissionItem[] }>('/admin/auth/permissions')
+    permissionDict.value = res.items
+  } catch (err) {
+    console.error('[system] 加载权限字典失败', err)
+  }
+}
+
 const userFields = computed<FieldSpec[]>(() => {
   const base: FieldSpec[] = [
     {
@@ -242,6 +367,7 @@ watch(tab, (v) => {
 onMounted(async () => {
   await loadUsers()
   await loadRoles()
+  await loadPermissionDict()
   try {
     info.value = await api.get<Record<string, unknown>>('/admin/system/info')
   } catch (err) {
@@ -280,7 +406,7 @@ onMounted(async () => {
           {{ t.label }}
         </button>
       </div>
-      <span class="ml-auto text-[11px] text-slateish-400">
+      <span class="ml-auto text-xs text-slateish-500">
         当前登录 <span class="text-ink-800">{{ auth.user?.username }}</span>
       </span>
     </div>
@@ -343,28 +469,29 @@ onMounted(async () => {
               <h3 class="text-[15px] font-semibold text-ink-900">{{ role.name }}</h3>
               <UiBadge v-if="role.is_builtin" tone="slate">内置</UiBadge>
             </div>
-            <p class="num mt-0.5 text-[11px] text-slateish-400">{{ role.code }} · {{ role.user_count }} 个账号</p>
+            <p class="num mt-0.5 text-xs text-slateish-500">{{ role.code }} · {{ role.user_count }} 个账号</p>
           </div>
           <UiBadge tone="blue">{{ role.permissions.length }} 项权限</UiBadge>
         </div>
         <p class="mt-2 text-[12px] leading-relaxed text-slateish-500">{{ role.description || '未填写角色说明' }}</p>
         <div class="mt-3 flex flex-wrap gap-1">
           <span
-            v-for="p in role.permissions.slice(0, 12)"
+            v-for="p in role.permissions.slice(0, 8)"
             :key="p.code"
-            class="tag bg-ink-900/[0.04] text-[10px] text-slateish-500"
+            class="tag bg-ink-900/[0.04] text-xs text-slateish-500"
           >
             {{ p.name }}
           </span>
-          <span v-if="role.permissions.length > 12" class="tag bg-ink-900/[0.04] text-[10px] text-slateish-400">
-            +{{ role.permissions.length - 12 }}
+          <span v-if="role.permissions.length > 8" class="tag bg-ink-900/[0.04] text-xs text-slateish-500">
+            +{{ role.permissions.length - 8 }}
           </span>
         </div>
+        <UiButton class="mt-3" size="sm" variant="outline" @click="openMatrix(role)">
+          查看权限
+        </UiButton>
       </article>
       <div class="card px-5 py-4 text-[11px] leading-relaxed text-slateish-500 md:col-span-2">
-        角色的权限矩阵可通过
-        <span class="num">PUT /api/v1/admin/users/roles/{role_id}</span>
-        接口调整；内置角色默认分配了最小可用权限，避免误操作。
+        权限决定菜单和操作范围。学校管理员只能查看；平台运营可以调整非超级管理员角色，调整后对应账号重新登录生效。
       </div>
     </div>
 
@@ -383,7 +510,7 @@ onMounted(async () => {
           <option value="notice">公告</option>
           <option value="system">系统设置</option>
         </select>
-        <span class="ml-auto text-[11px] text-slateish-400">共 {{ logTotal }} 条记录</span>
+        <span class="ml-auto text-xs text-slateish-500">共 {{ logTotal }} 条记录</span>
       </header>
       <DataTable
         :columns="logColumns"
@@ -395,30 +522,35 @@ onMounted(async () => {
         @update:page="logPage = $event"
       >
         <template #cell-created_at="{ row }">
-          <span class="num text-[11px] text-slateish-500" :title="formatDateTime((row as unknown as AuditLog).created_at)">
+          <span class="num text-xs text-slateish-500" :title="formatDateTime((row as unknown as AuditLog).created_at)">
             {{ relativeTime((row as unknown as AuditLog).created_at) }}
           </span>
         </template>
         <template #cell-action="{ row }">
-          <UiBadge :tone="(row as unknown as AuditLog).success ? 'blue' : 'red'">
-            {{ (row as unknown as AuditLog).action }}
+          <UiBadge
+            :tone="(row as unknown as AuditLog).success ? 'blue' : 'red'"
+            :title="(row as unknown as AuditLog).action"
+          >
+            {{ actionLabel((row as unknown as AuditLog).action) }}
           </UiBadge>
         </template>
       </DataTable>
     </section>
 
-    <!-- 系统信息 -->
-    <section class="card mt-4 px-5 py-4">
-      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-slateish-500">
-        <span class="eyebrow">Runtime</span>
+    <!-- 系统信息（技术参数，默认折叠） -->
+    <details class="card mt-4 px-5 py-3.5">
+      <summary class="cursor-pointer text-[12.5px] text-slateish-500">
+        系统运行信息（高级，供信息中心排查问题）
+      </summary>
+      <div class="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11.5px] text-slateish-500">
         <span>版本 <b class="text-ink-800">{{ info.version || '—' }}</b></span>
         <span>环境 <b class="text-ink-800">{{ info.env || '—' }}</b></span>
-        <span>向量后端 <b class="text-ink-800">{{ info.vector_backend || '—' }}</b></span>
-        <span>模型 <b class="text-ink-800">{{ info.llm_provider || 'mock' }}</b></span>
-        <span>切块 <b class="text-ink-800">{{ info.chunk_size || '—' }}</b> / 重叠 {{ info.chunk_overlap || '—' }}</span>
+        <span>检索服务 <b class="text-ink-800">{{ info.vector_backend || '—' }}</b></span>
+        <span>问答模型 <b class="text-ink-800">{{ info.llm_provider || 'mock' }}</b></span>
+        <span>文档分段 <b class="text-ink-800">{{ info.chunk_size || '—' }}</b> / 重叠 {{ info.chunk_overlap || '—' }}</span>
         <span>接口限流 <b class="text-ink-800">{{ info.rate_limit || '—' }}</b> 次/分</span>
       </div>
-    </section>
+    </details>
 
     <FormModal
       v-model="userModal"
@@ -438,7 +570,7 @@ onMounted(async () => {
       @update:model-value="resetTarget = null"
     >
       <input v-model="newPassword" type="text" class="field" placeholder="至少 8 位，含字母与数字" />
-      <p class="mt-2 text-[11px] text-slateish-400">重置后该账号首次登录会被要求修改密码。</p>
+      <p class="mt-2 text-xs text-slateish-500">重置后该账号首次登录会被要求修改密码。</p>
       <template #footer>
         <UiButton variant="ghost" @click="resetTarget = null">取消</UiButton>
         <UiButton :loading="submitting" @click="resetPassword">确认重置</UiButton>
@@ -452,6 +584,44 @@ onMounted(async () => {
       <template #footer>
         <UiButton variant="ghost" @click="confirmDelete = null">取消</UiButton>
         <UiButton variant="danger" @click="removeUser">删除</UiButton>
+      </template>
+    </UiModal>
+
+    <UiModal
+      :model-value="Boolean(matrixRole)"
+      :title="`权限设置 · ${matrixRole?.name || ''}`"
+      :subtitle="canEditMatrix ? '勾选允许该角色使用的功能，保存后对应账号重新登录生效' : '当前账号只能查看权限；需要调整请联系平台运营'"
+      width="lg"
+      @update:model-value="matrixRole = null"
+    >
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <section v-for="group in groupedPermissions" :key="group.module" class="rounded-xl border border-paper-line p-3">
+          <p class="mb-1.5 text-[12px] font-medium text-ink-900">{{ group.label }}</p>
+          <label
+            v-for="item in group.items"
+            :key="item.code"
+            class="flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-[12px] hover:bg-paper-soft"
+            :class="canEditMatrix ? '' : 'cursor-default'"
+          >
+            <input
+              type="checkbox"
+              class="mt-0.5 h-3.5 w-3.5 rounded border-paper-line text-brand-500"
+              :checked="matrixDraft.includes(item.code)"
+              :disabled="!canEditMatrix"
+              @change="togglePermission(item.code)"
+            />
+            <span class="min-w-0">
+              <span class="text-ink-800">{{ item.name }}</span>
+              <span v-if="PERMISSION_HELP[item.code]" class="mt-0.5 block text-[11px] leading-relaxed text-slateish-500">
+                {{ PERMISSION_HELP[item.code] }}
+              </span>
+            </span>
+          </label>
+        </section>
+      </div>
+      <template #footer>
+        <UiButton variant="ghost" @click="matrixRole = null">关闭</UiButton>
+        <UiButton v-if="canEditMatrix" :loading="savingMatrix" @click="saveMatrix">保存权限</UiButton>
       </template>
     </UiModal>
   </div>

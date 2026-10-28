@@ -36,8 +36,9 @@ class ResolveRequest(BaseModel):
 class ConfirmRequest(BaseModel):
     student_id: uuid.UUID
     node_id: uuid.UUID
-    method: str = Field(default="code", pattern="^(qr|code)$")
-    jti: str = ""
+    method: str = Field(default="code", pattern="^(qr|code|manual)$")
+    # 扫码核验必须回传原始报到码：服务端验签并从 token 取 jti，防止随意伪造到岗
+    token: str = ""
 
 
 @router.post("/resolve", summary="扫码/输码换取学生与待核验环节")
@@ -70,11 +71,15 @@ async def confirm(
         student_id=payload.student_id,
         node_id=payload.node_id,
         method=payload.method,
-        jti=payload.jti,
+        token=payload.token,
     )
     await log_action(
         db, action="checkin_confirm", module="checkin", target=result["student_no"],
-        detail={"node_id": str(payload.node_id), "method": payload.method},
+        detail={
+            "node_id": str(payload.node_id),
+            "method": payload.method,
+            "verified_by_code": bool(payload.token),
+        },
         user=user, request=request, school_id=tenant.school_id,
     )
     await db.commit()

@@ -174,7 +174,7 @@ onMounted(load)
                   <h3 class="truncate text-[15px] font-semibold text-ink-900">{{ tpl.name }}</h3>
                   <UiBadge v-if="tpl.is_active" tone="green" dot>生效中</UiBadge>
                 </div>
-                <p class="mt-1 num text-[11px] text-slateish-400">
+                <p class="mt-1 num text-xs text-slateish-500">
                   {{ tpl.code }} · v{{ tpl.version }} · 更新于 {{ formatDateTime(tpl.updated_at) }}
                 </p>
               </div>
@@ -187,7 +187,7 @@ onMounted(load)
               {{ tpl.description || '尚未填写流程说明' }}
             </p>
 
-            <div class="mt-3 flex items-center gap-4 text-[11px] text-slateish-500">
+            <div class="mt-3 flex items-center gap-4 text-xs text-slateish-500">
               <span class="flex items-center gap-1"><Layers class="h-3.5 w-3.5" />{{ tpl.node_count }} 个环节</span>
               <span class="flex items-center gap-1"><Users class="h-3.5 w-3.5" />{{ tpl.student_count }} 名新生</span>
               <span class="flex items-center gap-1"><CheckCircle2 class="h-3.5 w-3.5" />{{ tpl.audience === 'all' ? '全部新生' : tpl.audience }}</span>
@@ -236,14 +236,14 @@ onMounted(load)
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <h3 class="truncate text-[14px] font-medium text-ink-900">{{ tpl.name }}</h3>
-                <p class="mt-0.5 num text-[11px] text-slateish-400">{{ tpl.code }} · v{{ tpl.version }}</p>
+                <p class="mt-0.5 num text-xs text-slateish-500">{{ tpl.code }} · v{{ tpl.version }}</p>
               </div>
               <UiBadge :tone="FLOW_STATUS[tpl.status]?.tone || 'slate'">
                 {{ FLOW_STATUS[tpl.status]?.label || tpl.status }}
               </UiBadge>
             </div>
             <div class="mt-3 flex items-center justify-between">
-              <span class="text-[11px] text-slateish-400">{{ tpl.node_count }} 个环节</span>
+              <span class="text-xs text-slateish-500">{{ tpl.node_count }} 个环节</span>
               <div class="flex gap-1">
                 <UiButton size="sm" variant="ghost" @click="router.push(`/flows/${tpl.id}`)">编排</UiButton>
                 <UiButton

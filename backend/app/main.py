@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import time
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
@@ -53,6 +55,10 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Request-Id", "X-Process-Time"],
 )
+hosts = settings.trusted_host_list
+if hosts and hosts != ["*"]:
+    # 仅当显式配置了域名白名单时启用，避免本地 IP 访问被 Host 头拦截
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(MetricsMiddleware)
 
@@ -60,11 +66,15 @@ register_exception_handlers(app)
 
 
 @app.middleware("http")
-async def timing_middleware(request: Request, call_next):
+async def request_context_middleware(request: Request, call_next):
+    """给每个请求分配可追踪编号，错误提示里回显，便于非技术用户报障。"""
+    request_id = request.headers.get("X-Request-Id") or uuid.uuid4().hex[:12]
+    request.state.request_id = request_id
     start = time.perf_counter()
     response = await call_next(request)
     cost = (time.perf_counter() - start) * 1000
     response.headers["X-Process-Time"] = f"{cost:.1f}"
+    response.headers["X-Request-Id"] = request_id
     return response
 
 

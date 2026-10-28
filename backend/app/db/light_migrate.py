@@ -28,7 +28,12 @@ COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("campuses", "map_min_lat", "FLOAT"),
     ("campuses", "map_max_lng", "FLOAT"),
     ("campuses", "map_max_lat", "FLOAT"),
+    # 底图校准治理：标记边界所属底图，并保存上一次校准快照
+    ("campuses", "map_calibrated_image", "VARCHAR(255) NOT NULL DEFAULT ''"),
+    ("campuses", "map_prev_bounds", "JSON"),
     ("students", "activated_at", "TIMESTAMP"),
+    # 导入批次撤销
+    ("students", "import_batch_id", "VARCHAR(40) NOT NULL DEFAULT ''"),
 )
 
 

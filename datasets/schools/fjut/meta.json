@@ -25,7 +25,8 @@
       "address": "福建省福州市闽侯县上街镇（旗山校区）",
       "longitude": 119.204,
       "latitude": 26.062,
-      "zoom": 15
+      "zoom": 15,
+      "base_map_image": "/campus-map.jpg"
     },
     {
       "name": "旗山校区",

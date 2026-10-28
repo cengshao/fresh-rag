@@ -64,6 +64,7 @@ const question = ref('报到需要带哪些材料？')
 const asking = ref(false)
 const result = ref<AskResult | null>(null)
 const showHits = ref(false)
+const showAdvanced = ref(false)
 const hits = ref<Hit[]>([])
 const hitLoading = ref(false)
 
@@ -120,7 +121,7 @@ async function upload(): Promise<void> {
     form.append('category', uploadCategory.value)
     form.append('file', uploadFile.value)
     await api.upload('/admin/knowledge/documents', form)
-    toast.success('上传成功', '正在后台解析与向量化，稍后刷新查看状态')
+    toast.success('文档已上传', '系统正在后台整理资料，稍后刷新查看状态')
     uploadOpen.value = false
     uploadFile.value = null
     uploadTitle.value = ''
@@ -155,7 +156,7 @@ async function openChunks(doc: Doc): Promise<void> {
     )
     chunks.value = res.items
   } catch (err) {
-    reportError(err, '加载切片失败')
+    reportError(err, '加载文档分段失败')
   } finally {
     chunkLoading.value = false
   }
@@ -222,7 +223,7 @@ onMounted(load)
     <PageHeader
       eyebrow="Knowledge Base"
       title="知识库与问答测试"
-      description="上传学校官方文档，系统自动解析、切块并向量化。问答测试台可查看召回片段与相似度，帮助你调优切块与阈值。"
+      description="上传学校官方文档，系统会自动整理成新生问答资料。可在右侧测试常见问题能否答对，答不出来时补充文档即可。"
     >
       <UiButton variant="outline" size="sm" :loading="loading" @click="load">
         <template #icon><RefreshCw class="h-3.5 w-3.5" /></template>
@@ -241,19 +242,19 @@ onMounted(load)
     <template v-else>
       <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div class="card px-4 py-3">
-          <p class="text-[11px] text-slateish-500">文档总数</p>
+          <p class="text-xs text-slateish-500">文档总数</p>
           <p class="num mt-1 text-xl font-semibold text-ink-900">{{ docs.length }}</p>
         </div>
         <div class="card px-4 py-3">
-          <p class="text-[11px] text-slateish-500">已就绪</p>
+          <p class="text-xs text-slateish-500">已就绪</p>
           <p class="num mt-1 text-xl font-semibold text-emerald-600">{{ readyCount }}</p>
         </div>
         <div class="card px-4 py-3">
-          <p class="text-[11px] text-slateish-500">索引中</p>
+          <p class="text-xs text-slateish-500">索引中</p>
           <p class="num mt-1 text-xl font-semibold text-amber-600">{{ pendingCount }}</p>
         </div>
         <div class="card px-4 py-3">
-          <p class="text-[11px] text-slateish-500">切片 / 累计提问</p>
+          <p class="text-xs text-slateish-500">已处理段落 / 累计提问</p>
           <p class="num mt-1 text-xl font-semibold text-ink-900">
             {{ stats.chunk_count ?? 0 }} <span class="text-xs text-slateish-400">/ {{ stats.total_queries ?? 0 }}</span>
           </p>
@@ -266,9 +267,19 @@ onMounted(load)
           <header class="flex items-center justify-between border-b border-paper-line px-5 py-3.5">
             <div>
               <h3 class="text-[15px] font-semibold text-ink-900">知识文档</h3>
-              <p class="mt-0.5 text-[11px] text-slateish-400">支持 PDF / Word / Excel / Markdown / HTML</p>
+              <p class="mt-0.5 text-xs text-slateish-500">支持 PDF / Word / Excel / Markdown / HTML</p>
             </div>
-            <UiBadge tone="blue">向量维度 {{ stats.embedding_dim ?? 1024 }}</UiBadge>
+            <div class="flex items-center gap-2">
+              <UiBadge :tone="pendingCount ? 'amber' : 'green'" dot>
+                {{ pendingCount ? '整理中' : '可用于问答' }}
+              </UiBadge>
+              <button
+                class="rounded-md border border-paper-line px-2 py-1 text-xs text-slateish-500 hover:border-brand-200 hover:text-brand-600"
+                @click="showAdvanced = !showAdvanced"
+              >
+                {{ showAdvanced ? '收起高级信息' : '高级信息' }}
+              </button>
+            </div>
           </header>
 
           <div v-if="loading" class="space-y-2 p-4">
@@ -285,16 +296,20 @@ onMounted(load)
                     <UiBadge :tone="DOC_STATUS[doc.status]?.tone || 'slate'" dot>
                       {{ DOC_STATUS[doc.status]?.label || doc.status }}
                     </UiBadge>
-                    <span class="tag bg-ink-900/[0.04] text-[10px] text-slateish-500">{{ doc.category }}</span>
+                    <span class="tag bg-ink-900/[0.04] text-xs text-slateish-500">{{ doc.category }}</span>
                   </div>
-                  <p class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slateish-400">
+                  <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slateish-500">
                     <span>{{ doc.file_type.toUpperCase() }}</span>
                     <span>{{ formatBytes(doc.file_size) }}</span>
-                    <span>{{ doc.chunk_count }} 片 / {{ doc.char_count }} 字</span>
+                    <span>
+                      {{ doc.char_count }} 字
+                      <template v-if="showAdvanced"> · {{ doc.chunk_count }} 段</template>
+                    </span>
                     <span v-if="doc.indexed_at">索引于 {{ formatDateTime(doc.indexed_at) }}</span>
                   </p>
                   <p v-if="doc.status === 'failed'" class="mt-1 flex items-start gap-1 text-[11px] leading-relaxed text-red-500">
-                    <CircleAlert class="mt-0.5 h-3 w-3 shrink-0" />{{ truncate(doc.error_message, 120) }}
+                    <CircleAlert class="mt-0.5 h-3 w-3 shrink-0" />
+                    处理失败：{{ truncate(doc.error_message, 100) }}。可重新上传或点右侧按钮重建索引。
                   </p>
                 </div>
                 <div class="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
@@ -308,7 +323,7 @@ onMounted(load)
                   </button>
                   <button
                     class="rounded p-1.5 text-slateish-400 hover:bg-brand-50 hover:text-brand-600"
-                    title="查看切片"
+                    title="查看文档分段"
                     @click="openChunks(doc)"
                   >
                     <BookOpen class="h-3.5 w-3.5" />
@@ -345,16 +360,17 @@ onMounted(load)
                 <Sparkles class="h-4 w-4 text-brand-500" />
                 问答测试台
               </h3>
-              <p class="mt-0.5 text-[11px] text-slateish-400">
+              <p class="mt-0.5 text-xs text-slateish-500">
                 模型 {{ stats.provider || 'mock' }} · 平均 {{ stats.avg_latency_ms ?? 0 }} ms
               </p>
             </div>
             <button
+              v-if="showAdvanced"
               class="rounded-md border px-2 py-1 text-[11px] transition"
               :class="showHits ? 'border-brand-200 bg-brand-50 text-brand-600' : 'border-paper-line text-slateish-500'"
               @click="toggleHits"
             >
-              召回片段
+              匹配到的资料
             </button>
           </header>
 
@@ -363,7 +379,7 @@ onMounted(load)
               <button
                 v-for="p in presets"
                 :key="p"
-                class="rounded-full border border-paper-line px-2.5 py-1 text-[11px] text-slateish-500 transition hover:border-brand-200 hover:text-brand-600"
+                class="rounded-full border border-paper-line px-2.5 py-1 text-xs text-slateish-500 transition hover:border-brand-200 hover:text-brand-600"
                 @click="ask(p)"
               >
                 {{ p }}
@@ -392,21 +408,21 @@ onMounted(load)
               </div>
 
               <div v-if="result.suggestions.length" class="rounded-xl border border-amber-100 bg-amber-50/50 px-3.5 py-2.5">
-                <p class="mb-1 text-[11px] font-medium text-amber-700">未命中知识库，建议展示相关 FAQ</p>
+                <p class="mb-1 text-[11px] font-medium text-amber-700">没有找到相关资料，可以展示相关常见问题</p>
                 <ul class="space-y-0.5">
                   <li v-for="s in result.suggestions" :key="s.id" class="text-[11px] text-slateish-600">· {{ s.question }}</li>
                 </ul>
               </div>
 
-              <div class="flex flex-wrap gap-1.5 text-[10px] text-slateish-400">
-                <span class="tag bg-ink-900/[0.04]">召回 {{ result.stats.vector_hits ?? 0 }} 向量</span>
-                <span class="tag bg-ink-900/[0.04]">命中 {{ result.stats.keyword_hits ?? 0 }} 关键词</span>
-                <span class="tag bg-ink-900/[0.04]">返回 {{ result.stats.returned ?? 0 }} 片段</span>
-                <span class="tag bg-ink-900/[0.04]">耗时 {{ result.stats.latency_ms ?? 0 }} ms</span>
+              <div v-if="showAdvanced" class="flex flex-wrap gap-1.5 text-xs text-slateish-500">
+                <span class="tag bg-ink-900/[0.04]">匹配资料 {{ result.stats.vector_hits ?? 0 }} 段</span>
+                <span class="tag bg-ink-900/[0.04]">关键词命中 {{ result.stats.keyword_hits ?? 0 }} 次</span>
+                <span class="tag bg-ink-900/[0.04]">返回 {{ result.stats.returned ?? 0 }} 段</span>
+                <span class="tag bg-ink-900/[0.04]">耗时 {{ result.stats.latency_ms ?? 0 }} 毫秒</span>
               </div>
 
               <div v-if="showHits" class="space-y-1.5">
-                <p class="text-[11px] font-medium text-ink-800">召回片段（重排后）</p>
+                <p class="text-[11px] font-medium text-ink-800">匹配到的资料（按相关度排序）</p>
                 <div v-if="hitLoading" class="skeleton h-16 w-full" />
                 <template v-else>
                   <div
@@ -428,8 +444,8 @@ onMounted(load)
             </div>
 
             <div v-else class="py-8 text-center text-[12px] leading-relaxed text-slateish-400">
-              输入问题后点击发送，可查看回答、引用来源与召回片段。<br />
-              建议先用「报到需要带哪些材料」验证索引是否生效。
+              输入问题后点击发送，可查看回答与引用来源。<br />
+              建议先用「报到需要带哪些材料」测试资料是否已经可用。
             </div>
           </div>
 
@@ -452,7 +468,7 @@ onMounted(load)
     </template>
 
     <!-- 上传 -->
-    <UiModal v-model="uploadOpen" title="上传知识文档" subtitle="上传后自动解析切块并建立向量索引" width="md">
+    <UiModal v-model="uploadOpen" title="上传知识文档" subtitle="上传后系统会自动整理成可用于问答的资料" width="md">
       <div class="space-y-4">
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">选择文件</span>
@@ -462,7 +478,7 @@ onMounted(load)
             class="field cursor-pointer py-2 text-[12px] file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-[12px] file:text-brand-600"
             @change="pickFile"
           />
-          <span class="mt-1 block text-[11px] text-slateish-400">单文件不超过 30MB，扫描件请先做 OCR</span>
+          <span class="mt-1 block text-xs text-slateish-500">单文件不超过 30MB，扫描件请先做 OCR</span>
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">文档标题</span>
@@ -481,11 +497,11 @@ onMounted(load)
       </template>
     </UiModal>
 
-    <!-- 切片 -->
+    <!-- 文档分段 -->
     <UiModal
       :model-value="Boolean(chunkDoc)"
-      :title="`切片预览 · ${chunkDoc?.title || ''}`"
-      subtitle="每个切片约 700 字，带标题路径与页码，便于溯源"
+      :title="`文档分段预览 · ${chunkDoc?.title || ''}`"
+      subtitle="系统把长文档拆成小段，问答时会引用对应段落和页码"
       width="lg"
       @update:model-value="chunkDoc = null"
     >
@@ -499,19 +515,19 @@ onMounted(load)
               #{{ c.chunk_index + 1 }}
               <span v-if="c.heading" class="ml-1 text-slateish-400">{{ c.heading }}</span>
             </p>
-            <span class="num text-[10px] text-slateish-400">{{ c.tokens }} tokens</span>
+            <span class="num text-xs text-slateish-500">{{ c.tokens }} tokens</span>
           </div>
           <p class="mt-1.5 whitespace-pre-wrap text-[12px] leading-relaxed text-slateish-600">{{ c.content }}</p>
         </div>
         <p v-if="!chunks.length" class="py-8 text-center text-[12px] text-slateish-400">
-          还没有切片，请先建立索引
+          还没有分段，请先重建索引
         </p>
       </div>
     </UiModal>
 
     <UiModal :model-value="Boolean(confirmDelete)" title="删除文档" width="sm" @update:model-value="confirmDelete = null">
       <p class="text-sm leading-relaxed text-slateish-600">
-        删除「{{ confirmDelete?.title }}」将同时移除它的全部向量切片，AI 助手将不再引用该文档。
+        删除「{{ confirmDelete?.title }}」后，AI 助手将不再引用这份文档。
       </p>
       <template #footer>
         <UiButton variant="ghost" @click="confirmDelete = null">取消</UiButton>

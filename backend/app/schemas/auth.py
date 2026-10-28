@@ -74,6 +74,7 @@ class MeResponse(ORMModel):
     avatar: str = ""
     is_superuser: bool = False
     is_platform_admin: bool = False
+    must_change_password: bool = False
     school_id: uuid.UUID | None = None
     school_name: str = ""
     campus_id: uuid.UUID | None = None

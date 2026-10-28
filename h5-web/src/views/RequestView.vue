@@ -145,7 +145,7 @@ onMounted(load)
         <button class="btn-primary" :disabled="saving" @click="submit">
           {{ saving ? '提交中…' : '提交申请' }}
         </button>
-        <p class="text-center text-[10.5px] text-muted-400">
+        <p class="text-center text-[11.5px] text-muted-500">
           提交即表示同意学校为资助评审使用上述信息
         </p>
       </div>

@@ -25,7 +25,12 @@
       "address": "福建省泉州市丰泽区东海大街 398 号",
       "longitude": 118.618,
       "latitude": 24.873,
-      "zoom": 16
+      "zoom": 16,
+      "base_map_image": "/qztc-campus-map.jpg",
+      "map_min_lng": 118.612231,
+      "map_min_lat": 24.868942,
+      "map_max_lng": 118.623769,
+      "map_max_lat": 24.877058
     }
   ],
   "confidence": {

@@ -44,4 +44,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
     CMD curl -fsS http://127.0.0.1:8000/healthz || exit 1
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# 不启用 --proxy-headers：由 TRUSTED_PROXIES + X-Forwarded-For 在应用层解析客户端 IP。
+# 若在此信任任意代理（--forwarded-allow-ips "*"），uvicorn 会把 scope["client"]
+# 直接改写成客户端可伪造的 XFF，限流与审计的来源判定全部失效。
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

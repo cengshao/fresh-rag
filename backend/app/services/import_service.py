@@ -1,17 +1,28 @@
-"""新生名单批量导入（Excel / CSV）。"""
+"""新生名单批量导入（Excel / CSV）：预检、导入与批次撤销。"""
 
 from __future__ import annotations
 
 import csv
 import io
+import re
 import uuid
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.logging import get_logger
 from app.core.security import encrypt_field, hash_password, mask_id_card
-from app.models import Department, DormBuilding, Major, Student, StudentFlowProgress
+from app.models import (
+    Department,
+    DormBuilding,
+    Major,
+    Material,
+    Student,
+    StudentFlowProgress,
+)
+
+logger = get_logger(__name__)
 
 COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
     "student_no": ("学号", "考生号", "student_no", "编号"),
@@ -30,6 +41,8 @@ COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
 }
 
 REQUIRED_COLUMNS = ("student_no", "name")
+ID_CARD_PATTERN = re.compile(r"^\d{15}$|^\d{17}[\dXx]$")
+MAX_RETURN_ERRORS = 200
 
 
 def _normalize_header(header: str) -> str:
@@ -80,22 +93,9 @@ def _read_rows(filename: str, blob: bytes) -> list[dict[str, Any]]:
     return rows
 
 
-async def import_students(
-    db: AsyncSession,
-    *,
-    school_id: uuid.UUID,
-    campus_id: uuid.UUID,
-    filename: str,
-    blob: bytes,
-    template_id: uuid.UUID | None = None,
-) -> dict[str, Any]:
-    rows = _read_rows(filename, blob)
-    if not rows:
-        raise RuntimeError("未解析到有效数据行")
-    missing = [c for c in REQUIRED_COLUMNS if c not in rows[0]]
-    if missing:
-        raise RuntimeError("缺少必填列：" + "、".join(COLUMN_ALIASES[c][0] for c in missing))
-
+async def _load_lookups(
+    db: AsyncSession, school_id: uuid.UUID, campus_id: uuid.UUID
+) -> dict[str, dict[str, uuid.UUID]]:
     depts = {
         d.name: d.id
         for d in (
@@ -126,16 +126,124 @@ async def import_students(
             )
         ).scalars().all()
     }
+    return {"departments": depts, "majors": majors, "dorms": dorms}
+
+
+def _build_row(
+    row: dict[str, Any], lookups: dict[str, dict[str, uuid.UUID]]
+) -> tuple[dict[str, Any] | None, str]:
+    """校验单行，返回 (可写入的字段, 错误消息)。"""
+    student_no = str(row.get("student_no", "")).strip()
+    name = str(row.get("name", "")).strip()
+    if not student_no or not name:
+        return None, "学号或姓名为空"
+
+    department_name = str(row.get("department", "")).strip()
+    major_name = str(row.get("major", "")).strip()
+    dorm_name = str(row.get("dorm", "")).strip()
+    if department_name and department_name not in lookups["departments"]:
+        return None, f"院系“{department_name}”不存在，请先在组织架构中创建"
+    if major_name and major_name not in lookups["majors"]:
+        return None, f"专业“{major_name}”不存在，请先在组织架构中创建"
+    if dorm_name and dorm_name not in lookups["dorms"]:
+        return None, f"宿舍楼“{dorm_name}”不存在，请先在组织架构中创建"
+
+    id_card = str(row.get("id_card", "")).strip()
+    if id_card and not ID_CARD_PATTERN.match(id_card):
+        return None, "身份证号应为 15 位或 18 位，请检查是否填错列"
+
+    payload = {
+        "name": name,
+        "gender": str(row.get("gender", "")).strip(),
+        "phone": str(row.get("phone", "")).strip(),
+        "email": str(row.get("email", "")).strip(),
+        "class_name": str(row.get("class_name", "")).strip(),
+        "room_no": str(row.get("room_no", "")).strip(),
+        "bed_no": str(row.get("bed_no", "")).strip(),
+        "hometown": str(row.get("hometown", "")).strip(),
+        "department_id": lookups["departments"].get(department_name),
+        "major_id": lookups["majors"].get(major_name),
+        "dorm_building_id": lookups["dorms"].get(dorm_name),
+    }
+    return payload, ""
+
+
+async def preview_students(
+    db: AsyncSession,
+    *,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID,
+    filename: str,
+    blob: bytes,
+    limit: int = MAX_RETURN_ERRORS,
+) -> dict[str, Any]:
+    """只读预检：不写库，提前告诉管理员会新增/更新多少、哪些行有问题。"""
+    rows = _read_rows(filename, blob)
+    if not rows:
+        raise RuntimeError("未解析到有效数据行")
+    missing = [c for c in REQUIRED_COLUMNS if c not in rows[0]]
+    if missing:
+        raise RuntimeError("缺少必填列：" + "、".join(COLUMN_ALIASES[c][0] for c in missing))
+
+    lookups = await _load_lookups(db, school_id, campus_id)
+    existing = {
+        str(no)
+        for no in (
+            await db.execute(select(Student.student_no).where(Student.school_id == school_id))
+        ).scalars().all()
+    }
+
+    created = updated = 0
+    errors: list[dict[str, Any]] = []
+    for row in rows:
+        student_no = str(row.get("student_no", "")).strip()
+        payload, problem = _build_row(row, lookups)
+        if payload is None:
+            errors.append({"row": row["_row"], "student_no": student_no, "message": problem})
+            continue
+        if student_no in existing:
+            updated += 1
+        else:
+            created += 1
+
+    return {
+        "total": len(rows),
+        "created": created,
+        "updated": updated,
+        "failed": len(errors),
+        "errors": errors[:limit] if limit else errors,
+        "batch_id": "",
+    }
+
+
+async def import_students(
+    db: AsyncSession,
+    *,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID,
+    filename: str,
+    blob: bytes,
+    template_id: uuid.UUID | None = None,
+    batch_id: str = "",
+) -> dict[str, Any]:
+    rows = _read_rows(filename, blob)
+    if not rows:
+        raise RuntimeError("未解析到有效数据行")
+    missing = [c for c in REQUIRED_COLUMNS if c not in rows[0]]
+    if missing:
+        raise RuntimeError("缺少必填列：" + "、".join(COLUMN_ALIASES[c][0] for c in missing))
+
+    lookups = await _load_lookups(db, school_id, campus_id)
 
     created = updated = failed = 0
     errors: list[dict[str, Any]] = []
 
     for row in rows:
         student_no = str(row.get("student_no", "")).strip()
-        name = str(row.get("name", "")).strip()
-        if not student_no or not name:
+        payload, problem = _build_row(row, lookups)
+        if payload is None:
             failed += 1
-            errors.append({"row": row["_row"], "student_no": student_no, "message": "学号或姓名为空"})
+            errors.append({"row": row["_row"], "student_no": student_no, "message": problem})
             continue
 
         existing = (
@@ -145,21 +253,10 @@ async def import_students(
                 )
             )
         ).scalar_one_or_none()
-        payload = {
-            "name": name,
-            "gender": str(row.get("gender", "")).strip(),
-            "phone": str(row.get("phone", "")).strip(),
-            "email": str(row.get("email", "")).strip(),
-            "class_name": str(row.get("class_name", "")).strip(),
-            "room_no": str(row.get("room_no", "")).strip(),
-            "bed_no": str(row.get("bed_no", "")).strip(),
-            "hometown": str(row.get("hometown", "")).strip(),
-            "department_id": depts.get(str(row.get("department", "")).strip()),
-            "major_id": majors.get(str(row.get("major", "")).strip()),
-            "dorm_building_id": dorms.get(str(row.get("dorm", "")).strip()),
-        }
         id_card = str(row.get("id_card", "")).strip()
 
+        # 每行一个 savepoint：单行失败只回滚该行，不会把整批事务打成 aborted
+        savepoint = await db.begin_nested()
         try:
             if existing:
                 for k, v in payload.items():
@@ -180,6 +277,7 @@ async def import_students(
                     must_change_password=True,
                     id_card_encrypted=encrypt_field(id_card) if id_card else "",
                     id_card_mask=mask_id_card(id_card) if id_card else "",
+                    import_batch_id=batch_id,
                     **payload,
                 )
                 db.add(target)
@@ -210,12 +308,67 @@ async def import_students(
                                 node_id=node.id, status="pending",
                             )
                         )
+            await savepoint.commit()
         except Exception as exc:
+            await savepoint.rollback()
+            logger.warning("导入第 %s 行失败: %s", row.get("_row"), exc)
             failed += 1
-            errors.append({"row": row["_row"], "student_no": student_no, "message": str(exc)[:200]})
+            # 不回显底层异常：SQL 语句/绑定参数里可能带身份证与手机号
+            errors.append(
+                {
+                    "row": row["_row"],
+                    "student_no": student_no,
+                    "message": "该行数据不合法或与已有记录冲突",
+                }
+            )
 
     await db.flush()
     return {
         "total": len(rows), "created": created, "updated": updated,
-        "failed": failed, "errors": errors[:50],
+        "failed": failed, "errors": errors[:MAX_RETURN_ERRORS], "batch_id": batch_id,
     }
+
+
+async def undo_import_batch(
+    db: AsyncSession, *, school_id: uuid.UUID, batch_id: str
+) -> dict[str, int]:
+    """撤销本次导入新建的新生；已被操作过或非本批次创建的记录会跳过。"""
+    students = (
+        await db.execute(
+            select(Student).where(
+                Student.school_id == school_id, Student.import_batch_id == batch_id
+            )
+        )
+    ).scalars().all()
+
+    deleted = skipped = 0
+    for student in students:
+        material_count = (
+            await db.execute(
+                select(Material.id).where(Material.student_id == student.id).limit(1)
+            )
+        ).scalar_one_or_none()
+        active_progress = (
+            await db.execute(
+                select(StudentFlowProgress.id).where(
+                    StudentFlowProgress.student_id == student.id,
+                    StudentFlowProgress.status.notin_(("pending", "skipped")),
+                ).limit(1)
+            )
+        ).scalar_one_or_none()
+        if (
+            student.activated_at is not None
+            or student.checkin_status != "not_started"
+            or material_count is not None
+            or active_progress is not None
+        ):
+            skipped += 1
+            continue
+        await db.execute(
+            delete(StudentFlowProgress).where(StudentFlowProgress.student_id == student.id)
+        )
+        await db.delete(student)
+        deleted += 1
+
+    await db.flush()
+    return {"deleted": deleted, "skipped": skipped}

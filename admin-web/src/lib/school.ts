@@ -7,7 +7,7 @@
 
 import { computed, reactive, watch } from 'vue'
 import { api, setSchoolContext } from './api'
-import { auth } from './auth'
+import { auth, hasPerm } from './auth'
 import { loadCampuses, resetCampus } from './campus'
 
 const STORAGE_KEY = 'fresh_admin_school'
@@ -86,7 +86,8 @@ watch(
   (id, old) => {
     if (!id || id === old) return
     resetCampus()
-    void loadCampuses(true)
+    // 辅导员只读角色没有校区权限，不能因此产生 403
+    if (hasPerm('campus:read')) void loadCampuses(true)
   },
   { flush: 'post' },
 )

@@ -1,11 +1,11 @@
 {
   "points": [
     {
-      "name": "泉师东门（迎新主入口）",
+      "name": "正大门（迎新主入口）",
       "category": "gate",
-      "longitude": 118.6215,
-      "latitude": 24.874,
-      "address": "校园东侧",
+      "longitude": 118.617351,
+      "latitude": 24.869536,
+      "address": "校园南侧·东海大街",
       "description": "报到日车辆与新生主要入口",
       "open_time": "7:00-22:00",
       "is_key_point": true,
@@ -17,9 +17,9 @@
     {
       "name": "新生报到大厅",
       "category": "service",
-      "longitude": 118.6198,
-      "latitude": 24.8746,
-      "address": "学生活动中心一层",
+      "longitude": 118.617625,
+      "latitude": 24.871172,
+      "address": "荣茂大楼一层",
       "description": "现场核验、材料补交、绿色通道集中办理",
       "open_time": "7:30-20:00",
       "is_key_point": true,
@@ -32,9 +32,9 @@
     {
       "name": "泉师图书馆",
       "category": "study",
-      "longitude": 118.6186,
-      "latitude": 24.8752,
-      "address": "校园中轴",
+      "longitude": 118.620135,
+      "latitude": 24.872941,
+      "address": "校园中部·俊秀图书馆",
       "description": "报到期间不对外开放借阅",
       "open_time": "8:00-22:00",
       "is_key_point": false,
@@ -45,9 +45,9 @@
     {
       "name": "第一学生食堂",
       "category": "canteen",
-      "longitude": 118.6172,
-      "latitude": 24.8742,
-      "address": "生活区",
+      "longitude": 118.613933,
+      "latitude": 24.872861,
+      "address": "生活区·一二餐厅",
       "description": "报到日延长营业时间",
       "open_time": "6:30-21:00",
       "is_key_point": false,
@@ -58,9 +58,9 @@
     {
       "name": "校医院",
       "category": "service",
-      "longitude": 118.6159,
-      "latitude": 24.8724,
-      "address": "校园西北侧",
+      "longitude": 118.616298,
+      "latitude": 24.873231,
+      "address": "教师公寓东侧",
       "description": "体检与突发不适就诊",
       "open_time": "8:00-17:30",
       "is_key_point": false,
@@ -72,9 +72,9 @@
     {
       "name": "泉师学生公寓区",
       "category": "dorm",
-      "longitude": 118.6189,
-      "latitude": 24.8712,
-      "address": "生活区北侧",
+      "longitude": 118.616702,
+      "latitude": 24.874049,
+      "address": "学生公寓A区（1-5号楼）",
       "description": "1-5 号学生公寓",
       "open_time": "全天",
       "is_key_point": true,
@@ -86,16 +86,16 @@
   ],
   "routes": [
     {
-      "name": "东门 → 新生报到大厅",
+      "name": "正大门 → 新生报到大厅",
       "route_type": "walk",
-      "from_point": "泉师东门（迎新主入口）",
+      "from_point": "正大门（迎新主入口）",
       "to_point": "新生报到大厅",
       "waypoints": [],
-      "description": "沿主路直行约 300 米，右手边学生活动中心",
+      "description": "进校后沿中轴主干道向北步行约 230 米，经孙中山纪念堂到荣茂大楼",
       "steps": [
-        "进东门后沿主路直行",
-        "经过图书馆路口右转",
-        "到达学生活动中心一层"
+        "从正大门进校，沿中轴主干道直行",
+        "经过孙中山纪念堂与白鹭湖",
+        "荣茂大楼一层即为新生报到大厅"
       ],
       "is_recommended": true
     },
@@ -105,11 +105,11 @@
       "from_point": "新生报到大厅",
       "to_point": "泉师学生公寓区",
       "waypoints": [],
-      "description": "沿生活区步道步行约 600 米",
+      "description": "沿公寓区步道向北步行约 420 米",
       "steps": [
-        "出活动中心左转",
-        "沿生活区步道直行",
-        "到公寓区门岗登记"
+        "出荣茂大楼右转进入公寓区步道",
+        "经学生公寓B区继续向北",
+        "到学生公寓A区门岗登记入住"
       ],
       "is_recommended": true
     },
@@ -119,11 +119,11 @@
       "from_point": "泉师学生公寓区",
       "to_point": "第一学生食堂",
       "waypoints": [],
-      "description": "穿过生活区广场即到",
+      "description": "经荷花池步道向西南步行约 390 米",
       "steps": [
-        "出公寓区向南",
-        "穿过生活区广场",
-        "食堂在右手边"
+        "出公寓A区沿荷花池步道向西南",
+        "穿过生活区小路",
+        "一二餐厅在左手边"
       ],
       "is_recommended": false
     }

@@ -22,6 +22,12 @@ class PackCampus(BaseModel):
     longitude: float = Field(default=116.397428, ge=-180, le=180)
     latitude: float = Field(default=39.90923, ge=-90, le=90)
     zoom: int = Field(default=16, ge=3, le=20)
+    # 手绘/截图底图：随数据包一起导入，地图页优先使用
+    base_map_image: str = ""
+    map_min_lng: float | None = Field(default=None, ge=-180, le=180)
+    map_min_lat: float | None = Field(default=None, ge=-90, le=90)
+    map_max_lng: float | None = Field(default=None, ge=-180, le=180)
+    map_max_lat: float | None = Field(default=None, ge=-90, le=90)
 
 
 class PackAdmin(BaseModel):

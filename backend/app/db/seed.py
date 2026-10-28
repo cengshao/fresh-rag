@@ -86,6 +86,7 @@ async def seed_baseline(db: AsyncSession) -> dict[str, Role]:
                 name="平台管理员",
                 is_superuser=True,
                 is_active=True,
+                must_change_password=True,
                 school_id=None,
                 role_id=roles["super_admin"].id,
             )

@@ -15,8 +15,11 @@ from app.core.security import (
     decode_token,
     hash_password,
     password_strength_error,
+    password_version,
+    token_ttl_seconds,
     verify_password,
 )
+from app.core.token_store import is_revoked, revoke
 from app.db.session import get_db
 from app.models import User
 from app.schemas.auth import (
@@ -60,6 +63,13 @@ async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -
     ).scalar_one_or_none()
     if user is None or not user.is_active:
         raise AuthError("账号不存在或已停用")
+    # 改密后旧刷新令牌必须失效，否则「改密踢下线」可被绕过
+    if data.get("pv") != password_version(user.password_hash):
+        raise AuthError("密码已变更，请重新登录")
+    if await is_revoked(data.get("jti")):
+        raise AuthError("刷新令牌已失效，请重新登录")
+    # 轮换：旧 jti 立即作废，重放同一刷新令牌会被拒绝
+    await revoke(data.get("jti"), token_ttl_seconds(data))
     school = await school_brief(db, user.school_id)
     return TokenResponse(**admin_tokens(user, school))
 
@@ -104,13 +114,16 @@ async def logout(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Message:
+    # 登出吊销当前 access token，避免旧令牌在剩余有效期内继续可用
+    payload = getattr(request.state, "token_payload", None) or {}
+    await revoke(payload.get("jti"), token_ttl_seconds(payload))
     await log_action(db, action="logout", module="auth", user=user, request=request)
     await db.commit()
     return Message(message="已退出登录")
 
 
 @router.get("/permissions", summary="权限字典")
-async def permission_dict() -> dict:
+async def permission_dict(_: User = Depends(get_current_user)) -> dict:
     from app.db.seed_data import PERMISSIONS
 
     return {"items": [{"code": c, "name": n, "module": m} for c, n, m in PERMISSIONS]}

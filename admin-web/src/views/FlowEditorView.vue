@@ -24,7 +24,12 @@ const saving = ref(false)
 const publishing = ref(false)
 const selected = ref(0)
 const dirty = ref(false)
-const errors = ref<string[]>([])
+const advanced = ref(false)
+interface FlowError {
+  nodeCode: string
+  message: string
+}
+const errors = ref<FlowError[]>([])
 
 const current = computed<FlowNode | null>(() => nodes.value[selected.value] || null)
 
@@ -153,6 +158,12 @@ function payloadNodes(): Record<string, unknown>[] {
   }))
 }
 
+function selectError(item: FlowError): void {
+  if (!item.nodeCode) return
+  const index = nodes.value.findIndex((n) => n.code === item.nodeCode)
+  if (index >= 0) selected.value = index
+}
+
 async function save(silent = false): Promise<boolean> {
   saving.value = true
   errors.value = []
@@ -168,9 +179,15 @@ async function save(silent = false): Promise<boolean> {
   } catch (err) {
     const detail = (err as { detail?: unknown }).detail
     if (Array.isArray(detail)) {
-      errors.value = detail.map((d) => (d as { message?: string }).message || String(d))
+      errors.value = detail.map((d) => {
+        const row = d as { node_code?: string; message?: string }
+        return {
+          nodeCode: String(row.node_code || ''),
+          message: row.message || '流程配置不符合要求',
+        }
+      })
     } else {
-      errors.value = [err instanceof Error ? err.message : '保存失败']
+      errors.value = [{ nodeCode: '', message: err instanceof Error ? err.message : '保存失败' }]
     }
     reportError(err, '保存失败，请检查流程配置')
     return false
@@ -188,7 +205,12 @@ async function publish(): Promise<void> {
     await load()
   } catch (err) {
     const detail = (err as { detail?: unknown }).detail
-    if (Array.isArray(detail)) errors.value = detail.map((d) => (d as { message?: string }).message || String(d))
+    if (Array.isArray(detail)) {
+      errors.value = detail.map((d) => {
+        const row = d as { node_code?: string; message?: string }
+        return { nodeCode: String(row.node_code || ''), message: row.message || '流程配置不符合要求' }
+      })
+    }
     reportError(err, '发布失败')
   } finally {
     publishing.value = false
@@ -246,6 +268,12 @@ onMounted(async () => {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button
+          class="rounded-lg border border-paper-line px-2.5 py-1.5 text-[12px] text-slateish-500 transition hover:border-brand-200 hover:text-brand-600"
+          @click="advanced = !advanced"
+        >
+          {{ advanced ? '切回简单模式' : '高级设置' }}
+        </button>
         <UiButton variant="outline" size="sm" :loading="saving" @click="save()">
           <template #icon><Save class="h-3.5 w-3.5" /></template>
           保存
@@ -269,7 +297,16 @@ onMounted(async () => {
         <CircleAlert class="h-3.5 w-3.5" /> 流程校验未通过
       </p>
       <ul class="mt-1.5 space-y-0.5 pl-5 text-[12px] leading-relaxed text-red-500">
-        <li v-for="(e, i) in errors" :key="i" class="list-disc">{{ e }}</li>
+        <li v-for="(e, i) in errors" :key="i" class="list-disc">
+          <button
+            v-if="e.nodeCode"
+            class="text-left underline-offset-2 hover:underline"
+            @click="selectError(e)"
+          >
+            {{ e.message }}（点击定位）
+          </button>
+          <span v-else>{{ e.message }}</span>
+        </li>
       </ul>
     </div>
 
@@ -279,7 +316,7 @@ onMounted(async () => {
         <header class="flex items-center justify-between border-b border-paper-line px-4 py-3">
           <div>
             <h2 class="text-[14px] font-semibold text-ink-900">环节时间线</h2>
-            <p class="mt-0.5 text-[11px] text-slateish-400">按顺序办理，依赖关系在右侧设置</p>
+            <p class="mt-0.5 text-xs text-slateish-500">按顺序办理，依赖关系在右侧设置</p>
           </div>
           <UiButton size="sm" variant="soft" @click="addNode">
             <template #icon><Plus class="h-3.5 w-3.5" /></template>
@@ -316,11 +353,11 @@ onMounted(async () => {
               <span class="min-w-0 flex-1">
                 <span class="flex items-center gap-1.5">
                   <span class="truncate text-[13px] font-medium text-ink-900">{{ node.name }}</span>
-                  <span class="tag bg-ink-900/[0.05] text-[10px] text-slateish-500">
+                  <span class="tag bg-ink-900/[0.05] text-xs text-slateish-500">
                     {{ NODE_TYPE[node.node_type]?.label || node.node_type }}
                   </span>
                 </span>
-                <span class="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-slateish-400">
+                <span class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-slateish-500">
                   <span class="num">{{ iconOf(node.node_type) }}</span>
                   <span v-if="node.need_verify" class="tag bg-brand-50 px-1 py-0 text-[10px] text-brand-500">需核验</span>
                   <span v-if="node.required_materials.length" class="tag bg-teal-500/10 px-1 py-0 text-[10px] text-teal-600">
@@ -341,7 +378,7 @@ onMounted(async () => {
         </ol>
 
         <footer class="flex items-center justify-between border-t border-paper-line px-4 py-2.5">
-          <span class="text-[11px] text-slateish-400">共 {{ nodes.length }} 个环节</span>
+          <span class="text-xs text-slateish-500">共 {{ nodes.length }} 个环节</span>
           <div class="flex gap-1">
             <button
               class="rounded-md p-1.5 text-slateish-400 transition hover:bg-ink-900/5 disabled:opacity-35"
@@ -370,9 +407,9 @@ onMounted(async () => {
             <h2 class="text-[14px] font-semibold text-ink-900">
               环节属性<span v-if="current" class="ml-1.5 text-slateish-400">#{{ current.order_no }}</span>
             </h2>
-            <p class="mt-0.5 text-[11px] text-slateish-400">修改后记得点击右上角保存</p>
+            <p class="mt-0.5 text-xs text-slateish-500">修改后记得点击右上角保存</p>
           </div>
-          <div class="flex items-center gap-3 text-[11px] text-slateish-400">
+          <div class="flex items-center gap-3 text-xs text-slateish-500">
             <span class="flex items-center gap-1"><GitBranch class="h-3 w-3" />{{ nodes.length }} 节点</span>
             <span class="flex items-center gap-1"><Users class="h-3 w-3" />{{ template?.student_count || 0 }} 新生</span>
           </div>
@@ -386,6 +423,7 @@ onMounted(async () => {
           :node="current"
           :nodes="nodes"
           :points="points"
+          :advanced="advanced"
           @patch="patch"
           @remove="removeNode"
         />
@@ -397,7 +435,7 @@ onMounted(async () => {
 
     <p class="mt-4 flex items-start gap-1.5 text-[11px] leading-relaxed text-slateish-400">
       <CircleAlert class="mt-0.5 h-3 w-3 shrink-0" />
-      提示：修改已生效流程的节点不会影响已提交的进度记录，但新增节点会自动补入所有新生的待办；如需大改，建议复制为新版本后重新启用。
+      提示：修改已启用流程的环节不会影响已提交的进度记录，但新增环节会自动加到所有新生的待办里；如需大改，建议复制为新版本后重新启用。
     </p>
   </div>
 </template>

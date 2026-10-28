@@ -1,0 +1,19 @@
+[PASS] 公开学校列表非空 count=8
+[PASS] 平台超管登录
+[PASS] 平台超管缺学校头返回 400 {"code":"SCHOOL_REQUIRED","message":"请先选择要管理的学校"}
+[PASS] 学校列表可访问 count=9
+[SKIP] 学校已存在，复用
+[PASS] 超管切换学校读取校情
+[PASS] 新学校院系按租户隔离 total=3
+[PASS] 学校管理员登录 {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMmQ1ZTg1YS0wMD
+[PASS] 学校管理员登录后归属本校
+[PASS] 学校管理员直接读本校
+[PASS] 学校管理员跨校访问被拒 404
+[PASS] 学校管理员不能建校/看学校列表 403
+[PASS] 平台总览统计 {'school_count': 9, 'active_school_count': 8, 'student_count': 700, 'checked_in_count': 140, 'checkin_rate': 20.0, 'document_count': 18, 'chunk_count': 183}
+[PASS] H5 学校详情按校返回 泉州师范学院
+[PASS] 新生按学校登录 {"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YzMzNzUwNC03Yj
+[PASS] 新生首页数据
+[PASS] 跨校同学号不能登录他校 401
+
+[OK] 多租户冒烟全部通过

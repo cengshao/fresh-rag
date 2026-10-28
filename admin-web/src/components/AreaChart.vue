@@ -67,7 +67,7 @@ const total = computed(() => props.points.reduce((sum, p) => sum + p.count, 0))
     </svg>
 
     <div class="mt-1.5 flex justify-between">
-      <span v-for="c in coords" :key="c.date" class="num text-[10px] text-slateish-400">
+      <span v-for="c in coords" :key="c.date" class="num text-xs text-slateish-500">
         {{ c.date }}
         <span v-if="c.count" class="ml-0.5 font-semibold text-brand-500">{{ c.count }}</span>
       </span>

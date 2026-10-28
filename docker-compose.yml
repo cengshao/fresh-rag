@@ -17,6 +17,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    logging:
+      options: { max-size: "50m", max-file: "5" }
     networks: [internal]
 
   redis:
@@ -30,6 +32,8 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    logging:
+      options: { max-size: "50m", max-file: "5" }
     networks: [internal]
 
   api:
@@ -45,6 +49,8 @@ services:
       LOG_DIR: /data/logs
       ENV: prod
       DEBUG: "false"
+      # 只信任 compose 内网：nginx 是唯一入口，uvicorn 看到的 peer 是 nginx 容器
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.30.0.0/16}
     volumes:
       - uploads:/data/uploads
       - logs:/data/logs
@@ -55,6 +61,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    logging:
+      options: { max-size: "50m", max-file: "5" }
     networks: [internal]
 
   worker:
@@ -78,6 +86,8 @@ services:
     depends_on:
       api:
         condition: service_started
+    logging:
+      options: { max-size: "50m", max-file: "5" }
     networks: [internal]
 
   web:
@@ -93,6 +103,8 @@ services:
       - certbot-web:/var/www/certbot:ro
     depends_on:
       - api
+    logging:
+      options: { max-size: "50m", max-file: "5" }
     networks: [internal]
 
   # 证书申请与续期（不常驻，由 init-letsencrypt.sh 与 cron 调用）
@@ -116,3 +128,7 @@ volumes:
 networks:
   internal:
     driver: bridge
+    ipam:
+      config:
+        # 固定子网：api 的 TRUSTED_PROXIES 必须与它一致，否则无法识别 nginx 转发
+        - subnet: ${INTERNAL_SUBNET:-172.30.0.0/16}

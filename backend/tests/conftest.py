@@ -17,6 +17,8 @@ os.environ["LLM_PROVIDER"] = "mock"
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 # 本地 .env 可能开了强制激活；测试固定关闭，需要时用例自己 monkeypatch
 os.environ["STUDENT_REQUIRE_ACTIVATION"] = "false"
+# 强制改密由专门用例 monkeypatch 打开；其余用例直接登录，避免每个用例先改密
+os.environ["ENFORCE_PASSWORD_CHANGE"] = "false"
 os.environ["UPLOAD_DIR"] = str(_TMP / "uploads")
 os.environ["LOG_DIR"] = str(_TMP / "logs")
 os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789abcdef"

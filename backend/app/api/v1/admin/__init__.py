@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.v1.admin import (
     appointments,
+    assets,
     auth,
     checkin,
     dorm,
@@ -13,6 +14,7 @@ from app.api.v1.admin import (
     messages,
     notice,
     platform,
+    recycle,
     reports,
     requests,
     school,
@@ -24,8 +26,8 @@ from app.api.v1.admin import (
 
 router = APIRouter()
 for module in (
-    auth, school, schools, flow, map, knowledge, students, notice, users, system, checkin,
-    appointments, dorm, messages, requests, reports, platform,
+    auth, school, assets, schools, flow, map, knowledge, students, notice, users, system, checkin,
+    appointments, dorm, messages, requests, reports, platform, recycle,
 ):
     router.include_router(module.router)
 

@@ -15,9 +15,9 @@ from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthError, NotFoundError
-from app.core.security import decode_token
+from app.core.security import decode_token, password_version
 from app.db.session import get_db
-from app.models import Material, Student, User
+from app.models import Material, School, Student, User
 from app.services.files import guess_media_type, resolve_upload_path, verify_token
 
 router = APIRouter(prefix="/files", tags=["文件访问"])
@@ -42,7 +42,16 @@ async def _authorize(request: Request, db: AsyncSession, material: Material) -> 
     subject = str(payload.get("sub") or "")
 
     if scope == "student":
-        return subject == str(material.student_id)
+        if subject != str(material.student_id):
+            return False
+        student = await db.get(Student, material.student_id)
+        if student is None or not student.is_active:
+            return False
+        # 与 get_current_student 保持一致：改密/停用后旧令牌不能继续读材料
+        if payload.get("pv") != password_version(student.password_hash):
+            return False
+        school = await db.get(School, student.school_id)
+        return bool(school and school.status in ("active", "trial"))
 
     if scope != "admin":
         return False
@@ -53,6 +62,8 @@ async def _authorize(request: Request, db: AsyncSession, material: Material) -> 
         return False
     user = await db.get(User, user_id)
     if user is None or not user.is_active:
+        return False
+    if payload.get("pv") != password_version(user.password_hash):
         return False
     if not user.is_superuser and "student:read" not in user.permission_codes:
         return False

@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import { getToken } from '@/lib/api'
-import { auth, loadMe } from '@/lib/auth'
+import { auth, hasPerm, loadMe } from '@/lib/auth'
+import { passwordChangeTarget } from '@/lib/guard'
 import { hasSchool, loadSchools } from '@/lib/school'
 
 const routes: RouteRecordRaw[] = [
@@ -9,6 +10,12 @@ const routes: RouteRecordRaw[] = [
     name: 'login',
     component: () => import('@/views/LoginView.vue'),
     meta: { public: true, title: '登录' },
+  },
+  {
+    path: '/password',
+    name: 'password',
+    component: () => import('@/views/PasswordView.vue'),
+    meta: { title: '修改初始密码' },
   },
   {
     path: '/',
@@ -116,6 +123,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/SystemView.vue'),
         meta: { title: '账号权限与审计' },
       },
+      {
+        path: 'recycle',
+        name: 'recycle',
+        component: () => import('@/views/RecycleView.vue'),
+        meta: { title: '回收站' },
+      },
     ],
   },
   {
@@ -133,6 +146,26 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
+// 菜单与直达链接共用一套权限：缺权限时回首页，避免“菜单看不到但输 URL 能进”
+const ROUTE_PERMS: Record<string, string[]> = {
+  school: ['campus:read'],
+  org: ['org:read'],
+  checkin: ['student:review'],
+  board: ['student:read'],
+  dorm: ['dorm:read'],
+  requests: ['student:read'],
+  reports: ['student:read'],
+  messages: ['student:read'],
+  flows: ['flow:read'],
+  'flow-editor': ['flow:read'],
+  map: ['map:read'],
+  knowledge: ['knowledge:read'],
+  students: ['student:read'],
+  notices: ['notice:read'],
+  system: ['system:read'],
+  recycle: ['school:write'],
+}
+
 router.beforeEach(async (to) => {
   document.title = to.meta.title ? `${to.meta.title as string} · 迎新中枢` : '迎新中枢'
   if (to.meta.public) return true
@@ -144,9 +177,17 @@ router.beforeEach(async (to) => {
     if (!me) return { path: '/login' }
   }
 
+  // 首次登录/被重置密码后，必须先改密，后端也会拒绝业务接口
+  const pwdTarget = passwordChangeTarget(auth.user, to.path)
+  if (pwdTarget) return { path: pwdTarget }
+
   const platformAdmin = Boolean(auth.user?.is_platform_admin)
   // 平台级页面只允许平台超管
   if (to.meta.platformOnly && !platformAdmin) {
+    return { path: '/' }
+  }
+  const requiredPerms = ROUTE_PERMS[String(to.name || '')]
+  if (requiredPerms && !platformAdmin && !hasPerm(requiredPerms)) {
     return { path: '/' }
   }
   // 租户页面需要已选学校：平台超管未选校时回平台总览

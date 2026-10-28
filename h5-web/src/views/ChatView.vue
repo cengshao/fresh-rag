@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
             <span class="text-[10.5px] font-medium text-muted-400">AI 助手</span>
             <button
               v-if="b.content && !b.streaming"
-              class="tap ml-auto flex items-center gap-0.5 text-[10px] text-muted-400"
+              class="tap ml-auto flex items-center gap-0.5 text-xs text-muted-500"
               @click="copyAnswer(b)"
             >
               <Check v-if="copied === b.id" class="h-3 w-3 text-teal-600 spring-pop i-inline" />
@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
             />
           </p>
 
-          <p v-if="b.streaming && !b.content" class="mt-2 flex items-center gap-1.5 text-[11px] text-muted-400">
+          <p v-if="b.streaming && !b.content" class="mt-2 flex items-center gap-1.5 text-xs text-muted-500">
             <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-400" />
             正在检索学校资料…
           </p>

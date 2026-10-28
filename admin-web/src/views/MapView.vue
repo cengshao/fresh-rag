@@ -1,18 +1,25 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  Crosshair, Image as ImageIcon, KeyRound, MapPin, Plus, Route, Ruler, Search, Sparkles, Trash2,
+  Crosshair, Image as ImageIcon, Info, KeyRound, MapPin, Plus, Route, Ruler, Search, Sparkles,
+  Trash2, Undo2,
 } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import MapCanvas from '@/components/MapCanvas.vue'
 import MapCalibrator from '@/components/MapCalibrator.vue'
+import MapGuideModal from '@/components/MapGuideModal.vue'
 import FormModal from '@/components/FormModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiModal from '@/components/ui/UiModal.vue'
-import { api } from '@/lib/api'
+import { ApiError, api } from '@/lib/api'
 import { currentCampus, hasCampus, loadCampuses } from '@/lib/campus'
 import { POINT_CATEGORY } from '@/lib/format'
+import {
+  calibrationMeta,
+  canRestoreCalibration,
+  boundsFromCampus,
+} from '@/lib/mapCalibration'
 import { reportError, toast } from '@/lib/toast'
 import type { FieldSpec, MapPoint, MapRoute } from '@/lib/types'
 
@@ -33,13 +40,20 @@ const amap = ref<{ configured: boolean; js_key: string; security_code: string; w
 
 const pointModal = ref(false)
 const pointDraft = ref<Record<string, unknown>>({})
+const pointErrors = ref<Record<string, string>>({})
 const routeModal = ref(false)
 const routeDraft = ref<Record<string, unknown>>({})
+const routeErrors = ref<Record<string, string>>({})
 const keyModal = ref(false)
 const keyDraft = ref({ js_key: '', security_code: '', web_key: '' })
 const submitting = ref(false)
 const confirmDelete = ref<{ type: 'point' | 'route'; id: string; name: string } | null>(null)
 const calibrating = ref(false)
+const guideOpen = ref(false)
+const restoreOpen = ref(false)
+const restoring = ref(false)
+/** 拖拽开始前的坐标，保存失败时回滚 */
+const dragOrigins = new Map<string, { longitude: number; latitude: number }>()
 
 const categoryOptions = Object.entries(POINT_CATEGORY).map(([value, label]) => ({ label, value }))
 
@@ -106,28 +120,86 @@ const center = computed(() => ({
 }))
 
 /** 底图地理边界：校准后点位按图片坐标精确落位，未校准时退回点位包围盒 */
-const mapBounds = computed(() => {
-  const c = currentCampus.value
-  if (!c) return null
-  const { map_min_lng, map_min_lat, map_max_lng, map_max_lat } = c
-  if (map_min_lng == null || map_min_lat == null || map_max_lng == null || map_max_lat == null) return null
-  return { minLng: map_min_lng, minLat: map_min_lat, maxLng: map_max_lng, maxLat: map_max_lat }
+const mapBounds = computed(() => boundsFromCampus(currentCampus.value))
+const calibration = computed(() => calibrationMeta(currentCampus.value))
+const calibrationTone = computed(() => {
+  if (calibration.value.status === 'calibrated') return 'green' as const
+  if (calibration.value.status === 'no-image') return 'blue' as const
+  return 'amber' as const
 })
+const canMovePoints = computed(() => calibration.value.status === 'calibrated')
+const restoreState = computed(() => canRestoreCalibration(currentCampus.value))
 
 async function saveBounds(bounds: { minLng: number; minLat: number; maxLng: number; maxLat: number }): Promise<void> {
   const campus = currentCampus.value
   if (!campus) return
   try {
-    await api.put(`/admin/school/campuses/${campus.id}`, {
-      map_min_lng: Number(bounds.minLng.toFixed(7)),
-      map_min_lat: Number(bounds.minLat.toFixed(7)),
-      map_max_lng: Number(bounds.maxLng.toFixed(7)),
-      map_max_lat: Number(bounds.maxLat.toFixed(7)),
+    await api.put(`/admin/school/campuses/${campus.id}/map-bounds`, {
+      min_lng: Number(bounds.minLng.toFixed(7)),
+      min_lat: Number(bounds.minLat.toFixed(7)),
+      max_lng: Number(bounds.maxLng.toFixed(7)),
+      max_lat: Number(bounds.maxLat.toFixed(7)),
     })
     await loadCampuses(true)
     toast.success('底图已校准', '点位现在会按图片坐标精确落位')
   } catch (err) {
     reportError(err, '保存底图校准失败')
+  }
+}
+
+async function restoreBounds(): Promise<void> {
+  const campus = currentCampus.value
+  if (!campus) return
+  restoring.value = true
+  try {
+    await api.post(`/admin/school/campuses/${campus.id}/map-bounds/restore`)
+    await loadCampuses(true)
+    restoreOpen.value = false
+    toast.success('已还原上一次校准', '点位已按还原后的边界重新落位')
+  } catch (err) {
+    reportError(err, '还原校准失败')
+  } finally {
+    restoring.value = false
+  }
+}
+
+/** 拖动中只改本地坐标，不发请求，避免每帧打后端 */
+function onPointMoving(id: string, longitude: number, latitude: number): void {
+  const point = points.value.find((item) => item.id === id)
+  if (!point) return
+  if (!dragOrigins.has(id)) {
+    dragOrigins.set(id, { longitude: point.longitude, latitude: point.latitude })
+  }
+  point.longitude = longitude
+  point.latitude = latitude
+}
+
+/** 松手后保存一次；成功则用响应更新点位与关联路线，失败回滚 */
+async function onPointMoved(id: string, longitude: number, latitude: number): Promise<void> {
+  const point = points.value.find((item) => item.id === id)
+  const origin = dragOrigins.get(id)
+  dragOrigins.delete(id)
+  if (!point) return
+
+  try {
+    const saved = await api.post<{ point: MapPoint; routes: MapRoute[] }>(
+      `/admin/map/points/${id}/move`,
+      { longitude, latitude },
+    )
+    Object.assign(point, saved.point)
+    for (const route of saved.routes) {
+      const index = routes.value.findIndex((item) => item.id === route.id)
+      if (index >= 0) routes.value[index] = route
+      else routes.value.push(route)
+    }
+    toast.success('点位已保存', '关联路线的距离与折线已重新计算')
+  } catch (err) {
+    if (origin) {
+      point.longitude = origin.longitude
+      point.latitude = origin.latitude
+    }
+    reportError(err, '点位保存失败，已恢复原来的位置')
+    await load()
   }
 }
 
@@ -168,6 +240,8 @@ function onPick(lng: number, lat: number): void {
 }
 
 function openNewPoint(): void {
+  picking.value = false
+  pointErrors.value = {}
   pointDraft.value = {
     name: '',
     category: 'other',
@@ -181,6 +255,7 @@ function openNewPoint(): void {
 
 function editPoint(): void {
   if (!selectedPoint.value) return
+  pointErrors.value = {}
   pointDraft.value = { ...selectedPoint.value }
   pointModal.value = true
 }
@@ -199,6 +274,7 @@ async function savePoint(payload: Record<string, unknown>): Promise<void> {
     await load()
     selectedId.value = saved.id
   } catch (err) {
+    if (err instanceof ApiError) pointErrors.value = err.fieldErrors
     reportError(err, '保存点位失败（请检查经纬度是否在校区范围内）')
   } finally {
     submitting.value = false
@@ -206,6 +282,7 @@ async function savePoint(payload: Record<string, unknown>): Promise<void> {
 }
 
 function openNewRoute(): void {
+  routeErrors.value = {}
   routeDraft.value = {
     name: '',
     route_type: 'walk',
@@ -231,9 +308,26 @@ async function saveRoute(payload: Record<string, unknown>): Promise<void> {
     await api.post(`/admin/map/routes/${saved.id}/estimate`).catch(() => null)
     await load()
   } catch (err) {
+    if (err instanceof ApiError) routeErrors.value = err.fieldErrors
     reportError(err, '保存路线失败')
   } finally {
     submitting.value = false
+  }
+}
+
+async function setCampusCenter(): Promise<void> {
+  const campus = currentCampus.value
+  const point = selectedPoint.value
+  if (!campus || !point) return
+  try {
+    await api.put(`/admin/school/campuses/${campus.id}`, {
+      longitude: point.longitude,
+      latitude: point.latitude,
+    })
+    await loadCampuses(true)
+    toast.success('已设为校区中心', '导航和地图默认位置已更新')
+  } catch (err) {
+    reportError(err, '设置校区中心失败')
   }
 }
 
@@ -241,9 +335,21 @@ async function remove(): Promise<void> {
   if (!confirmDelete.value) return
   try {
     const path = confirmDelete.value.type === 'point' ? '/admin/map/points' : '/admin/map/routes'
-    await api.del(`${path}/${confirmDelete.value.id}`)
-    toast.success('已删除')
+    const res = await api.del<{ recycle_id?: string }>(`${path}/${confirmDelete.value.id}`)
     confirmDelete.value = null
+    const recycleId = res.recycle_id
+    toast.success('已移入回收站', '可在回收站或这里撤销', recycleId ? {
+      label: '撤销',
+      run: async () => {
+        try {
+          await api.post(`/admin/recycle-bin/${recycleId}/restore`)
+          toast.success('已恢复')
+          await load()
+        } catch (err) {
+          reportError(err, '恢复失败，请到回收站重试')
+        }
+      },
+    } : undefined)
     await load()
   } catch (err) {
     reportError(err, '删除失败')
@@ -273,7 +379,19 @@ async function saveKeys(): Promise<void> {
 }
 
 watch(() => currentCampus.value?.id, load)
-onMounted(load)
+watch(tab, () => {
+  picking.value = false
+})
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && picking.value) picking.value = false
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  load()
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -283,13 +401,38 @@ onMounted(load)
       title="校园地图与路线"
       description="标注建筑与报到点、绘制推荐路线。新生在 H5 端可查看点位、沿路线步行，或一键唤起高德导航。"
     >
-      <UiButton v-if="currentCampus?.base_map_image" variant="outline" size="sm" @click="calibrating = true">
+      <UiButton variant="ghost" size="sm" @click="guideOpen = true">
+        <template #icon><Info class="h-3.5 w-3.5" /></template>
+        使用说明
+      </UiButton>
+      <UiButton
+        v-if="calibration.status !== 'no-image'"
+        variant="outline"
+        size="sm"
+        @click="calibrating = true"
+      >
         <template #icon><ImageIcon class="h-3.5 w-3.5" /></template>
         底图校准
       </UiButton>
-      <UiButton variant="outline" size="sm" @click="openKeys">
+      <UiButton
+        v-if="currentCampus?.map_prev_bounds"
+        variant="ghost"
+        size="sm"
+        :disabled="!restoreState.ok || restoring"
+        :title="restoreState.ok ? '切回上一次校准的边界' : restoreState.reason"
+        @click="restoreOpen = true"
+      >
+        <template #icon><Undo2 class="h-3.5 w-3.5" /></template>
+        还原上次校准
+      </UiButton>
+      <UiButton
+        v-if="calibration.status === 'no-image'"
+        variant="outline"
+        size="sm"
+        @click="openKeys"
+      >
         <template #icon><KeyRound class="h-3.5 w-3.5" /></template>
-        地图 Key
+        地图服务（高级）
       </UiButton>
       <UiButton v-if="tab === 'points'" size="sm" :disabled="!hasCampus" @click="openNewPoint">
         <template #icon><Plus class="h-3.5 w-3.5" /></template>
@@ -302,24 +445,33 @@ onMounted(load)
     </PageHeader>
 
     <div class="mb-3 flex flex-wrap items-center gap-2">
-      <UiBadge :tone="currentCampus?.base_map_image ? 'blue' : amap.configured ? 'green' : 'amber'" dot>
-        {{
-          currentCampus?.base_map_image
-            ? mapBounds
-              ? '校园底图已校准'
-              : '校园底图（未校准）'
-            : amap.configured
-              ? '高德地图已配置'
-              : '示意图模式（未配置 Key）'
-        }}
-      </UiBadge>
-      <span v-if="currentCampus?.base_map_image && !mapBounds" class="text-[11px] text-amber-600">
-        点位为近似位置，点击右上角「底图校准」可让点位与建筑严格对齐
+      <UiBadge :tone="calibrationTone" dot>{{ calibration.label }}</UiBadge>
+      <span
+        v-if="calibration.status === 'calibrated'"
+        class="text-xs text-slateish-500"
+      >
+        {{ calibration.hint }}
       </span>
-      <span v-else-if="currentCampus?.base_map_image" class="text-[11px] text-slateish-400">
-        点位已按底图边界对齐，点击图上任意位置可继续取点
+      <span v-else-if="calibration.status === 'no-image'" class="text-xs text-slateish-500">
+        {{ amap.configured ? '高德地图已配置' : amap.message }}
       </span>
-      <span v-else class="text-[11px] text-slateish-400">{{ amap.message }}</span>
+      <span
+        v-if="currentCampus?.map_prev_bounds && !restoreState.ok"
+        class="text-xs text-slateish-500"
+      >
+        上一次校准属于旧底图，不能还原
+      </span>
+    </div>
+
+    <div
+      v-if="calibration.status === 'stale' || calibration.status === 'uncalibrated'"
+      class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3"
+    >
+      <div class="min-w-0 flex-1">
+        <p class="text-[12.5px] font-medium text-amber-800">{{ calibration.label }}</p>
+        <p class="mt-0.5 text-[11px] leading-relaxed text-amber-700">{{ calibration.hint }}</p>
+      </div>
+      <UiButton size="sm" @click="calibrating = true">立即校准</UiButton>
     </div>
 
     <div v-if="!hasCampus" class="card px-6 py-10 text-center text-sm text-slateish-500">
@@ -364,11 +516,11 @@ onMounted(load)
               >
                 <span class="flex items-center justify-between gap-2">
                   <span class="truncate text-[13px] font-medium text-ink-900">{{ p.name }}</span>
-                  <span class="tag shrink-0 bg-ink-900/[0.05] text-[10px] text-slateish-500">
+                  <span class="tag shrink-0 bg-ink-900/[0.05] text-xs text-slateish-500">
                     {{ POINT_CATEGORY[p.category] || p.category }}
                   </span>
                 </span>
-                <span class="num mt-0.5 block text-[10px] text-slateish-400">
+                <span class="num mt-0.5 block text-xs text-slateish-500">
                   {{ p.longitude.toFixed(5) }}, {{ p.latitude.toFixed(5) }}
                 </span>
               </button>
@@ -388,26 +540,26 @@ onMounted(load)
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="truncate text-[13px] font-medium text-ink-900">{{ r.name }}</p>
-                <p class="mt-0.5 truncate text-[11px] text-slateish-400">
+                <p class="mt-0.5 truncate text-xs text-slateish-500">
                   {{ r.from_point_name || '起点' }} → {{ r.to_point_name || '终点' }}
                 </p>
               </div>
               <UiBadge v-if="r.is_recommended" tone="blue">推荐</UiBadge>
             </div>
-            <div class="mt-1.5 flex items-center gap-3 text-[10px] text-slateish-500">
+            <div class="mt-1.5 flex items-center gap-3 text-xs text-slateish-500">
               <span class="flex items-center gap-1"><Ruler class="h-3 w-3" />{{ r.distance_m }} m</span>
               <span class="num">{{ r.duration_min }} 分钟</span>
               <span class="tag bg-ink-900/[0.04]">{{ r.route_type === 'walk' ? '步行' : '接驳' }}</span>
             </div>
             <div class="mt-2 flex justify-end gap-1">
               <button
-                class="rounded px-1.5 py-0.5 text-[11px] text-slateish-500 hover:bg-brand-50 hover:text-brand-600"
+                class="rounded px-1.5 py-0.5 text-xs text-slateish-500 hover:bg-brand-50 hover:text-brand-600"
                 @click="routeDraft = { ...r }; routeModal = true"
               >
                 编辑
               </button>
               <button
-                class="rounded px-1.5 py-0.5 text-[11px] text-slateish-400 hover:bg-red-50 hover:text-red-500"
+                class="rounded px-1.5 py-0.5 text-xs text-slateish-500 hover:bg-red-50 hover:text-red-500"
                 @click="confirmDelete = { type: 'route', id: r.id, name: r.name }"
               >
                 删除
@@ -425,8 +577,15 @@ onMounted(load)
             @click="picking = !picking"
           >
             <Crosshair class="h-3.5 w-3.5" />
-            {{ picking ? '请在地图上点击位置' : '在地图上取点新增' }}
+            {{ picking ? '请在地图上点击位置（Esc 取消）' : '在地图上取点新增' }}
           </button>
+          <p class="mt-1.5 text-center text-[10px] leading-relaxed text-slateish-400">
+            {{
+              canMovePoints
+                ? '已校准：可直接拖动地图上的圆点微调位置'
+                : '校准后即可拖动圆点微调位置'
+            }}
+          </p>
         </div>
       </section>
 
@@ -442,9 +601,13 @@ onMounted(load)
           :base-map-image="currentCampus?.base_map_image || ''"
           :map-bounds="mapBounds"
           :selected-id="selectedId"
+          :picking="picking"
+          :movable="canMovePoints"
           height="430px"
           @pick="onPick"
           @select="selectedId = $event"
+          @move="onPointMoving"
+          @move-end="onPointMoved"
         />
 
         <div v-if="selectedPoint" class="card p-5">
@@ -459,13 +622,14 @@ onMounted(load)
               <p class="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-slateish-500">
                 {{ selectedPoint.description || '暂无描述，建议补充图文说明，便于新生理解该地点的用途。' }}
               </p>
-              <div class="mt-2 flex flex-wrap gap-3 text-[11px] text-slateish-400">
+              <div class="mt-2 flex flex-wrap gap-3 text-xs text-slateish-500">
                 <span class="num">{{ selectedPoint.longitude }}, {{ selectedPoint.latitude }}</span>
                 <span v-if="selectedPoint.address">{{ selectedPoint.address }}</span>
                 <span v-if="selectedPoint.open_time">开放 {{ selectedPoint.open_time }}</span>
               </div>
             </div>
             <div class="flex gap-1.5">
+              <UiButton size="sm" variant="ghost" @click="setCampusCenter">设为校区中心</UiButton>
               <UiButton size="sm" variant="outline" @click="editPoint">编辑点位</UiButton>
               <button
                 class="rounded-md p-1.5 text-slateish-400 transition hover:bg-red-50 hover:text-red-500"
@@ -477,7 +641,7 @@ onMounted(load)
           </div>
         </div>
 
-        <div class="card flex flex-wrap items-center gap-4 px-5 py-3.5 text-[11px] text-slateish-500">
+        <div class="card flex flex-wrap items-center gap-4 px-5 py-3.5 text-xs text-slateish-500">
           <span class="flex items-center gap-1"><MapPin class="h-3.5 w-3.5" />点位 {{ points.length }}</span>
           <span class="flex items-center gap-1"><Route class="h-3.5 w-3.5" />路线 {{ routes.length }}</span>
           <span class="flex items-center gap-1"><Sparkles class="h-3.5 w-3.5" />推荐路线 {{ routes.filter((r) => r.is_recommended).length }}</span>
@@ -493,6 +657,7 @@ onMounted(load)
       :fields="pointFields"
       :initial="pointDraft"
       :submitting="submitting"
+      :server-errors="pointErrors"
       width="lg"
       @submit="savePoint"
     />
@@ -504,25 +669,29 @@ onMounted(load)
       :fields="routeFields"
       :initial="routeDraft"
       :submitting="submitting"
+      :server-errors="routeErrors"
       @submit="saveRoute"
     />
 
-    <UiModal v-model="keyModal" title="高德地图配置" subtitle="配置后可在真实地图上标注点位与路线" width="md">
+    <UiModal v-model="keyModal" title="地图服务配置（高级）" subtitle="由学校信息中心或平台运营提供，不清楚请保持留空" width="md">
       <div class="space-y-4">
+        <p class="rounded-lg bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-700">
+          使用校园平面图时不需要填这里。只有接入高德真实地图才需要 Key；填错会导致地图加载失败。
+        </p>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">JS API Key</span>
-          <input v-model="keyDraft.js_key" class="field font-mono text-[12px]" placeholder="在高德开放平台创建 Web 端(JS API) Key" />
+          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">地图服务 Key（JS API）</span>
+          <input v-model="keyDraft.js_key" class="field font-mono text-[12px]" placeholder="由信息中心提供" />
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">安全密钥 jscode</span>
-          <input v-model="keyDraft.security_code" class="field font-mono text-[12px]" placeholder="2021 年后申请的 Key 需要配套安全密钥" />
+          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">安全密钥</span>
+          <input v-model="keyDraft.security_code" class="field font-mono text-[12px]" placeholder="与 Key 配套，由信息中心提供" />
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">Web 服务 Key（可选）</span>
-          <input v-model="keyDraft.web_key" class="field font-mono text-[12px]" placeholder="用于服务端算路，留空则使用本地估算" />
+          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">路线计算 Key（可选）</span>
+          <input v-model="keyDraft.web_key" class="field font-mono text-[12px]" placeholder="留空则由系统本地估算距离" />
         </label>
-        <p class="rounded-lg bg-paper-soft px-3 py-2 text-[11px] leading-relaxed text-slateish-500">
-          未配置 Key 时系统使用等比投影示意图，仍可完成点位录入与路线校对；配置后自动切换为高德真实地图。
+        <p class="rounded-lg bg-paper-soft px-3 py-2 text-[12px] leading-relaxed text-slateish-500">
+          未配置时系统使用等比投影示意图，仍可完成点位录入与路线校对；配置后自动切换为高德真实地图。
         </p>
       </div>
       <template #footer>
@@ -537,6 +706,28 @@ onMounted(load)
       :points="points"
       @apply="saveBounds"
     />
+
+    <MapGuideModal v-model="guideOpen" />
+
+    <UiModal v-model="restoreOpen" title="还原上一次校准" width="sm">
+      <p class="text-sm leading-relaxed text-slateish-600">
+        将把底图范围切回上一次校准的结果，点位会立即按旧边界重新落位。
+        当前边界会保存为新的“上一次校准”，所以还原后还可以再撤销。
+      </p>
+      <p
+        v-if="currentCampus?.map_prev_bounds"
+        class="num mt-3 rounded-lg bg-paper-soft px-3 py-2 text-[11px] leading-relaxed text-slateish-500"
+      >
+        上一次范围：经度 {{ currentCampus.map_prev_bounds.min_lng.toFixed(6) }} ~
+        {{ currentCampus.map_prev_bounds.max_lng.toFixed(6) }}，纬度
+        {{ currentCampus.map_prev_bounds.min_lat.toFixed(6) }} ~
+        {{ currentCampus.map_prev_bounds.max_lat.toFixed(6) }}
+      </p>
+      <template #footer>
+        <UiButton variant="ghost" @click="restoreOpen = false">取消</UiButton>
+        <UiButton :loading="restoring" @click="restoreBounds">确认还原</UiButton>
+      </template>
+    </UiModal>
 
     <UiModal :model-value="Boolean(confirmDelete)" title="确认删除" width="sm" @update:model-value="confirmDelete = null">
       <p class="text-sm leading-relaxed text-slateish-600">

@@ -45,7 +45,7 @@ export function formatBytes(bytes?: number): string {
 export const DOC_STATUS: Record<string, { label: string; tone: Tone }> = {
   pending: { label: '待索引', tone: 'amber' },
   parsing: { label: '解析中', tone: 'blue' },
-  indexing: { label: '向量化', tone: 'blue' },
+  indexing: { label: '整理中', tone: 'blue' },
   ready: { label: '已就绪', tone: 'green' },
   failed: { label: '索引失败', tone: 'red' },
   disabled: { label: '已停用', tone: 'slate' },

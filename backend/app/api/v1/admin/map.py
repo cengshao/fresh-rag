@@ -20,6 +20,8 @@ from app.schemas.map import (
     AmapConfigOut,
     AmapConfigUpdate,
     MapPointCreate,
+    MapPointMoveIn,
+    MapPointMoveOut,
     MapPointOut,
     MapPointUpdate,
     MapRouteCreate,
@@ -27,7 +29,11 @@ from app.schemas.map import (
     MapRouteUpdate,
 )
 from app.services.audit import log_action
-from app.services.map_service import estimate_route, point_in_campus
+from app.services.map_service import (
+    point_in_campus,
+    recalc_routes_for_point,
+    refresh_route_geometry,
+)
 
 router = APIRouter(prefix="/map", tags=["管理端-地图配置"])
 
@@ -62,13 +68,21 @@ async def _validate_point(db: AsyncSession, data: dict[str, Any]) -> None:
         )
 
 
+async def _point_after_update(
+    db: AsyncSession, obj: MapPoint, data: dict[str, Any]
+) -> None:
+    """表单里改了经纬度，同样要重算关联路线，避免地图上与路线对不上。"""
+    if "longitude" in data or "latitude" in data:
+        await recalc_routes_for_point(db, obj)
+
+
 router.include_router(
     build_crud_router(
         model=MapPoint, out_schema=MapPointOut, create_schema=MapPointCreate,
         update_schema=MapPointUpdate, prefix="/points", tag="地图点位", module="map",
         perm_read="map:read", perm_write="map:write", search_fields=("name", "address", "description"),
         has_category=True, has_status=False, has_active=False, order_by=("sort_order", "asc"),
-        before_save=_validate_point,
+        before_save=_validate_point, after_update=_point_after_update, recycle=True,
     )
 )
 
@@ -78,6 +92,7 @@ router.include_router(
         update_schema=MapRouteUpdate, prefix="/routes", tag="推荐路线", module="map",
         perm_read="map:read", perm_write="map:write", search_fields=("name", "description"),
         has_status=False, order_by=("sort_order", "asc"), serialize=_route_serializer,
+        recycle=True,
     )
 )
 
@@ -190,18 +205,91 @@ async def estimate_route_distance(
     start, end = lookup.get(route.from_point_id), lookup.get(route.to_point_id)
     if start is None or end is None:
         raise ValidationError("起点或终点已被删除")
-    result = estimate_route(
-        (start.longitude, start.latitude), (end.longitude, end.latitude),
-        route.waypoints, route.route_type,
-    )
-    route.distance_m = result["distance_m"]
-    route.duration_min = result["duration_min"]
-    route.polyline = result["polyline"]
+    refresh_route_geometry(route, start, end)
     await db.commit()
     await db.refresh(route)
     data = MapRouteOut.model_validate(route)
     _route_serializer(route, data)
     return data
+
+
+@router.post(
+    "/points/{point_id}/move",
+    response_model=MapPointMoveOut,
+    summary="拖拽移动点位并重算关联路线",
+)
+async def move_map_point(
+    point_id: uuid.UUID,
+    payload: MapPointMoveIn,
+    request: Request,
+    user: User = Depends(require_perms("map:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    tenant.ensure_writable()
+    if tenant.school_id is None:
+        raise ValidationError("请先选择学校")
+    point = (
+        await db.execute(
+            select(MapPoint).where(
+                MapPoint.id == point_id, MapPoint.school_id == tenant.school_id
+            )
+        )
+    ).scalar_one_or_none()
+    if point is None:
+        raise NotFoundError("点位不存在")
+
+    campus = (
+        await db.execute(select(Campus).where(Campus.id == point.campus_id))
+    ).scalar_one_or_none()
+    if campus is None:
+        raise ValidationError("点位所属校区不存在")
+    if not point_in_campus(
+        payload.longitude, payload.latitude, campus.longitude, campus.latitude, 5.0
+    ):
+        raise ValidationError(
+            f"点位距校区中心超过 5 公里，请检查经纬度"
+            f"（当前 {payload.longitude}, {payload.latitude}）"
+        )
+
+    point.longitude = payload.longitude
+    point.latitude = payload.latitude
+    # 点位与路线必须一起变，否则地图上会出现“点已动、线没动”
+    routes = await recalc_routes_for_point(db, point)
+
+    await log_action(
+        db, action="move", module="map", target=str(point.id),
+        detail={
+            "longitude": payload.longitude,
+            "latitude": payload.latitude,
+            "routes": [str(route.id) for route in routes],
+        },
+        user=user, request=request, school_id=tenant.school_id,
+    )
+    await db.commit()
+
+    # commit 后重新查询，确保服务端生成的时间戳与关联点位已加载
+    refreshed_point = (
+        await db.execute(select(MapPoint).where(MapPoint.id == point.id))
+    ).scalar_one()
+    refreshed_routes = (
+        (
+            await db.execute(
+                select(MapRoute).where(MapRoute.id.in_([route.id for route in routes]))
+            )
+        ).scalars().all()
+        if routes
+        else []
+    )
+
+    route_payload: list[MapRouteOut] = []
+    for route in refreshed_routes:
+        data = MapRouteOut.model_validate(route)
+        _route_serializer(route, data)
+        route_payload.append(data)
+    return MapPointMoveOut(
+        point=MapPointOut.model_validate(refreshed_point), routes=route_payload
+    )
 
 
 @router.get("/summary", summary="地图配置概览")

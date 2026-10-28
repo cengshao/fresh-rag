@@ -179,9 +179,32 @@ async def confirm_node(
     student_id: uuid.UUID,
     node_id: uuid.UUID,
     method: str = "code",
-    jti: str = "",
+    token: str = "",
 ) -> dict:
-    """工作人员一键核验。仅允许核验「待核验」状态且前置已完成的环节。"""
+    """工作人员一键核验。仅允许核验「待核验」状态且前置已完成的环节。
+
+    ``method="qr"`` 时必须回传新生出示的报到码：服务端验签、校验归属，
+    并从 token 取 jti 做一次性约束；``code``/``manual`` 是人工输入学号或
+    断网兜底，允许无码但要记入审计（``verified_by_code=False``）。
+    """
+    verified_jti = ""
+    if token:
+        payload = decode_token(token, expect="checkin")
+        if not payload:
+            raise ValidationError("报到码已过期，请让新生刷新后重试")
+        if str(payload.get("sub")) != str(student_id):
+            raise ValidationError("报到码与当前新生不匹配")
+        if payload.get("sid") and str(payload["sid"]) != str(school_id):
+            raise ValidationError("该报到码不属于本校")
+        verified_jti = str(payload.get("jti") or "")
+        used = (
+            await db.execute(select(CheckinScan.id).where(CheckinScan.token_jti == verified_jti))
+        ).first()
+        if used is not None:
+            raise ValidationError("该报到码已使用，请让新生刷新后重试")
+    elif method == "qr":
+        raise ValidationError("扫码核验必须提供有效报到码")
+
     student = await db.get(Student, student_id)
     if student is None or student.school_id != school_id:
         raise NotFoundError("新生不存在")
@@ -216,6 +239,10 @@ async def confirm_node(
     progress.verified_at = _now()
     progress.verifier_id = operator.id
     progress.reject_reason = ""
+
+    # Session 配置了 autoflush=False：不先 flush，下面的完成度统计读不到本次核验，
+    # 最后一个环节通过后 checkin_status 会停在 in_progress（进度却已 100%）。
+    await db.flush()
 
     # 报到完成判定：所有必填环节通过
     total = int(
@@ -261,7 +288,7 @@ async def confirm_node(
         operator_id=operator.id,
         operator_name=operator.name or operator.username,
         method=method,
-        token_jti=jti or uuid.uuid4().hex,
+        token_jti=verified_jti or uuid.uuid4().hex,
     )
     db.add(record)
     await db.flush()

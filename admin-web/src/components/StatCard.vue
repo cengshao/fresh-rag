@@ -42,7 +42,7 @@ const barClass = {
           <span class="num text-[30px] leading-none font-semibold tracking-tight text-ink-900">{{ value }}</span>
           <span v-if="unit" class="text-xs text-slateish-400">{{ unit }}</span>
         </p>
-        <p v-if="hint" class="mt-2 text-[11px] text-slateish-400">{{ hint }}</p>
+        <p v-if="hint" class="mt-2 text-xs text-slateish-500">{{ hint }}</p>
       </div>
       <div v-if="icon" class="grid h-9 w-9 place-items-center rounded-xl border border-paper-line bg-white/80">
         <component :is="icon" class="h-4 w-4" :class="accentClass[accent].split(' ').pop()" />

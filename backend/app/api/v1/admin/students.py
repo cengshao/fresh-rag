@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import io
 import uuid
 
@@ -18,6 +19,8 @@ from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import (
     Department,
+    DormBuilding,
+    Major,
     Material,
     Student,
     StudentFlowProgress,
@@ -37,7 +40,11 @@ from app.schemas.student import (
 )
 from app.services.audit import log_action
 from app.services.flow_service import build_progress, ensure_progress_rows
-from app.services.import_service import import_students
+from app.services.import_service import (
+    import_students,
+    preview_students,
+    undo_import_batch,
+)
 from app.services.student_service import (
     get_student,
     review_material,
@@ -196,6 +203,89 @@ async def download_template(_: User = Depends(require_perms("student:read"))):
     )
 
 
+@router.post("/import/preview", response_model=ImportResult, summary="预检新生名单（不写库）")
+async def preview_student_list(
+    campus_id: uuid.UUID = Form(...),
+    template_id: uuid.UUID | None = Form(None),
+    file: UploadFile = File(...),
+    _: User = Depends(require_perms("student:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    campus_id = tenant.require_campus(campus_id)
+    if campus_id is None:
+        raise ValidationError("请先配置校区")
+    name = file.filename or ""
+    if not (name.lower().endswith(".xlsx") or name.lower().endswith(".csv")):
+        raise ValidationError("仅支持 .xlsx 或 .csv 名单文件")
+    blob = await file.read()
+    if len(blob) > 20 * 1024 * 1024:
+        raise ValidationError("文件不能超过 20MB")
+    try:
+        result = await preview_students(
+            db, school_id=tenant.school_id, campus_id=campus_id, filename=name, blob=blob,
+        )
+    except RuntimeError as exc:
+        raise ValidationError(str(exc)) from exc
+    return ImportResult(**result)
+
+
+@router.post("/import/error-report", summary="下载导入错误清单（CSV）")
+async def download_import_errors(
+    campus_id: uuid.UUID = Form(...),
+    file: UploadFile = File(...),
+    _: User = Depends(require_perms("student:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    campus_id = tenant.require_campus(campus_id)
+    if campus_id is None:
+        raise ValidationError("请先配置校区")
+    name = file.filename or ""
+    if not (name.lower().endswith(".xlsx") or name.lower().endswith(".csv")):
+        raise ValidationError("仅支持 .xlsx 或 .csv 名单文件")
+    blob = await file.read()
+    if len(blob) > 20 * 1024 * 1024:
+        raise ValidationError("文件不能超过 20MB")
+    try:
+        result = await preview_students(
+            db, school_id=tenant.school_id, campus_id=campus_id, filename=name, blob=blob,
+            limit=0,
+        )
+    except RuntimeError as exc:
+        raise ValidationError(str(exc)) from exc
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["行号", "学号", "问题"])
+    for item in result["errors"]:
+        writer.writerow([item.get("row", ""), item.get("student_no", ""), item.get("message", "")])
+    payload = ("\ufeff" + buf.getvalue()).encode("utf-8")
+    return StreamingResponse(
+        io.BytesIO(payload),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="import-errors.csv"'},
+    )
+
+
+@router.post("/import/{batch_id}/undo", summary="撤销本次导入新建的新生")
+async def undo_student_import(
+    batch_id: str,
+    request: Request,
+    user: User = Depends(require_perms("student:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    tenant.ensure_writable()
+    result = await undo_import_batch(db, school_id=tenant.school_id, batch_id=batch_id)
+    await log_action(
+        db, action="undo_import", module="student", target=batch_id,
+        detail=result, user=user, request=request, school_id=tenant.school_id,
+    )
+    await db.commit()
+    return result
+
+
 @router.post("/import", response_model=ImportResult, summary="批量导入新生")
 async def import_student_list(
     request: Request,
@@ -216,10 +306,11 @@ async def import_student_list(
     blob = await file.read()
     if len(blob) > 20 * 1024 * 1024:
         raise ValidationError("文件不能超过 20MB")
+    batch_id = f"imp_{uuid.uuid4().hex[:12]}"
     try:
         result = await import_students(
             db, school_id=tenant.school_id, campus_id=campus_id, filename=name,
-            blob=blob, template_id=template_id,
+            blob=blob, template_id=template_id, batch_id=batch_id,
         )
     except RuntimeError as exc:
         raise ValidationError(str(exc)) from exc
@@ -301,6 +392,15 @@ async def create_student(
     dept_scope = scoped_department_id(user)
     if dept_scope:
         data["department_id"] = dept_scope
+    if tenant.school_id is None:
+        raise ValidationError("请先选择要管理的学校")
+    await _validate_student_refs(
+        db,
+        tenant.school_id,
+        department_id=data.get("department_id"),
+        major_id=data.get("major_id"),
+        dorm_building_id=data.get("dorm_building_id"),
+    )
     student = Student(
         **data,
         school_id=tenant.school_id,
@@ -319,6 +419,48 @@ async def create_student(
     await db.commit()
     student = await get_student(db, student.id, tenant.school_id)
     return student_to_out(student)
+
+
+async def _validate_student_refs(
+    db: AsyncSession,
+    school_id: uuid.UUID,
+    *,
+    department_id: uuid.UUID | None,
+    major_id: uuid.UUID | None,
+    dorm_building_id: uuid.UUID | None,
+) -> None:
+    """院系/专业/宿舍楼必须属于本校，避免跨租户外键注入。"""
+    if department_id is not None:
+        row = (
+            await db.execute(
+                select(Department.id).where(
+                    Department.id == department_id, Department.school_id == school_id
+                )
+            )
+        ).first()
+        if row is None:
+            raise ValidationError("院系不属于当前学校")
+    if major_id is not None:
+        row = (
+            await db.execute(
+                select(Major.id)
+                .join(Department, Department.id == Major.department_id)
+                .where(Major.id == major_id, Department.school_id == school_id)
+            )
+        ).first()
+        if row is None:
+            raise ValidationError("专业不属于当前学校")
+    if dorm_building_id is not None:
+        row = (
+            await db.execute(
+                select(DormBuilding.id).where(
+                    DormBuilding.id == dorm_building_id,
+                    DormBuilding.school_id == school_id,
+                )
+            )
+        ).first()
+        if row is None:
+            raise ValidationError("宿舍楼不属于当前学校")
 
 
 @router.get("/{student_id}", response_model=StudentOut, summary="新生详情")
@@ -347,7 +489,17 @@ async def update_student(
 ):
     tenant.ensure_writable()
     student = await _load_student(db, student_id, tenant, user)
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if tenant.school_id is None:
+        raise ValidationError("请先选择要管理的学校")
+    await _validate_student_refs(
+        db,
+        tenant.school_id,
+        department_id=updates.get("department_id", student.department_id),
+        major_id=updates.get("major_id", student.major_id),
+        dorm_building_id=updates.get("dorm_building_id", student.dorm_building_id),
+    )
+    for k, v in updates.items():
         setattr(student, k, v)
     await log_action(
         db, action="update", module="student", target=student.student_no,

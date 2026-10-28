@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 
-from sqlalchemy import Boolean, Date, Float, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
@@ -77,6 +77,13 @@ class Campus(UUIDMixin, TimestampMixin, Base):
     map_min_lat: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     map_max_lng: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     map_max_lat: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
+    # 这批边界属于哪张底图。与 base_map_image 不一致说明换过图、需要重新校准；
+    # 为空表示老数据（升级前已校准），前端按“已校准”兼容展示。
+    map_calibrated_image: Mapped[str] = mapped_column(String(255), default="")
+    # 上一次校准的快照：{"image": 底图地址, "min_lng": ..., ...}，用于一键还原
+    map_prev_bounds: Mapped[dict[str, object] | None] = mapped_column(
+        JSON, nullable=True, default=None
+    )
     guide_text: Mapped[str] = mapped_column(Text, default="")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     is_main: Mapped[bool] = mapped_column(Boolean, default=False)

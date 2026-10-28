@@ -5,6 +5,8 @@
  */
 
 const ABSOLUTE_PATTERN = /^(https?:|data:|blob:)/i
+// 后端接口返回的地址（上传的品牌图片）是站点根路径，不能补 /m/ 前缀
+const SITE_API_PATTERN = /^\/api\//i
 
 export function normalizeMapImage(
   raw: string | null | undefined,
@@ -15,6 +17,8 @@ export function normalizeMapImage(
   if (ABSOLUTE_PATTERN.test(value)) return value
   // 协议相对地址（//cdn.example.com/x.jpg）按 https 处理
   if (value.startsWith('//')) return `https:${value}`
+  // 后端接口地址（如 /api/v1/public/branding/...）必须保持站点根路径
+  if (SITE_API_PATTERN.test(value)) return value
 
   const base = baseUrl || '/'
   if (base === '/' || value.startsWith(base)) return value

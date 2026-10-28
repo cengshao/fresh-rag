@@ -24,7 +24,7 @@ function open(item: RailItem): void {
     <div class="card px-3.5 py-3">
       <div class="flex items-center justify-between">
         <h3 class="text-[12.5px] font-semibold text-ink-900">校园服务</h3>
-        <span class="text-[10px] text-muted-400">报到期间以现场指引为准</span>
+        <span class="text-xs text-muted-500">报到期间以现场指引为准</span>
       </div>
 
       <div class="no-scrollbar -mx-1 mt-2.5 flex gap-1 overflow-x-auto px-1">

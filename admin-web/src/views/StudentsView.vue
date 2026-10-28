@@ -19,7 +19,8 @@ interface ImportResult {
   created: number
   updated: number
   failed: number
-  errors: { row: number; message: string }[]
+  errors: { row: number; student_no?: string; message: string }[]
+  batch_id: string
 }
 
 const rows = ref<Student[]>([])
@@ -33,8 +34,13 @@ const departments = ref<Department[]>([])
 const stats = ref<Record<string, unknown>>({})
 const importOpen = ref(false)
 const importing = ref(false)
+const previewing = ref(false)
 const importFile = ref<File | null>(null)
+const importPreview = ref<ImportResult | null>(null)
 const importResult = ref<ImportResult | null>(null)
+const undoTarget = ref<string>('')
+const undoing = ref(false)
+const importView = computed(() => importResult.value || importPreview.value)
 
 const resetTarget = ref<Student | null>(null)
 const resetting = ref(false)
@@ -186,23 +192,59 @@ async function reviewMaterial(id: string, status: 'approved' | 'rejected'): Prom
   }
 }
 
+function openImport(): void {
+  importFile.value = null
+  importPreview.value = null
+  importResult.value = null
+  importOpen.value = true
+}
+
 function pickImport(e: Event): void {
   importFile.value = (e.target as HTMLInputElement).files?.[0] || null
+  importPreview.value = null
+  importResult.value = null
+  if (importFile.value) void doPreview()
+}
+
+function importForm(): FormData | null {
+  if (!importFile.value || !currentCampus.value) return null
+  const form = new FormData()
+  form.append('campus_id', currentCampus.value.id)
+  form.append('file', importFile.value)
+  return form
+}
+
+async function doPreview(): Promise<void> {
+  const form = importForm()
+  if (!form) {
+    toast.error('请选择名单文件')
+    return
+  }
+  previewing.value = true
+  try {
+    importPreview.value = await api.upload<ImportResult>('/admin/students/import/preview', form)
+    toast.info(
+      `预检完成：将新增 ${importPreview.value.created}，更新 ${importPreview.value.updated}，${importPreview.value.failed} 行有问题`,
+    )
+  } catch (err) {
+    reportError(err, '预检失败')
+  } finally {
+    previewing.value = false
+  }
 }
 
 async function doImport(): Promise<void> {
-  if (!importFile.value || !currentCampus.value) {
+  const form = importForm()
+  if (!form) {
     toast.error('请选择名单文件')
     return
   }
   importing.value = true
   importResult.value = null
   try {
-    const form = new FormData()
-    form.append('campus_id', currentCampus.value.id)
-    form.append('file', importFile.value)
     const res = await api.upload<ImportResult>('/admin/students/import', form)
     importResult.value = res
+    importPreview.value = null
     toast.success(`导入完成：新增 ${res?.created ?? 0}，更新 ${res?.updated ?? 0}`)
     await load()
     await loadMeta()
@@ -210,6 +252,39 @@ async function doImport(): Promise<void> {
     reportError(err, '导入失败')
   } finally {
     importing.value = false
+  }
+}
+
+async function downloadErrors(): Promise<void> {
+  const form = importForm()
+  if (!form) return
+  try {
+    await api.downloadUpload('/admin/students/import/error-report', form, '导入错误清单.csv')
+  } catch (err) {
+    reportError(err, '下载错误清单失败')
+  }
+}
+
+async function undoImport(): Promise<void> {
+  if (!undoTarget.value) return
+  undoing.value = true
+  try {
+    const res = await api.post<{ deleted: number; skipped: number }>(
+      `/admin/students/import/${undoTarget.value}/undo`,
+    )
+    undoTarget.value = ''
+    importResult.value = null
+    importOpen.value = false
+    toast.success(
+      `已撤销 ${res.deleted} 名新生`,
+      res.skipped ? `${res.skipped} 名已激活或已办理，未删除` : '名单已恢复为导入前状态',
+    )
+    await load()
+    await loadMeta()
+  } catch (err) {
+    reportError(err, '撤销导入失败')
+  } finally {
+    undoing.value = false
   }
 }
 
@@ -243,7 +318,7 @@ onMounted(() => {
         <template #icon><Download class="h-3.5 w-3.5" /></template>
         导出
       </UiButton>
-      <UiButton size="sm" @click="importOpen = true">
+      <UiButton size="sm" @click="openImport">
         <template #icon><Upload class="h-3.5 w-3.5" /></template>
         导入名单
       </UiButton>
@@ -251,7 +326,7 @@ onMounted(() => {
 
     <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div v-for="c in statCards" :key="c.label" class="card px-4 py-3">
-        <p class="text-[11px] text-slateish-500">{{ c.label }}</p>
+        <p class="text-xs text-slateish-500">{{ c.label }}</p>
         <p class="num mt-1 text-xl font-semibold" :class="c.tone">{{ c.value }}</p>
       </div>
     </div>
@@ -277,7 +352,7 @@ onMounted(() => {
           <option value="in_progress">办理中</option>
           <option value="checked_in">已完成</option>
         </select>
-        <span class="ml-auto text-[11px] text-slateish-400">共 {{ total }} 名新生</span>
+        <span class="ml-auto text-xs text-slateish-500">共 {{ total }} 名新生</span>
       </header>
 
       <DataTable
@@ -298,7 +373,7 @@ onMounted(() => {
                 :style="{ width: `${(row as unknown as Student).progress_percent}%` }"
               />
             </div>
-            <span class="num text-[11px] text-slateish-500">{{ (row as unknown as Student).progress_percent }}%</span>
+            <span class="num text-xs text-slateish-500">{{ (row as unknown as Student).progress_percent }}%</span>
           </div>
         </template>
 
@@ -354,7 +429,7 @@ onMounted(() => {
                     {{ CHECKIN_STATUS[detail?.checkin_status || '']?.label }}
                   </UiBadge>
                 </div>
-                <p class="num mt-0.5 text-[11px] text-slateish-400">
+                <p class="num mt-0.5 text-xs text-slateish-500">
                   {{ detail?.student_no }} · {{ detail?.department_name }} · {{ detail?.class_name }}
                 </p>
               </div>
@@ -381,7 +456,7 @@ onMounted(() => {
                 <div class="mt-5">
                   <div class="mb-2 flex items-center justify-between">
                     <p class="eyebrow">报到流程</p>
-                    <span class="num text-[11px] text-slateish-400">
+                    <span class="num text-xs text-slateish-500">
                       {{ progress?.completed }}/{{ progress?.total }} · {{ progress?.percent }}%
                     </span>
                   </div>
@@ -428,7 +503,7 @@ onMounted(() => {
                           </template>
                         </div>
                       </div>
-                      <p v-if="item.form_data && Object.keys(item.form_data).length" class="mt-1 text-[11px] text-slateish-400">
+                      <p v-if="item.form_data && Object.keys(item.form_data).length" class="mt-1 text-xs text-slateish-500">
                         {{ truncate(Object.entries(item.form_data).map(([k, v]) => `${k}:${v}`).join(' · '), 70) }}
                       </p>
                     </div>
@@ -437,7 +512,7 @@ onMounted(() => {
 
                 <div class="mt-5">
                   <p class="eyebrow mb-2">提交材料</p>
-                  <div v-if="!materials.length" class="rounded-lg border border-dashed border-paper-line px-3 py-4 text-center text-[11px] text-slateish-400">
+                  <div v-if="!materials.length" class="rounded-lg border border-dashed border-paper-line px-3 py-4 text-center text-xs text-slateish-500">
                     该新生尚未上传材料
                   </div>
                   <div v-else class="space-y-1.5">
@@ -455,7 +530,7 @@ onMounted(() => {
                         >
                           {{ m.label || m.file_name }}
                         </a>
-                        <p class="truncate text-[10px] text-slateish-400">{{ m.file_name }}</p>
+                        <p class="truncate text-xs text-slateish-500">{{ m.file_name }}</p>
                       </div>
                       <div class="flex shrink-0 items-center gap-1">
                         <UiBadge
@@ -479,7 +554,7 @@ onMounted(() => {
             </div>
 
             <footer class="flex items-center justify-between border-t border-paper-line px-6 py-3">
-              <p class="text-[11px] text-slateish-400">完成度 {{ progress?.percent ?? 0 }}%</p>
+              <p class="text-xs text-slateish-500">完成度 {{ progress?.percent ?? 0 }}%</p>
               <UiButton variant="outline" size="sm" @click="detailOpen = false">关闭</UiButton>
             </footer>
           </aside>
@@ -488,7 +563,7 @@ onMounted(() => {
     </Teleport>
 
     <!-- 导入 -->
-    <UiModal v-model="importOpen" title="批量导入新生名单" subtitle="支持 .xlsx 与 .csv，按表头自动匹配列名" width="md">
+    <UiModal v-model="importOpen" title="批量导入新生名单" subtitle="选文件后会先预检，确认没问题再正式导入" width="md">
       <div class="space-y-4">
         <input
           type="file"
@@ -496,29 +571,77 @@ onMounted(() => {
           class="field cursor-pointer py-2 text-[12px] file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-[12px] file:text-brand-600"
           @change="pickImport"
         />
-        <div class="rounded-lg bg-paper-soft px-3 py-2.5 text-[11px] leading-relaxed text-slateish-500">
+        <div class="rounded-lg bg-paper-soft px-3 py-2.5 text-[12px] leading-relaxed text-slateish-500">
           必填列：<span class="num text-ink-800">学号、姓名</span>；可选列：性别、身份证号、手机号、院系、专业、班级、宿舍楼、房间号、床位号、生源地。
-          学号已存在时按更新处理。
+          学号已存在时按更新处理；院系、专业、宿舍楼必须先在组织架构中建好。
         </div>
 
-        <div v-if="importResult" class="rounded-lg border border-paper-line p-3">
-          <div class="flex flex-wrap gap-3 text-[12px]">
-            <span>总计 <b class="num">{{ importResult.total }}</b></span>
-            <span class="text-emerald-600">新增 <b class="num">{{ importResult.created }}</b></span>
-            <span class="text-brand-600">更新 <b class="num">{{ importResult.updated }}</b></span>
-            <span class="text-red-500">失败 <b class="num">{{ importResult.failed }}</b></span>
+        <p v-if="previewing" class="text-[12px] text-brand-600">正在检查名单，请稍候…</p>
+
+        <div v-if="importView" class="rounded-lg border border-paper-line p-3">
+          <div class="flex flex-wrap gap-3 text-[13px]">
+            <span>总计 <b class="num">{{ importView.total }}</b></span>
+            <span class="text-emerald-600">新增 <b class="num">{{ importView.created }}</b></span>
+            <span class="text-brand-600">更新 <b class="num">{{ importView.updated }}</b></span>
+            <span class="text-red-500">有问题 <b class="num">{{ importView.failed }}</b></span>
           </div>
-          <ul v-if="importResult.errors.length" class="mt-2 max-h-32 space-y-0.5 overflow-y-auto text-[11px] text-red-500">
-            <li v-for="(e, i) in importResult.errors" :key="i">第 {{ e.row }} 行：{{ e.message }}</li>
+          <p class="mt-1 text-[11.5px] text-slateish-500">
+            {{ importResult ? `正式导入完成，批次号 ${importResult.batch_id}` : '这是预检结果，还没有写入系统；有问题可以先改文件再重新选择。' }}
+          </p>
+          <ul v-if="importView.errors.length" class="mt-2 max-h-36 space-y-1 overflow-y-auto text-[12px] text-red-600">
+            <li v-for="(e, i) in importView.errors" :key="i">
+              第 {{ e.row }} 行<template v-if="e.student_no">（{{ e.student_no }}）</template>：{{ e.message }}
+            </li>
           </ul>
+          <button
+            v-if="importView.errors.length"
+            class="mt-2 text-[12px] text-brand-600 underline-offset-2 hover:underline"
+            @click="downloadErrors"
+          >
+            下载完整错误清单（CSV）
+          </button>
+        </div>
+
+        <div v-if="importResult?.created" class="rounded-lg bg-teal-50 px-3 py-2 text-[12px] leading-relaxed text-teal-700">
+          本次新建了 {{ importResult.created }} 名新生。如果名单选错了，可以撤销本次导入；已激活或已办理的新生会保留。
         </div>
       </div>
       <template #footer>
         <UiButton variant="ghost" @click="importOpen = false">关闭</UiButton>
-        <UiButton :loading="importing" @click="doImport">
-          <template #icon><BadgeCheck class="h-3.5 w-3.5" /></template>
-          开始导入
+        <UiButton
+          v-if="importFile && !importResult"
+          variant="outline"
+          :loading="previewing"
+          @click="doPreview"
+        >
+          重新预检
         </UiButton>
+        <UiButton
+          v-if="importResult?.created"
+          variant="danger"
+          @click="undoTarget = importResult.batch_id"
+        >
+          撤销本次导入
+        </UiButton>
+        <UiButton v-else :loading="importing" :disabled="!importFile || previewing" @click="doImport">
+          <template #icon><BadgeCheck class="h-3.5 w-3.5" /></template>
+          确认无误，开始导入
+        </UiButton>
+      </template>
+    </UiModal>
+
+    <UiModal
+      :model-value="Boolean(undoTarget)"
+      title="撤销本次导入"
+      width="sm"
+      @update:model-value="undoTarget = ''"
+    >
+      <p class="text-sm leading-relaxed text-slateish-600">
+        将删除本次导入新建的新生，并恢复导入前的名单。已激活账号、已上传材料或已办理环节的新生会被跳过。
+      </p>
+      <template #footer>
+        <UiButton variant="ghost" @click="undoTarget = ''">取消</UiButton>
+        <UiButton variant="danger" :loading="undoing" @click="undoImport">确认撤销</UiButton>
       </template>
     </UiModal>
 

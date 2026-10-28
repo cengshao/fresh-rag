@@ -100,6 +100,8 @@ CAMPUSES = [
         "map_min_lat": 32.112469,
         "map_max_lng": 118.95545,
         "map_max_lat": 32.118731,
+        # 这套边界就是按 /campus-map.jpg 校准的
+        "map_calibrated_image": "/campus-map.jpg",
         "is_main": True,
     },
     {

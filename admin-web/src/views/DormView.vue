@@ -149,7 +149,7 @@ onMounted(load)
         <div class="flex items-start justify-between">
           <div>
             <p class="text-[13px] font-medium text-ink-900">{{ room.building_name }} · {{ room.room_no }}</p>
-            <p class="mt-0.5 text-[11px] text-slateish-400">{{ room.floor }} 层 · {{ room.room_type }}</p>
+            <p class="mt-0.5 text-xs text-slateish-500">{{ room.floor }} 层 · {{ room.room_type }}</p>
           </div>
           <span
             class="tag text-[10px]"

@@ -9,6 +9,7 @@ from app.models.map import POINT_CATEGORIES, MapPoint, MapRoute
 from app.models.message import CATEGORIES, Message, MessageRead
 from app.models.notice import Faq, Notice
 from app.models.organization import Campus, CheckinPoint, Department, DormBuilding, Major, School
+from app.models.recycle import RecycleBinEntry
 from app.models.request import (
     REQUEST_STATUS,
     REQUEST_TYPES,
@@ -59,6 +60,7 @@ __all__ = [
     "POINT_CATEGORIES",
     "PROGRESS_STATUS",
     "Permission",
+    "RecycleBinEntry",
     "Role",
     "School",
     "Student",

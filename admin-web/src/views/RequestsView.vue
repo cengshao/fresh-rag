@@ -191,7 +191,7 @@ onMounted(load)
           <tr v-for="item in list" :key="item.id" class="border-b border-paper-line/50 last:border-0">
             <td class="px-5 py-3">
               <p class="text-[12.5px] text-ink-900">{{ item.student_name }}</p>
-              <p class="num text-[11px] text-slateish-400">{{ item.student_no }} · {{ item.department_name }}</p>
+              <p class="num text-xs text-slateish-500">{{ item.student_no }} · {{ item.department_name }}</p>
             </td>
             <td class="px-3 py-3">
               <span class="tag bg-brand-50 text-[10px] text-brand-600">{{ item.type_label }}</span>
@@ -222,7 +222,7 @@ onMounted(load)
                   <X class="h-3 w-3" /> 退回
                 </button>
               </div>
-              <span v-else class="text-[11px] text-slateish-400">{{ item.reviewer_name || '—' }}</span>
+              <span v-else class="text-xs text-slateish-500">{{ item.reviewer_name || '—' }}</span>
             </td>
           </tr>
           <tr v-if="!list.length">
@@ -238,15 +238,15 @@ onMounted(load)
     <div v-else-if="tab === 'arrivals'" class="space-y-4">
       <div class="grid gap-4 sm:grid-cols-3">
         <div class="card p-4">
-          <p class="text-[11px] text-slateish-400">登记行程</p>
+          <p class="text-xs text-slateish-500">登记行程</p>
           <p class="num mt-1 text-[24px] font-semibold text-ink-900">{{ arrivals?.total ?? 0 }} 人</p>
         </div>
         <div class="card p-4">
-          <p class="text-[11px] text-slateish-400">需要接站</p>
+          <p class="text-xs text-slateish-500">需要接站</p>
           <p class="num mt-1 text-[24px] font-semibold text-brand-600">{{ arrivals?.pickup_count ?? 0 }} 人</p>
         </div>
         <div class="card p-4">
-          <p class="text-[11px] text-slateish-400">随行家属</p>
+          <p class="text-xs text-slateish-500">随行家属</p>
           <p class="num mt-1 text-[24px] font-semibold text-teal-600">{{ arrivals?.companions ?? 0 }} 人</p>
         </div>
       </div>
@@ -265,7 +265,7 @@ onMounted(load)
             <tr v-for="a in arrivals?.items || []" :key="a.id" class="border-b border-paper-line/50 last:border-0">
               <td class="px-5 py-3">
                 <p class="text-[12.5px] text-ink-900">{{ a.student_name }}</p>
-                <p class="num text-[11px] text-slateish-400">{{ a.student_no }} · {{ a.phone || '无手机号' }}</p>
+                <p class="num text-xs text-slateish-500">{{ a.student_no }} · {{ a.phone || '无手机号' }}</p>
               </td>
               <td class="num px-3 py-3 text-[11.5px] text-slateish-500">{{ a.arrive_at ? fmt(a.arrive_at) : '未填写' }}</td>
               <td class="px-3 py-3 text-[11.5px] text-slateish-500">
@@ -291,7 +291,7 @@ onMounted(load)
     <div v-else class="grid gap-4 lg:grid-cols-[320px_1fr]">
       <section class="card p-5">
         <h2 class="text-[14px] font-semibold text-ink-900">尺码分布</h2>
-        <p class="mt-0.5 text-[11px] text-slateish-400">共 {{ supplies?.total_items ?? 0 }} 件，用于采购</p>
+        <p class="mt-0.5 text-xs text-slateish-500">共 {{ supplies?.total_items ?? 0 }} 件，用于采购</p>
         <div class="mt-4 space-y-2">
           <div v-for="(count, size) in supplies?.by_size || {}" :key="size" class="flex items-center gap-2">
             <span class="w-10 text-[12px] text-ink-800">{{ size }}</span>

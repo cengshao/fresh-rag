@@ -171,7 +171,7 @@ export async function streamChat(
   }
 
   if (!res.ok || !res.body) {
-    handlers.onError?.(`请求失败（${res.status}）`)
+    handlers.onError?.('问答服务暂时不可用，请稍后重试')
     return
   }
 

@@ -118,7 +118,7 @@ onMounted(load)
       </button>
       <div class="min-w-0 flex-1">
         <p class="truncate text-[15px] font-semibold text-ink-900">{{ item?.name || '环节办理' }}</p>
-        <p class="text-[10px] text-muted-400">
+        <p class="text-xs text-muted-500">
           第 {{ item?.order_no }} 步 · {{ NODE_TYPE[item?.node_type || ''] || '' }}
         </p>
       </div>
@@ -146,7 +146,7 @@ onMounted(load)
       <section class="px-4 pt-4">
         <div class="card p-4">
           <p class="text-[12px] leading-relaxed text-muted-600">{{ item.description }}</p>
-          <div class="mt-2 flex flex-wrap gap-2 text-[10px] text-muted-400">
+          <div class="mt-2 flex flex-wrap gap-2 text-xs text-muted-500">
             <span class="chip bg-ink-900/[0.05]">预计 {{ item.estimated_minutes }} 分钟</span>
             <span v-if="item.need_verify" class="chip bg-brand-50 text-brand-600">需辅导员核验</span>
             <span v-if="item.is_required" class="chip bg-ink-900/[0.05]">计入完成度</span>
@@ -194,7 +194,7 @@ onMounted(load)
                   {{ m.label }}
                   <span v-if="m.required" class="text-red-500">*</span>
                 </p>
-                <p class="mt-0.5 text-[10px] text-muted-400">
+                <p class="mt-0.5 text-xs text-muted-500">
                   {{ m.accept === 'pdf' ? 'PDF 文件' : '照片或截图' }} · 不超过 8MB
                 </p>
               </div>
@@ -297,7 +297,7 @@ onMounted(load)
               {{ item.config?.pay_channel || '线上支付' }} · 已开通绿色通道的同学可跳过
             </p>
           </div>
-          <div class="flex items-center gap-2 px-4 py-3 text-[11px] text-muted-500">
+          <div class="flex items-center gap-2 px-4 py-3 text-xs text-muted-500">
             <CreditCard class="h-3.5 w-3.5 text-brand-500" />
             演示环境不发起真实支付，提交即视为缴费登记成功
           </div>
@@ -322,7 +322,7 @@ onMounted(load)
             <p class="text-[13px] font-medium text-ink-900">
               {{ item.status === 'submitted' ? '已提交，等待辅导员核验' : '该环节已完成' }}
             </p>
-            <p class="mt-0.5 text-[11px] text-muted-400">
+            <p class="mt-0.5 text-xs text-muted-500">
               {{ item.verified_at ? `核验时间 ${item.verified_at.slice(0, 16).replace('T', ' ')}` : '可在「我的」中查看处理进度' }}
             </p>
           </div>

@@ -137,7 +137,7 @@ async function submit(): Promise<void> {
             <span class="block truncate text-[13.5px] font-medium" :class="selected ? 'text-ink-900' : 'text-brand-600'">
               {{ selected?.name || '请选择你就读的学校' }}
             </span>
-            <span class="mt-0.5 block truncate text-[11px] text-muted-400">
+            <span class="mt-0.5 block truncate text-xs text-muted-500">
               {{ selected ? '点击更换学校' : '先选学校，才能匹配到你的录取名单' }}
             </span>
           </span>
@@ -168,7 +168,7 @@ async function submit(): Promise<void> {
               inputmode="numeric"
               autocomplete="off"
             />
-            <span class="mt-1 block text-[10.5px] text-muted-400">
+            <span class="mt-1 block text-[11.5px] text-muted-500">
               只用于核对身份，不保存你输入的片段
             </span>
           </label>
@@ -191,7 +191,7 @@ async function submit(): Promise<void> {
             <span class="text-[11px] leading-relaxed text-muted-500">
               我已阅读并同意
               <button type="button" class="text-brand-600 underline" @click="consentOpen = true">《{{ consentTitle }}》</button>
-              <span v-if="consentDoc" class="num ml-1 text-[10px] text-muted-400">v{{ consentDoc.version }}</span>
+              <span v-if="consentDoc" class="num ml-1 text-xs text-muted-500">v{{ consentDoc.version }}</span>
             </span>
           </label>
 
@@ -208,7 +208,7 @@ async function submit(): Promise<void> {
           </button>
         </form>
 
-        <div class="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted-400">
+        <div class="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-500">
           <ShieldCheck class="h-3.5 w-3.5" />
           名单由学校导入，未在名单中的学号无法激活
         </div>
@@ -236,7 +236,7 @@ async function submit(): Promise<void> {
         <section class="flex max-h-[80vh] w-full flex-col rounded-t-[24px] bg-white">
           <header class="border-b border-paper-line/70 px-5 py-4">
             <h2 class="text-[15px] font-semibold text-ink-900">{{ consentTitle }}</h2>
-            <p class="num mt-0.5 text-[10.5px] text-muted-400">
+            <p class="num mt-0.5 text-[11.5px] text-muted-500">
               版本 {{ consentDoc?.version || '—' }} · 更新于 {{ consentDoc?.updated_at || '—' }}
             </p>
           </header>

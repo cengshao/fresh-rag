@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -32,7 +33,10 @@ async def main() -> int:
 
         r = await client.post(
             "/api/v1/admin/auth/login",
-            json={"username": "admin", "password": "Admin@12345"},
+            json={
+                "username": os.getenv("SMOKE_ADMIN_USER", "admin"),
+                "password": os.getenv("SMOKE_ADMIN_PASSWORD", "Admin@12345"),
+            },
         )
         if r.status_code != 200:
             print("登录失败", r.status_code, r.text[:400])
@@ -41,11 +45,24 @@ async def main() -> int:
         auth = {"Authorization": f"Bearer {token}"}
         show("管理员登录", {"status": r.status_code, "expires_in": r.json()["expires_in"]})
 
+        # 平台超管需要显式选择学校，否则 /admin/school/* 的租户上下文为空
+        schools = (await client.get("/api/v1/admin/schools", headers=auth)).json()
+        school_code = os.getenv("SMOKE_SCHOOL_CODE", "QZTC")
+        target = next(
+            (s for s in schools if s.get("code") == school_code),
+            schools[0] if schools else None,
+        )
+        school_id = target["id"] if target else None
+        if school_id:
+            auth["X-School-Id"] = school_id
+
         r = await client.get("/api/v1/admin/school", headers=auth)
         show("学校信息", r.json().get("name"))
 
         r = await client.get("/api/v1/admin/school/campuses/all", headers=auth)
         campuses = r.json()
+        if isinstance(campuses, dict):
+            campuses = campuses.get("items", [])
         show("校区", [(c["name"], c["id"]) for c in campuses])
         campus_id = campuses[0]["id"]
 
@@ -83,7 +100,12 @@ async def main() -> int:
 
         r = await client.post(
             "/api/v1/student/auth/login",
-            json={"student_no": "2026010101", "password": "010101Qm", "consent": True},
+            json={
+                "school_id": school_id,
+                "student_no": os.getenv("SMOKE_STUDENT_NO", "202601Q001"),
+                "password": os.getenv("SMOKE_STUDENT_PWD", "01Q001Qm"),
+                "consent": True,
+            },
         )
         if r.status_code != 200:
             print("学生登录失败", r.status_code, r.text[:400])
@@ -116,8 +138,14 @@ async def main() -> int:
             )
             show(f"提交环节 {target['name']}", {"status": r.status_code, "percent": r.json().get("percent")})
 
-        r = await client.get("/api/v1/public/map", params={"campus_id": campus_id})
+        r = await client.get(
+            "/api/v1/public/map",
+            params={"campus_id": campus_id, "school_id": school_id},
+        )
         mp = r.json()
+        if "points" not in mp:
+            print("[FAIL] 地图接口返回异常", r.status_code, mp)
+            return 1
         show("地图数据", {"points": len(mp["points"]), "routes": len(mp["routes"])})
 
         r = await client.get("/api/v1/admin/system/dashboard", headers=auth, params={"campus_id": campus_id})

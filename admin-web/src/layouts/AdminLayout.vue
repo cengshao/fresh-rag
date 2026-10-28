@@ -3,11 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   BarChart3, BedDouble, BellRing, BookOpen, Building2, ChevronDown, ClipboardList, GitBranch,
-  LayoutDashboard, LogOut, Map as MapIcon, Megaphone, Menu, Monitor, Network,
-  PanelLeftClose, QrCode, School, ShieldCheck, Users,
+  HelpCircle, LayoutDashboard, LogOut, Map as MapIcon, Megaphone, Menu, Monitor, Network,
+  PanelLeftClose, QrCode, School, ShieldCheck, Trash2, Users,
 } from 'lucide-vue-next'
+import HelpCenter from '@/components/HelpCenter.vue'
 import SchoolSwitcher from '@/components/SchoolSwitcher.vue'
-import { auth, displayName, logout, roleName } from '@/lib/auth'
+import { auth, displayName, hasPerm, logout, roleName } from '@/lib/auth'
 import { campusState, currentCampus, loadCampuses, setCampus } from '@/lib/campus'
 import { currentSchool, hasSchool, isPlatformAdmin, loadSchools } from '@/lib/school'
 import { toast } from '@/lib/toast'
@@ -16,6 +17,7 @@ const route = useRoute()
 const router = useRouter()
 const collapsed = ref(false)
 const menuOpen = ref(false)
+const helpOpen = ref(false)
 
 const PLATFORM_PATHS = ['/platform', '/schools']
 
@@ -24,63 +26,72 @@ const groups = [
     label: '平台运营',
     platformOnly: true,
     items: [
-      { to: '/platform', label: '平台总览', icon: LayoutDashboard, hint: '跨校汇总与状态' },
-      { to: '/schools', label: '学校管理', icon: Building2, hint: '建校、启停与配置克隆' },
+      { to: '/platform', label: '平台总览', icon: LayoutDashboard, hint: '跨校汇总与状态', perms: [] },
+      { to: '/schools', label: '学校管理', icon: Building2, hint: '建校、启停与配置克隆', perms: [] },
     ],
   },
   {
     label: '本校运营',
     platformOnly: false,
-    items: [{ to: '/', label: '数据概览', icon: LayoutDashboard, hint: '报到进度与系统状态' }],
+    items: [{ to: '/', label: '数据概览', icon: LayoutDashboard, hint: '报到进度与系统状态', perms: [] }],
   },
   {
     label: '学校配置',
     platformOnly: false,
     items: [
-      { to: '/school', label: '学校信息', icon: School, hint: '校名、校区与报到时间' },
-      { to: '/org', label: '组织架构', icon: Network, hint: '院系、专业、宿舍、报到点' },
+      { to: '/school', label: '学校信息', icon: School, hint: '校名、校区与报到时间', perms: ['campus:read'] },
+      { to: '/org', label: '组织架构', icon: Network, hint: '院系、专业、宿舍、报到点', perms: ['org:read'] },
     ],
   },
   {
     label: '迎新现场',
     platformOnly: false,
     items: [
-      { to: '/checkin', label: '扫码核销', icon: QrCode, hint: '扫码或输码快速核验' },
-      { to: '/board', label: '现场大屏', icon: Monitor, hint: '实时人数与环节积压' },
-      { to: '/dorm', label: '宿舍床位', icon: BedDouble, hint: '床位占用与分配' },
-      { to: '/requests', label: '申请与接站', icon: ClipboardList, hint: '绿色通道审批与接站名单' },
-      { to: '/reports', label: '报表与预警', icon: BarChart3, hint: '完成率与未报到名单' },
-      { to: '/messages', label: '消息与催办', icon: BellRing, hint: '群发通知与催办' },
+      { to: '/checkin', label: '扫码核销', icon: QrCode, hint: '扫码或输码快速核验', perms: ['student:review'] },
+      { to: '/board', label: '现场大屏', icon: Monitor, hint: '实时人数与环节积压', perms: ['student:read'] },
+      { to: '/dorm', label: '宿舍床位', icon: BedDouble, hint: '床位占用与分配', perms: ['dorm:read'] },
+      { to: '/requests', label: '申请与接站', icon: ClipboardList, hint: '绿色通道审批与接站名单', perms: ['student:read'] },
+      { to: '/reports', label: '报表与预警', icon: BarChart3, hint: '完成率与未报到名单', perms: ['student:read'] },
+      { to: '/messages', label: '消息与催办', icon: BellRing, hint: '群发通知与催办', perms: ['student:read'] },
     ],
   },
   {
     label: '迎新业务',
     platformOnly: false,
     items: [
-      { to: '/flows', label: '迎新流程', icon: GitBranch, hint: '编排环节与依赖' },
-      { to: '/map', label: '校园地图', icon: MapIcon, hint: '点位、路线与导航' },
-      { to: '/students', label: '新生管理', icon: Users, hint: '名单、进度与审核' },
+      { to: '/flows', label: '迎新流程', icon: GitBranch, hint: '编排环节与依赖', perms: ['flow:read'] },
+      { to: '/map', label: '校园地图', icon: MapIcon, hint: '点位、路线与导航', perms: ['map:read'] },
+      { to: '/students', label: '新生管理', icon: Users, hint: '名单、进度与审核', perms: ['student:read'] },
     ],
   },
   {
     label: '智能服务',
     platformOnly: false,
     items: [
-      { to: '/knowledge', label: '知识库', icon: BookOpen, hint: '文档索引与问答测试' },
-      { to: '/notices', label: '公告与 FAQ', icon: Megaphone, hint: '对外信息发布' },
+      { to: '/knowledge', label: '知识库', icon: BookOpen, hint: '文档索引与问答测试', perms: ['knowledge:read'] },
+      { to: '/notices', label: '公告与 FAQ', icon: Megaphone, hint: '对外信息发布', perms: ['notice:read'] },
     ],
   },
   {
     label: '系统',
     platformOnly: false,
     items: [
-      { to: '/system', label: '账号与审计', icon: ShieldCheck, hint: '角色权限与操作留痕' },
+      { to: '/system', label: '账号与审计', icon: ShieldCheck, hint: '角色权限与操作留痕', perms: ['system:read'] },
+      { to: '/recycle', label: '回收站', icon: Trash2, hint: '恢复误删的点位、路线和公告', perms: ['school:write'] },
     ],
   },
 ]
 
 const visibleGroups = computed(() =>
-  groups.filter((g) => !g.platformOnly || isPlatformAdmin.value),
+  groups
+    .filter((g) => !g.platformOnly || isPlatformAdmin.value)
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => !item.perms.length || item.perms.some((code) => hasPerm(code)),
+      ),
+    }))
+    .filter((group) => group.items.length > 0),
 )
 
 const isPlatformPage = computed(() => PLATFORM_PATHS.includes(route.path))
@@ -106,7 +117,7 @@ onMounted(async () => {
     router.replace('/platform')
     return
   }
-  if (!isPlatformPage.value && hasSchool.value) {
+  if (!isPlatformPage.value && hasSchool.value && hasPerm('campus:read')) {
     await loadCampuses()
   }
 })
@@ -188,11 +199,20 @@ function pickCampus(id: string): void {
             <h2 class="truncate text-[15px] font-semibold text-ink-900">{{ currentTitle }}</h2>
           </div>
 
+          <button
+            class="flex items-center gap-1.5 rounded-lg border border-paper-line bg-white/80 px-2.5 py-1.5 text-[12.5px] text-slateish-500 transition hover:border-brand-200 hover:text-brand-600"
+            title="帮助中心：快速开始、术语表、常见问题"
+            @click="helpOpen = true"
+          >
+            <HelpCircle class="h-3.5 w-3.5" />
+            <span class="hidden sm:inline">帮助</span>
+          </button>
+
           <!-- 学校切换（仅平台超管） -->
           <SchoolSwitcher v-if="isPlatformAdmin" />
 
           <!-- 校区切换 -->
-          <div v-if="!isPlatformPage && campusState.items.length" class="relative">
+          <div v-if="!isPlatformPage && hasPerm('campus:read') && campusState.items.length" class="relative">
             <select
               :value="currentCampus?.id || ''"
               class="cursor-pointer appearance-none rounded-lg border border-paper-line bg-white/80 py-1.5 pl-8 pr-8 text-[13px] text-ink-800 transition hover:border-brand-200 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
@@ -210,7 +230,7 @@ function pickCampus(id: string): void {
             </div>
             <div class="leading-tight">
               <p class="text-[13px] font-medium text-ink-900">{{ displayName }}</p>
-              <p class="text-[10px] text-slateish-400">{{ roleName }}</p>
+              <p class="text-xs text-slateish-500">{{ roleName }}</p>
             </div>
             <button
               class="ml-1 rounded-md p-1.5 text-slateish-400 transition hover:bg-red-50 hover:text-red-500"
@@ -252,7 +272,9 @@ function pickCampus(id: string): void {
         </RouterView>
       </main>
 
-      <footer class="border-t border-paper-line/70 px-7 py-4 text-[11px] text-slateish-400">
+      <HelpCenter v-model="helpOpen" />
+
+      <footer class="border-t border-paper-line/70 px-7 py-4 text-xs text-slateish-500">
         <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
           <span>迎新中枢 v1.0 · 配置化迎新流程与 RAG 智能问答</span>
           <span class="flex items-center gap-1.5">

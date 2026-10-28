@@ -105,6 +105,17 @@ def judge_answerability(
         return AnswerabilityDecision(False, "low_score", top_score, 0.0)
 
     query_terms = _terms(strip_org_names(question, school_name))
+
+    text_terms: set[str] = set()
+    for hit in hits[:MAX_JUDGE_HITS]:
+        text_terms |= _terms(f"{hit.heading} {hit.content}")
+
+    # 强信号先判：「我们学校的校长是谁」剥掉校名后只剩「校长」，
+    # 如果先走单实词放行分支，这类问题会永远绕过拒答。
+    unknown = _unknown_entity(question, school_name, text_terms)
+    if unknown:
+        return AnswerabilityDecision(False, "unknown_entity", top_score, 0.0)
+
     if not query_terms:
         # 全是虚词（如「怎么办」），没有可校验的实词，交给模型按上下文作答
         return AnswerabilityDecision(True, "no_content_terms", top_score, 1.0)
@@ -114,23 +125,11 @@ def judge_answerability(
             True, "insufficient_query_terms", top_score, 0.0, tuple(sorted(query_terms))
         )
 
-    text_terms: set[str] = set()
-    for hit in hits[:MAX_JUDGE_HITS]:
-        text_terms |= _terms(f"{hit.heading} {hit.content}")
-
     covered = query_terms & text_terms
     missing = query_terms - text_terms
     coverage = round(len(covered) / len(query_terms), 4)
     covered_terms = tuple(sorted(covered))
     missing_terms = tuple(sorted(missing))
-
-    # 强信号：「XX 的校长是谁」这类提问对象在语料里根本不存在。
-    # 需要它是因为「校长」的检索分同样能到 0.82，光看分数拦不住。
-    unknown = _unknown_entity(question, school_name, text_terms)
-    if unknown:
-        return AnswerabilityDecision(
-            False, "unknown_entity", top_score, coverage, covered_terms, missing_terms
-        )
 
     # 兜底：分数不高又完全没有词面命中，说明是碰巧召回
     if top_score < high and coverage < min_coverage:

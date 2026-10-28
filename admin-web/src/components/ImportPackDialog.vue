@@ -155,7 +155,7 @@ function rowTone(item: PackResult): string {
         <FileArchive v-if="file" class="h-6 w-6 text-brand-500" />
         <Upload v-else class="h-6 w-6 text-slateish-400" />
         <span v-if="file" class="text-[13px] font-medium text-ink-900">{{ file.name }}</span>
-        <span v-if="file" class="num text-[11px] text-slateish-400">{{ humanSize(file.size) }}</span>
+        <span v-if="file" class="num text-xs text-slateish-500">{{ humanSize(file.size) }}</span>
         <span v-else class="text-[12px] text-slateish-500">点击选择或拖拽 zip 到此处</span>
       </label>
 
@@ -164,7 +164,7 @@ function rowTone(item: PackResult): string {
           <input v-model="update" type="checkbox" class="mt-0.5" />
           <span>
             <span class="block text-[12px] font-medium text-ink-800">覆盖已存在的学校</span>
-            <span class="block text-[11px] text-slateish-400">不勾选时已存在的学校整体跳过</span>
+            <span class="block text-xs text-slateish-500">不勾选时已存在的学校整体跳过</span>
           </span>
         </label>
         <label class="block rounded-lg border border-paper-line px-3 py-2.5">
@@ -180,7 +180,7 @@ function rowTone(item: PackResult): string {
 
       <!-- 结果 -->
       <div v-if="response" class="space-y-2">
-        <div class="flex flex-wrap items-center gap-3 rounded-lg bg-paper-soft px-3 py-2 text-[11px] text-slateish-500">
+        <div class="flex flex-wrap items-center gap-3 rounded-lg bg-paper-soft px-3 py-2 text-xs text-slateish-500">
           <span>数据包 {{ response.packages }} 所</span>
           <span>文件 {{ response.files }} 个</span>
           <span>新增 {{ totals.created }}</span>
@@ -200,13 +200,13 @@ function rowTone(item: PackResult): string {
               {{ PACK_STATUS_LABEL[item.status] }}
             </span>
             <span class="text-[13px] font-medium text-ink-900">{{ item.name || item.code }}</span>
-            <span class="num text-[10px] text-slateish-400">{{ item.code }}</span>
+            <span class="num text-xs text-slateish-500">{{ item.code }}</span>
             <span v-if="hasWarnings(item)" class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">
               有待确认项
             </span>
           </div>
-          <p class="mt-1 text-[11px] text-slateish-500">{{ validationHint(item) }}</p>
-          <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slateish-400">
+          <p class="mt-1 text-xs text-slateish-500">{{ validationHint(item) }}</p>
+          <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slateish-500">
             <span v-for="(section, name) in item.sections" :key="name" class="num">
               {{ name }} {{ sectionText(section) || '—' }}
             </span>

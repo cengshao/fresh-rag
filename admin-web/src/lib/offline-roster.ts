@@ -8,6 +8,7 @@
  */
 
 import { ApiError, api } from './api'
+import { auth } from './auth'
 
 export interface RosterNode {
   node_id: string
@@ -55,6 +56,10 @@ const QUEUE_KEY = 'fresh_checkin_queue'
  * 会在 A 校的核销台上查出 B 校学生——既是数据泄漏，也会导致核验落到错误学校。
  */
 function scope(): string {
+  // 优先用当前登录账号的学校：fresh_admin_school 只在平台超管切校时写入，
+  // 学校管理员登录时为空，会让不同学校复用同一份缓存。
+  const sid = auth.user?.school_id
+  if (sid) return sid
   return localStorage.getItem('fresh_admin_school') || 'default'
 }
 
@@ -167,12 +172,18 @@ export async function flushQueue(): Promise<{ ok: number; failed: number; remain
       await api.post('/admin/checkin/confirm', {
         student_id: item.student_id,
         node_id: item.node_id,
-        method: item.method,
-        jti: item.jti,
+        // 离线队列里的码早已过期，按人工核验补传，服务端会记 verified_by_code=false
+        method: 'manual',
+        token: '',
       })
       ok += 1
     } catch (err) {
       if (isNetworkError(err)) {
+        rest.push(item)
+        continue
+      }
+      // 令牌过期/无权限时不能丢队列：重新登录后应继续补传
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
         rest.push(item)
         continue
       }

@@ -269,7 +269,7 @@ onMounted(loadRefs)
         @changed="loadRefs"
       />
 
-      <p class="mt-3 flex items-center gap-1.5 text-[11px] text-slateish-400">
+      <p class="mt-3 flex items-center gap-1.5 text-xs text-slateish-500">
         <MapPinned class="h-3 w-3" />
         已配置 {{ points.length }} 个报到点，地图点位分类：{{ Object.values(POINT_CATEGORY).slice(0, 6).join(' / ') }} 等
       </p>

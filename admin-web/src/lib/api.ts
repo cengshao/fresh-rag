@@ -6,17 +6,48 @@ export const API_BASE: string = import.meta.env.VITE_API_BASE || '/api/v1'
 const TOKEN_KEY = 'fresh_admin_token'
 const REFRESH_KEY = 'fresh_admin_refresh'
 
+export interface FieldError {
+  field: string
+  msg: string
+}
+
 export class ApiError extends Error {
   code: string
   status: number
   detail: unknown
+  requestId: string
+  fieldErrors: Record<string, string>
 
-  constructor(message: string, code = 'ERROR', status = 0, detail: unknown = null) {
+  constructor(
+    message: string,
+    code = 'ERROR',
+    status = 0,
+    detail: unknown = null,
+    requestId = '',
+    fieldErrors: Record<string, string> = {},
+  ) {
     super(message)
     this.code = code
     this.status = status
     this.detail = detail
+    this.requestId = requestId
+    this.fieldErrors = fieldErrors
   }
+}
+
+/** 从后端 422 的 detail 中提取“字段 -> 中文原因”，供表单高亮使用。 */
+export function parseFieldErrors(detail: unknown): Record<string, string> {
+  if (!Array.isArray(detail)) return {}
+  const result: Record<string, string> = {}
+  for (const item of detail) {
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const rawField = String(row.field || '')
+    const field = rawField.split('.').filter(Boolean).pop() || ''
+    const msg = String(row.msg || '').trim()
+    if (field && msg && !result[field]) result[field] = msg
+  }
+  return result
 }
 
 export function getToken(): string {
@@ -132,7 +163,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   } catch (err) {
     failure = err
     console.error('[api] 网络请求失败', path, err)
-    throw new ApiError('网络连接失败，请检查后端服务是否启动', 'NETWORK_ERROR', 0, err)
+    throw new ApiError('网络连接异常，请检查网络后重试；若持续失败请联系管理员', 'NETWORK_ERROR', 0, err)
   }
 
   // 登录接口的 401 是「账号或密码错误」，不要当成令牌过期处理
@@ -170,6 +201,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       code,
       res.status,
       obj.detail ?? null,
+      typeof obj.request_id === 'string' ? obj.request_id : '',
+      parseFieldErrors(obj.detail),
     )
   }
   return payload as T
@@ -181,14 +214,44 @@ export const api = {
   put: <T>(path: string, body?: unknown, query?: Query) => request<T>(path, { method: 'PUT', body, query }),
   del: <T>(path: string, query?: Query) => request<T>(path, { method: 'DELETE', query }),
   upload: <T>(path: string, form: FormData) => request<T>(path, { method: 'POST', body: form }),
+  async downloadUpload(path: string, form: FormData, filename = 'download.csv'): Promise<void> {
+    const doFetch = (): Promise<Response> => {
+      const token = getToken()
+      return fetch(buildUrl(path), {
+        method: 'POST',
+        body: form,
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...tenantHeaders(),
+        },
+      })
+    }
+    let res = await doFetch()
+    if (res.status === 401 && (await tryRefresh())) res = await doFetch()
+    if (!res.ok) throw new ApiError('下载失败', 'DOWNLOAD_ERROR', res.status)
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  },
   async download(path: string, query?: Query, filename = 'download.xlsx'): Promise<void> {
-    const token = getToken()
-    const res = await fetch(buildUrl(path, query), {
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...tenantHeaders(),
-      },
-    })
+    const doFetch = (): Promise<Response> => {
+      const token = getToken()
+      return fetch(buildUrl(path, query), {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...tenantHeaders(),
+        },
+      })
+    }
+    let res = await doFetch()
+    // 导出也走单飞刷新：否则令牌过期时用户只看到「下载失败」
+    if (res.status === 401 && (await tryRefresh())) {
+      res = await doFetch()
+    }
     if (!res.ok) throw new ApiError('下载失败', 'DOWNLOAD_ERROR', res.status)
     const blob = await res.blob()
     const url = URL.createObjectURL(blob)

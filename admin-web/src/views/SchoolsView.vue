@@ -182,7 +182,7 @@ onMounted(load)
                 <p class="truncate text-[14px] font-semibold text-ink-900">{{ s.name }}</p>
                 <Lock v-if="s.status === 'suspended' || s.status === 'archived'" class="h-3 w-3 shrink-0 text-slate-400" />
               </div>
-              <p class="num mt-0.5 truncate text-[11px] text-slateish-400">
+              <p class="num mt-0.5 truncate text-xs text-slateish-500">
                 {{ s.code }} · {{ s.short_name || s.name }}
               </p>
             </div>
@@ -238,19 +238,19 @@ onMounted(load)
 
           <dl class="mt-3.5 grid grid-cols-4 gap-1 border-t border-paper-line/60 pt-3">
             <div>
-              <dt class="text-[10px] text-slateish-400">校区</dt>
+              <dt class="text-xs text-slateish-500">校区</dt>
               <dd class="num text-[15px] font-semibold text-ink-900">{{ s.campus_count ?? 0 }}</dd>
             </div>
             <div>
-              <dt class="text-[10px] text-slateish-400">院系</dt>
+              <dt class="text-xs text-slateish-500">院系</dt>
               <dd class="num text-[15px] font-semibold text-ink-900">{{ s.department_count ?? 0 }}</dd>
             </div>
             <div>
-              <dt class="text-[10px] text-slateish-400">新生</dt>
+              <dt class="text-xs text-slateish-500">新生</dt>
               <dd class="num text-[15px] font-semibold text-ink-900">{{ s.student_count ?? 0 }}</dd>
             </div>
             <div>
-              <dt class="text-[10px] text-slateish-400">文档</dt>
+              <dt class="text-xs text-slateish-500">文档</dt>
               <dd class="num text-[15px] font-semibold text-ink-900">{{ s.document_count ?? 0 }}</dd>
             </div>
           </dl>

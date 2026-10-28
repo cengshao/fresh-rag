@@ -91,7 +91,7 @@ onMounted(load)
           <ChevronRight class="mt-0.5 h-4 w-4 shrink-0 text-muted-300" />
         </div>
         <p class="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-500">{{ n.summary }}</p>
-        <p class="mt-1.5 text-[10px] text-muted-400">{{ relativeTime(n.published_at) }}</p>
+        <p class="mt-1.5 text-xs text-muted-500">{{ relativeTime(n.published_at) }}</p>
       </button>
       <p v-if="!notices.length && !loading" class="py-10 text-center text-[12px] text-muted-400">暂无公告</p>
     </section>
@@ -128,11 +128,11 @@ onMounted(load)
             <div class="mb-3 flex items-start justify-between gap-3">
               <div>
                 <h2 class="text-[17px] font-semibold leading-snug text-ink-900">{{ detail.title }}</h2>
-                <p class="mt-1 text-[10.5px] text-muted-400">
+                <p class="mt-1 text-[11.5px] text-muted-500">
                   {{ detail.author_name || '学生工作处' }} · {{ relativeTime(detail.published_at) }}
                 </p>
               </div>
-              <button class="shrink-0 rounded-lg bg-paper-soft px-2 py-1 text-[11px] text-muted-500" @click="detail = null">
+              <button class="shrink-0 rounded-lg bg-paper-soft px-2 py-1 text-xs text-muted-500" @click="detail = null">
                 关闭
               </button>
             </div>

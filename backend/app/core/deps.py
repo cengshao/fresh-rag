@@ -10,12 +10,31 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AuthError, PermissionError_, SchoolSuspendedError
+from app.core.config import settings
+from app.core.exceptions import (
+    AuthError,
+    PasswordChangeRequiredError,
+    PermissionError_,
+    SchoolSuspendedError,
+)
 from app.core.security import decode_token, password_version
+from app.core.token_store import is_revoked
 from app.db.session import get_db
 from app.models import School, Student, User
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+# 未改密时仍可访问的接口：查看本人信息、改密、登出、权限字典
+_PASSWORD_CHANGE_WHITELIST = (
+    f"{settings.API_V1_PREFIX}/admin/auth/me",
+    f"{settings.API_V1_PREFIX}/admin/auth/change-password",
+    f"{settings.API_V1_PREFIX}/admin/auth/logout",
+    f"{settings.API_V1_PREFIX}/admin/auth/permissions",
+)
+
+
+def _password_change_allowed(path: str) -> bool:
+    return path.rstrip("/") in _PASSWORD_CHANGE_WHITELIST
 
 
 def _extract_token(request: Request, credentials: HTTPAuthorizationCredentials | None) -> str | None:
@@ -48,7 +67,18 @@ async def get_current_user(
     # 改密后旧令牌立即失效
     if payload.get("pv") != password_version(user.password_hash):
         raise AuthError("密码已变更，请重新登录")
+    # 登出/轮换后的令牌进入吊销表
+    if await is_revoked(payload.get("jti")):
+        raise AuthError("登录状态已失效，请重新登录")
+    # 首次登录或被重置密码后，除白名单外一律先改密
+    if (
+        user.must_change_password
+        and settings.ENFORCE_PASSWORD_CHANGE
+        and not _password_change_allowed(request.url.path)
+    ):
+        raise PasswordChangeRequiredError()
     request.state.user = user
+    request.state.token_payload = payload
     return user
 
 
@@ -111,9 +141,12 @@ async def get_current_student(
         raise AuthError("账号不存在或已被停用")
     if payload.get("pv") != password_version(student.password_hash):
         raise AuthError("密码已变更，请重新登录")
+    if await is_revoked(payload.get("jti")):
+        raise AuthError("登录状态已失效，请重新登录")
     if school_status not in ("active", "trial"):
         raise SchoolSuspendedError()
     request.state.student = student
+    request.state.token_payload = payload
     return student
 
 

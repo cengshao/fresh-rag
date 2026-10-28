@@ -17,7 +17,7 @@ const emit = defineEmits<{ ask: [string]; more: [] }>()
     <div class="flex items-center gap-1.5">
       <Sparkles class="h-3.5 w-3.5 text-teal-500 i-inline" :stroke-width="2" />
       <h3 class="flex-1 text-[12.5px] font-semibold text-ink-900">大家都在问</h3>
-      <button class="tap text-[10.5px] text-muted-400" @click="emit('more')">去提问</button>
+      <button class="tap text-[11.5px] text-muted-500" @click="emit('more')">去提问</button>
     </div>
 
     <div class="mt-2 grid grid-cols-2 gap-1.5">
@@ -29,7 +29,7 @@ const emit = defineEmits<{ ask: [string]; more: [] }>()
       >
         <span class="line-clamp-2 text-[10.5px] leading-[1.5] text-ink-800 pretty">{{ faq.question }}</span>
       </button>
-      <p v-if="!items.length" class="col-span-2 py-4 text-center text-[11px] text-muted-400">
+      <p v-if="!items.length" class="col-span-2 py-4 text-center text-xs text-muted-500">
         还没有热门问题
       </p>
     </div>

@@ -178,7 +178,7 @@ async function submit(): Promise<void> {
             <span class="block truncate text-[13.5px] font-medium" :class="selected ? 'text-ink-900' : 'text-brand-600'">
               {{ selected?.name || '请选择学校' }}
             </span>
-            <span class="mt-0.5 block truncate text-[11px] text-muted-400">
+            <span class="mt-0.5 block truncate text-xs text-muted-500">
               {{ selected ? `${selected.short_name || selected.code} · 点击更换` : '搜索校名后选择，可记住选择结果' }}
             </span>
           </span>
@@ -229,7 +229,7 @@ async function submit(): Promise<void> {
               <button type="button" class="text-brand-600 underline" @click="consentOpen = true">
                 《个人信息处理告知》
               </button>
-              <span v-if="consentDoc" class="num ml-1 text-[10px] text-muted-400">v{{ consentDoc.version }}</span>
+              <span v-if="consentDoc" class="num ml-1 text-xs text-muted-500">v{{ consentDoc.version }}</span>
               ，同意学校为办理报到采集身份证号、联系方式等必要信息。
             </span>
           </label>
@@ -255,7 +255,7 @@ async function submit(): Promise<void> {
           </button>
         </form>
 
-        <div class="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted-400">
+        <div class="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-500">
           <ShieldCheck class="h-3.5 w-3.5" />
           信息仅用于迎新业务，全程加密存储
         </div>
@@ -275,7 +275,7 @@ async function submit(): Promise<void> {
         </p>
       </div>
 
-      <p class="mt-6 text-center text-[10px] text-muted-400">
+      <p class="mt-6 text-center text-xs text-muted-500">
         共 {{ schools.length }} 所学校接入 · 登录即代表你已了解报到流程与材料要求
       </p>
     </div>
@@ -300,7 +300,7 @@ async function submit(): Promise<void> {
               <h2 class="text-[15px] font-semibold text-ink-900">
                 {{ consentDoc?.title || '个人信息处理告知' }}
               </h2>
-              <p class="num mt-0.5 text-[10.5px] text-muted-400">
+              <p class="num mt-0.5 text-[11.5px] text-muted-500">
                 版本 {{ consentDoc?.version || '—' }} · 更新于 {{ consentDoc?.updated_at || '—' }}
               </p>
             </div>

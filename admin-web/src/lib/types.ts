@@ -10,6 +10,7 @@ export type FieldType =
   | 'color'
   | 'password'
   | 'tags'
+  | 'image'
 
 export interface FieldOption {
   label: string
@@ -32,6 +33,10 @@ export interface FieldSpec {
   step?: number
   suffix?: string
   disabled?: boolean
+  /** 技术参数，默认折叠在“高级设置”里，避免非技术用户误填 */
+  advanced?: boolean
+  /** type=image 时传给后端的上传用途：logo | cover | base_map */
+  uploadKind?: string
 }
 
 export interface ColumnSpec {
@@ -60,6 +65,16 @@ export interface Campus {
   map_min_lat: number | null
   map_max_lng: number | null
   map_max_lat: number | null
+  /** 这批边界属于哪张底图；与 base_map_image 不一致表示换图后待校准 */
+  map_calibrated_image: string
+  /** 上一次校准的快照，用于一键还原 */
+  map_prev_bounds: {
+    image: string
+    min_lng: number
+    min_lat: number
+    max_lng: number
+    max_lat: number
+  } | null
   guide_text: string
   is_main: boolean
   is_active: boolean

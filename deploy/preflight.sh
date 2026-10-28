@@ -30,6 +30,16 @@ if [ -f .env ]; then
     check_var POSTGRES_PASSWORD "请替换为强随机密码"
     check_var SECRET_KEY "请替换为64位随机字符串"
     check_var FIELD_ENCRYPT_KEY ""
+    check_var DEFAULT_ADMIN_PASSWORD "请替换为强密码"
+    check_var TRUSTED_PROXIES ""
+    check_var STUDENT_REQUIRE_ACTIVATION "true"
+    check_var ENFORCE_PASSWORD_CHANGE "true"
+
+    SECRET_VAL=$(grep -E '^SECRET_KEY=' .env | head -1 | cut -d= -f2- || true)
+    if [ "${#SECRET_VAL}" -lt 32 ]; then fail "SECRET_KEY 长度不足 32 位"; fi
+    if echo "$SECRET_VAL" | grep -q '[^ -~]'; then
+        fail "SECRET_KEY 含非 ASCII 字符（多半是未替换的中文占位符）"
+    fi
     ENV_VAL=$(grep -E '^ENV=' .env | cut -d= -f2- || true)
     [ "$ENV_VAL" = "prod" ] && ok "ENV=prod" || fail "ENV 不是 prod（当前：$ENV_VAL）"
     DOCS=$(grep -E '^DOCS_ENABLED=' .env | cut -d= -f2- || true)

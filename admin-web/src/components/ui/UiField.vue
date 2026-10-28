@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { api } from '@/lib/api'
+import { reportError, toast } from '@/lib/toast'
 import type { FieldSpec } from '@/lib/types'
 
 const props = defineProps<{
@@ -25,6 +27,43 @@ const tagText = computed({
 
 function update(v: unknown): void {
   emit('update:modelValue', v)
+}
+
+const uploading = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+const preview = computed(() => String(props.modelValue || '').trim())
+
+function pickImage(): void {
+  fileInput.value?.click()
+}
+
+async function onImagePicked(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    toast.error('格式不支持', '请上传 JPG、PNG 或 WebP 图片')
+    return
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    toast.error('图片过大', '单张不能超过 8MB')
+    return
+  }
+
+  uploading.value = true
+  try {
+    const form = new FormData()
+    form.append('kind', props.field.uploadKind || 'base_map')
+    form.append('file', file)
+    const res = await api.upload<{ url: string }>('/admin/school/assets', form)
+    update(res.url)
+    toast.success('图片已上传', '保存表单后生效')
+  } catch (err) {
+    reportError(err, '上传图片失败')
+  } finally {
+    uploading.value = false
+  }
 }
 </script>
 
@@ -85,7 +124,7 @@ function update(v: unknown): void {
         :placeholder="field.placeholder || '多个值用顿号分隔'"
         :class="error ? 'field-error' : ''"
       />
-      <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slateish-400">
+      <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slateish-500">
         {{ Array.isArray(modelValue) ? (modelValue as string[]).length : 0 }} 项
       </span>
     </div>
@@ -102,6 +141,39 @@ function update(v: unknown): void {
         class="field"
         @input="update(($event.target as HTMLInputElement).value)"
       />
+    </div>
+
+    <div v-else-if="type === 'image'" class="space-y-2">
+      <div class="flex items-stretch gap-2">
+        <input
+          :value="(modelValue as string) ?? ''"
+          class="field"
+          :class="error ? 'field-error' : ''"
+          :placeholder="field.placeholder || 'https://... 或点击右侧上传'"
+          @input="update(($event.target as HTMLInputElement).value)"
+        />
+        <button
+          type="button"
+          class="shrink-0 rounded-lg border border-paper-line bg-white px-3 text-[12px] font-medium text-ink-800 transition hover:border-brand-200 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+          :disabled="uploading"
+          @click.prevent.stop="pickImage"
+        >
+          {{ uploading ? '上传中' : '上传图片' }}
+        </button>
+      </div>
+      <input
+        ref="fileInput"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        class="hidden"
+        @change="onImagePicked"
+      />
+      <div v-if="preview" class="overflow-hidden rounded-lg border border-paper-line bg-paper-soft">
+        <img :src="preview" alt="图片预览" class="block h-32 w-full object-contain" />
+      </div>
+      <p class="text-[11px] leading-relaxed text-slateish-400">
+        支持 JPG/PNG/WebP，单张不超过 8MB；上传成功后自动填入地址。
+      </p>
     </div>
 
     <div v-else class="relative">
@@ -127,7 +199,7 @@ function update(v: unknown): void {
       />
       <span
         v-if="field.suffix"
-        class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slateish-400"
+        class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slateish-500"
       >
         {{ field.suffix }}
       </span>

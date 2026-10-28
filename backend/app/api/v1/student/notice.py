@@ -32,7 +32,9 @@ async def notice_detail(
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ):
-    return await public_notice_detail(notice_id=notice_id, db=db)
+    return await public_notice_detail(
+        notice_id=notice_id, school_id=student.school_id, db=db
+    )
 
 
 @router.get("/faqs/list", summary="常见问题")

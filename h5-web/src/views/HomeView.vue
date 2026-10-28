@@ -176,7 +176,7 @@ onMounted(load)
                     }"
                   />
                   <span class="min-w-0 flex-1 truncate text-[12px] text-ink-800">{{ item.name }}</span>
-                  <span class="shrink-0 text-[10.5px] text-muted-400">
+                  <span class="shrink-0 text-[11.5px] text-muted-500">
                     {{ PROGRESS[item.status]?.label || item.status }}
                   </span>
                 </button>
@@ -187,6 +187,6 @@ onMounted(load)
       </div>
     </section>
 
-    <p v-if="loading" class="py-6 text-center text-[11px] text-muted-400">正在加载报到信息…</p>
+    <p v-if="loading" class="py-6 text-center text-xs text-muted-500">正在加载报到信息…</p>
   </div>
 </template>

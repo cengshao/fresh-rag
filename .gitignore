@@ -44,8 +44,22 @@ h5login.yaml
 # 导入报告（生成物）
 import-report.csv
 
+# 本地演示与大体积验收产物（只保留报告与自检图）
+login.yaml
+results/e2e-20261026/
+results/admin-flow-demo/
+results/student-flow-demo/
+results/ui-refresh-20261026/
+
 # 数据库/知识库接入备份
 backups/
+
+# Playwright 运行态（登录态、trace 与报告不入库）
+admin-web/e2e/.auth/
+admin-web/test-results/
+admin-web/playwright-report/
+results/e2e-20261026/playwright-artifacts/
+results/e2e-20261026/fixtures.json
 
 # IDE 助手数据与覆盖率产物
 .codebuddy/
@@ -56,6 +70,9 @@ coverage.xml
 
 # 运行日志
 *.log
+# 审查证据需要随报告提交
+!results/review-*/*.log
+!results/review-*/*.txt
 
 # 根目录调试截图（子目录里的资源图不受影响）
 /*.png
@@ -64,3 +81,4 @@ coverage.xml
 # 生成脚本：python datasets/tools/build_download_packs.py
 下载/
 
+results/run-logs/*.pid

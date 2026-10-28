@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.deps import require_perms
+from app.core.exceptions import NotFoundError
 from app.core.pagination import Page, PageParams
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
@@ -232,12 +233,19 @@ async def mark_feedback(
     message_id: uuid.UUID,
     feedback: int = Query(ge=-1, le=1),
     _: User = Depends(require_perms("knowledge:read")),
+    tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    msg = (
-        await db.execute(select(ChatMessage).where(ChatMessage.id == message_id))
-    ).scalar_one_or_none()
-    if msg:
-        msg.feedback = feedback
-        await db.commit()
+    stmt = (
+        select(ChatMessage)
+        .join(ChatSession, ChatSession.id == ChatMessage.session_id)
+        .where(ChatMessage.id == message_id)
+    )
+    if tenant.school_id is not None:
+        stmt = stmt.where(ChatSession.school_id == tenant.school_id)
+    msg = (await db.execute(stmt)).scalar_one_or_none()
+    if msg is None:
+        raise NotFoundError("问答记录不存在")
+    msg.feedback = feedback
+    await db.commit()
     return Message(message="已记录反馈")

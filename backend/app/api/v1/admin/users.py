@@ -9,10 +9,15 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import require_perms
-from app.core.exceptions import ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import (
+    ConflictError,
+    NotFoundError,
+    PermissionError_,
+    ValidationError,
+)
 from app.core.pagination import Page, PageParams
 from app.core.security import hash_password, password_strength_error
-from app.core.tenant import TenantContext, get_tenant
+from app.core.tenant import TenantContext, get_platform_admin, get_tenant
 from app.db.session import get_db
 from app.models import Permission, Role, User
 from app.schemas.common import Message
@@ -44,6 +49,31 @@ async def _load_user(db: AsyncSession, tenant: TenantContext, user_id: uuid.UUID
     if user is None:
         raise NotFoundError("账号不存在")
     return user
+
+
+async def _load_role(db: AsyncSession, role_id: uuid.UUID | None) -> Role | None:
+    if role_id is None:
+        return None
+    role = (await db.execute(select(Role).where(Role.id == role_id))).scalar_one_or_none()
+    if role is None:
+        raise NotFoundError("角色不存在")
+    return role
+
+
+def _assert_role_assignable(operator: User, role: Role | None) -> None:
+    """禁止越级授权：非平台超管不能分配平台超管角色，也不能授予自己没有的权限。"""
+    if role is None or operator.is_platform_admin:
+        return
+    if role.code == "super_admin":
+        raise PermissionError_("不能分配平台超级管理员角色")
+    granted = operator.permission_codes
+    if "*" in granted:
+        return
+    extra = {p.code for p in role.permissions} - granted
+    if extra:
+        raise PermissionError_(
+            "不能授予自己不具备的权限：" + "、".join(sorted(extra))
+        )
 
 
 @router.get("", response_model=Page[UserOut], summary="管理员列表")
@@ -94,6 +124,7 @@ async def create_user(
     data = payload.model_dump(exclude={"password"})
     data["school_id"] = tenant.school_id
     data["is_superuser"] = False
+    _assert_role_assignable(operator, await _load_role(db, payload.role_id))
     user = User(**data, password_hash=hash_password(payload.password))
     db.add(user)
     await log_action(
@@ -118,7 +149,10 @@ async def update_user(
     user = await _load_user(db, tenant, user_id)
     if user.is_superuser and payload.is_active is False:
         raise ValidationError("不能停用超级管理员")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if "role_id" in updates:
+        _assert_role_assignable(operator, await _load_role(db, updates["role_id"]))
+    for k, v in updates.items():
         setattr(user, k, v)
     await log_action(db, action="update", module="system", target=user.username, user=operator, request=request)
     await db.commit()
@@ -195,7 +229,7 @@ async def list_roles(
 async def create_role(
     payload: RoleCreate,
     request: Request,
-    operator: User = Depends(require_perms("system:write")),
+    operator: User = Depends(get_platform_admin),
     db: AsyncSession = Depends(get_db),
 ):
     exists = (await db.execute(select(Role).where(Role.code == payload.code))).scalar_one_or_none()
@@ -225,12 +259,15 @@ async def update_role(
     role_id: uuid.UUID,
     payload: RoleUpdate,
     request: Request,
-    operator: User = Depends(require_perms("system:write")),
+    operator: User = Depends(get_platform_admin),
     db: AsyncSession = Depends(get_db),
 ):
     role = (await db.execute(select(Role).where(Role.id == role_id))).scalar_one_or_none()
     if role is None:
         raise NotFoundError("角色不存在")
+    # 内置 super_admin 是权限体系的锚点，任何在线修改都可能把平台锁死
+    if role.code == "super_admin":
+        raise ValidationError("平台超级管理员角色的权限不允许在线修改")
     data = payload.model_dump(exclude_unset=True, exclude={"permissions"})
     for k, v in data.items():
         setattr(role, k, v)

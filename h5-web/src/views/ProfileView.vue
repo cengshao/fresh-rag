@@ -118,15 +118,15 @@ onMounted(load)
       <div class="card grid grid-cols-3 divide-x divide-paper-line p-0">
         <div class="px-3 py-3.5 text-center">
           <p class="num text-[19px] font-semibold text-brand-600">{{ data?.progress_percent ?? 0 }}%</p>
-          <p class="mt-0.5 text-[10px] text-muted-400">报到完成度</p>
+          <p class="mt-0.5 text-xs text-muted-500">报到完成度</p>
         </div>
         <div class="px-3 py-3.5 text-center">
           <p class="num text-[19px] font-semibold text-emerald-600">{{ materialStats.approved }}</p>
-          <p class="mt-0.5 text-[10px] text-muted-400">材料已通过</p>
+          <p class="mt-0.5 text-xs text-muted-500">材料已通过</p>
         </div>
         <div class="px-3 py-3.5 text-center">
           <p class="num text-[19px] font-semibold text-amber-600">{{ materialStats.pending }}</p>
-          <p class="mt-0.5 text-[10px] text-muted-400">待审核</p>
+          <p class="mt-0.5 text-xs text-muted-500">待审核</p>
         </div>
       </div>
     </section>

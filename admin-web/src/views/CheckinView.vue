@@ -191,14 +191,17 @@ async function resolve(): Promise<void> {
 async function confirm(node: NodeItem): Promise<void> {
   if (!result.value) return
   confirming.value = node.node_id
+  const raw = code.value.trim()
+  const isQr = raw.startsWith('eyJ')
   try {
     const data = await api.post<{ nodes: NodeItem[]; progress_percent: number; checkin_status: string }>(
       '/admin/checkin/confirm',
       {
         student_id: result.value.student.id,
         node_id: node.node_id,
-        method: code.value.trim().startsWith('eyJ') ? 'qr' : 'code',
-        jti: result.value.jti,
+        method: isQr ? 'qr' : 'code',
+        // 扫码必须回传原始报到码：服务端验签并做一次性校验
+        token: isQr ? raw : '',
       },
     )
     result.value.nodes = data.nodes
@@ -214,8 +217,8 @@ async function confirm(node: NodeItem): Promise<void> {
         student_name: result.value.student.name,
         node_id: node.node_id,
         node_name: node.name,
-        method: code.value.trim().startsWith('eyJ') ? 'qr' : 'code',
-        jti: result.value.jti,
+        method: 'manual',
+        jti: '',
       })
       markLocalVerified(result.value.student.id, node.node_id)
       result.value.nodes = (result.value.nodes || []).map((n) =>
@@ -387,23 +390,23 @@ onBeforeUnmount(() => {
             </div>
             <div class="text-right">
               <p class="num text-[22px] font-semibold text-ink-900">{{ result.student.progress_percent }}%</p>
-              <p class="text-[11px] text-slateish-400">已完成 {{ doneCount }} 个环节</p>
+              <p class="text-xs text-slateish-500">已完成 {{ doneCount }} 个环节</p>
             </div>
           </div>
 
           <div class="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-paper-soft px-3 py-2.5 text-[12px]">
             <div>
-              <p class="text-[10px] text-slateish-400">宿舍</p>
+              <p class="text-xs text-slateish-500">宿舍</p>
               <p class="mt-0.5 text-ink-800">{{ result.student.dorm_name || '未分配' }}</p>
             </div>
             <div>
-              <p class="text-[10px] text-slateish-400">房间 / 床位</p>
+              <p class="text-xs text-slateish-500">房间 / 床位</p>
               <p class="num mt-0.5 text-ink-800">
                 {{ result.student.room_no || '—' }} / {{ result.student.bed_no || '—' }}
               </p>
             </div>
             <div>
-              <p class="text-[10px] text-slateish-400">报到状态</p>
+              <p class="text-xs text-slateish-500">报到状态</p>
               <p class="mt-0.5 text-ink-800">
                 {{ result.student.checkin_status === 'checked_in' ? '已完成' : '办理中' }}
               </p>
@@ -445,7 +448,7 @@ onBeforeUnmount(() => {
         <section v-else class="card px-5 py-10 text-center">
           <UserRound class="mx-auto h-8 w-8 text-slateish-300" />
           <p class="mt-3 text-[13px] text-slateish-500">等待扫入第一位新生</p>
-          <p class="mt-1 text-[11px] text-slateish-400">核验成功后会自动记入下方记录，可连续处理下一位</p>
+          <p class="mt-1 text-xs text-slateish-500">核验成功后会自动记入下方记录，可连续处理下一位</p>
         </section>
       </div>
 
@@ -453,7 +456,7 @@ onBeforeUnmount(() => {
       <aside class="card flex max-h-[620px] flex-col overflow-hidden">
         <div class="flex items-center justify-between border-b border-paper-line/70 px-4 py-3">
           <h2 class="text-[13px] font-semibold text-ink-900">最近核销</h2>
-          <span class="tag bg-paper-soft text-[10px] text-slateish-500">{{ recent.length }} 条</span>
+          <span class="tag bg-paper-soft text-xs text-slateish-500">{{ recent.length }} 条</span>
         </div>
         <div class="flex-1 overflow-y-auto p-2">
           <p v-if="!recent.length" class="py-8 text-center text-[12px] text-slateish-400">暂无记录</p>
@@ -465,7 +468,7 @@ onBeforeUnmount(() => {
             <p class="truncate text-[12.5px] text-ink-900">
               {{ item.student_name }} · {{ item.node_name }}
             </p>
-            <p class="mt-0.5 truncate text-[10.5px] text-slateish-400">
+            <p class="mt-0.5 truncate text-[11.5px] text-slateish-500">
               {{ item.operator_name || '工作人员' }} · {{ fmtTime(item.created_at) }}
             </p>
           </div>

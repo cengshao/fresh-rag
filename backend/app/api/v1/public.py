@@ -6,10 +6,12 @@
 
 from __future__ import annotations
 
+import re
 import time
 import uuid
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import FileResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +19,7 @@ from app.core.config import settings
 from app.core.exceptions import NotFoundError
 from app.db.session import get_db
 from app.models import Campus, Faq, MapPoint, MapRoute, Notice, School, SystemConfig
+from app.services.files import guess_media_type, resolve_upload_path
 
 router = APIRouter(prefix="/public", tags=["公开接口"])
 
@@ -216,11 +219,22 @@ async def public_notices(
 
 
 @router.get("/notices/{notice_id}", summary="公告详情")
-async def public_notice_detail(notice_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
-    notice = (
-        await db.execute(select(Notice).where(Notice.id == notice_id))
-    ).scalar_one_or_none()
-    if notice is None or notice.status != "published":
+async def public_notice_detail(
+    notice_id: uuid.UUID,
+    school_id: uuid.UUID | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """必须带学校上下文：否则拿到任意 UUID 就能读他校公告。
+
+    不带 ``school_id`` 时只返回平台级公告（``school_id IS NULL``）。
+    """
+    stmt = select(Notice).where(Notice.id == notice_id, Notice.status == "published")
+    if school_id is not None:
+        stmt = stmt.where(or_(Notice.school_id == school_id, Notice.school_id.is_(None)))
+    else:
+        stmt = stmt.where(Notice.school_id.is_(None))
+    notice = (await db.execute(stmt)).scalar_one_or_none()
+    if notice is None:
         raise NotFoundError("公告不存在")
     notice.view_count = (notice.view_count or 0) + 1
     await db.commit()
@@ -347,3 +361,27 @@ async def public_map(
             for r in routes
         ],
     }
+
+
+# 品牌图片（校徽/封面/底图）本身就是公开素材，URL 由上传接口随机生成，
+# 因此这里不要求令牌；但必须严格限制文件名格式，避免读到上传目录里的其他文件。
+_BRANDING_FILENAME = re.compile(r"^[0-9a-f]{32}\.(?:jpg|jpeg|png|webp)$")
+
+
+@router.get("/branding/{school_id}/{filename}", summary="学校品牌图片（校徽/封面/底图）")
+async def public_branding_asset(school_id: uuid.UUID, filename: str):
+    if not _BRANDING_FILENAME.fullmatch(filename):
+        raise NotFoundError("图片不存在")
+    path = resolve_upload_path(f"branding/{school_id}/{filename}")
+    if path is None or not path.is_file():
+        raise NotFoundError("图片不存在")
+    return FileResponse(
+        path,
+        media_type=guess_media_type(path, "application/octet-stream"),
+        filename=filename,
+        content_disposition_type="inline",
+        headers={
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

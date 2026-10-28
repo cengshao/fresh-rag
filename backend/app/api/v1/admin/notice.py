@@ -136,13 +136,19 @@ async def delete_notice(
 ):
     tenant.ensure_writable()
     notice = await _load_notice(db, tenant, notice_id)
+    from app.services.recycle import snapshot_for_delete
+
+    entry = await snapshot_for_delete(
+        db, notice, deleted_by=user.name or user.username
+    )
     await db.delete(notice)
     await log_action(
         db, action="delete", module="notice", target=notice.title,
+        detail={"recycle_id": str(entry.id)},
         user=user, request=request, school_id=tenant.school_id,
     )
     await db.commit()
-    return {"success": True}
+    return {"success": True, "recycle_id": str(entry.id)}
 
 
 router.include_router(
@@ -150,6 +156,6 @@ router.include_router(
         model=Faq, out_schema=FaqOut, create_schema=FaqCreate, update_schema=FaqUpdate,
         prefix="/faqs", tag="常见问题", module="notice", perm_read="notice:read",
         perm_write="notice:write", search_fields=("question", "answer", "keywords"),
-        has_category=True, has_status=False, campus_scoped=True,
+        has_category=True, has_status=False, campus_scoped=True, recycle=True,
     )
 )

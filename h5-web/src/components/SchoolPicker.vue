@@ -79,7 +79,7 @@ function pick(school: SchoolBrief): void {
         <div class="flex items-center justify-between px-5 pb-2 pt-3">
           <div>
             <h2 class="text-[16px] font-semibold text-ink-900">选择学校</h2>
-            <p class="mt-0.5 text-[11px] text-muted-400">先选择你就读的学校，再用学号登录</p>
+            <p class="mt-0.5 text-xs text-muted-500">先选择你就读的学校，再用学号登录</p>
           </div>
           <button class="rounded-full p-1.5 text-muted-400 active:bg-ink-900/5" @click="emit('close')">
             <X class="h-4 w-4" />
@@ -119,7 +119,7 @@ function pick(school: SchoolBrief): void {
             </span>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-[14px] font-medium text-ink-900">{{ item.name }}</span>
-              <span class="mt-0.5 block truncate text-[11px] text-muted-400">
+              <span class="mt-0.5 block truncate text-xs text-muted-500">
                 {{ item.short_name || item.code }}
                 <template v-if="item.campus_count"> · {{ item.campus_count }} 个校区</template>
               </span>

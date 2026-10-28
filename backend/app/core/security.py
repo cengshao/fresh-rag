@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import secrets
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
@@ -82,6 +83,19 @@ def decode_token(token: str, expect: TokenType | None = None) -> dict[str, Any] 
     if expect and payload.get("typ") != expect:
         return None
     return payload
+
+
+def token_ttl_seconds(payload: dict[str, Any] | None) -> int:
+    """令牌剩余有效期，用于把 jti 写进吊销表时设置同样的 TTL。"""
+    if not payload:
+        return settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    expire_at = payload.get("exp")
+    if expire_at is None:
+        return settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    try:
+        return max(1, int(float(expire_at) - time.time()))
+    except (TypeError, ValueError):
+        return settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
 
 
 def new_salt() -> str:

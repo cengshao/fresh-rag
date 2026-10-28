@@ -30,7 +30,7 @@ export default {
           900: 'rgb(var(--brand-700) / <alpha-value>)',
         },
         teal: { 400: '#33D2BE', 500: '#00C2A8', 600: '#00A08B' },
-        muted: { 400: '#9a9a94', 500: '#6b6b66', 600: '#4a4a46' },
+        muted: { 400: '#73736C', 500: '#5E5E58', 600: '#4a4a46' },
       },
       fontFamily: {
         sans: ['"PingFang SC"', '"Microsoft YaHei"', '"Noto Sans SC"', 'system-ui', 'sans-serif'],

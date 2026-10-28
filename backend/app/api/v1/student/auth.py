@@ -19,8 +19,11 @@ from app.core.security import (
     decode_token,
     hash_password,
     password_strength_error,
+    password_version,
+    token_ttl_seconds,
     verify_password,
 )
+from app.core.token_store import is_revoked, revoke
 from app.db.session import get_db
 from app.models import School, Student
 from app.schemas.auth import (
@@ -136,6 +139,11 @@ async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -
     ).scalar_one_or_none()
     if student is None or not student.is_active:
         raise AuthError("账号不存在或已停用")
+    if data.get("pv") != password_version(student.password_hash):
+        raise AuthError("密码已变更，请重新登录")
+    if await is_revoked(data.get("jti")):
+        raise AuthError("刷新令牌已失效，请重新登录")
+    await revoke(data.get("jti"), token_ttl_seconds(data))
     school = await school_brief(db, student.school_id)
     return TokenResponse(**student_tokens(student, school))
 
@@ -171,6 +179,22 @@ async def change_password(
     )
     await db.commit()
     return Message(message="密码修改成功")
+
+
+@router.post("/logout", response_model=Message, summary="退出登录")
+async def logout(
+    request: Request,
+    student: Student = Depends(get_current_student),
+    db: AsyncSession = Depends(get_db),
+) -> Message:
+    payload = getattr(request.state, "token_payload", None) or {}
+    await revoke(payload.get("jti"), token_ttl_seconds(payload))
+    await log_action(
+        db, action="logout", module="student_auth", target=student.student_no,
+        student=student, request=request,
+    )
+    await db.commit()
+    return Message(message="已退出登录")
 
 
 @router.post("/consent", response_model=Message, summary="个人信息处理告知同意")

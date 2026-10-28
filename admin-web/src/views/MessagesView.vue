@@ -162,7 +162,7 @@ onMounted(() => {
       <section class="card overflow-hidden">
         <div class="flex items-center justify-between border-b border-paper-line/70 px-5 py-3.5">
           <h2 class="text-[14px] font-semibold text-ink-900">已发送</h2>
-          <span class="tag bg-paper-soft text-[10px] text-slateish-500">
+          <span class="tag bg-paper-soft text-xs text-slateish-500">
             <Users class="mr-1 inline h-3 w-3" />共 {{ total }} 条
           </span>
         </div>
@@ -177,11 +177,11 @@ onMounted(() => {
           >
             <div class="flex items-start justify-between gap-3">
               <p class="min-w-0 flex-1 truncate text-[13px] text-ink-900">{{ item.title }}</p>
-              <span class="tag shrink-0 bg-paper-soft text-[10px] text-slateish-500">
+              <span class="tag shrink-0 bg-paper-soft text-xs text-slateish-500">
                 {{ CATEGORY_LABEL[item.category] || item.category }}
               </span>
             </div>
-            <p class="mt-1 text-[11px] text-slateish-400">
+            <p class="mt-1 text-xs text-slateish-500">
               {{ item.audience === 'all' ? '全校' : item.audience === 'dept' ? '指定院系' : '个人' }}
               · {{ item.sender_name }}
               <span v-if="item.is_auto" class="ml-1 text-amber-600">自动</span>

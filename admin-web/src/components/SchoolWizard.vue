@@ -1,22 +1,29 @@
 <script setup lang="ts">
 /** 新建学校向导：基础信息 → 校区 → 初始化方式 → 首任管理员。 */
 import { computed, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   ArrowLeft, ArrowRight, Check, Copy, CheckCircle2, Layers, Sparkles, Square,
 } from 'lucide-vue-next'
 import UiButton from '@/components/ui/UiButton.vue'
 import { api } from '@/lib/api'
-import { schoolState } from '@/lib/school'
+import { schoolState, setSchool } from '@/lib/school'
 import { toast } from '@/lib/toast'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'created'): void }>()
+const router = useRouter()
 
 const STEPS = ['基础信息', '校区', '初始化方式', '管理员']
 const step = ref(0)
 const submitting = ref(false)
 const error = ref('')
-const result = ref<{ school_name: string; stats: Record<string, number>; admin: Record<string, string> } | null>(null)
+const result = ref<{
+  school_id?: string
+  school_name: string
+  stats: Record<string, number>
+  admin: Record<string, string>
+} | null>(null)
 
 const form = reactive({
   name: '',
@@ -28,8 +35,8 @@ const form = reactive({
   report_end: '',
   campus_name: '主校区',
   campus_address: '',
-  longitude: 116.397428,
-  latitude: 39.90923,
+  longitude: '' as number | string,
+  latitude: '' as number | string,
   init_mode: 'template' as 'template' | 'clone' | 'blank',
   template_key: 'comprehensive',
   clone_from_school_id: '',
@@ -66,9 +73,21 @@ const STAT_LABELS: Record<string, string> = {
   configs: '系统参数',
 }
 
+function validCoord(value: number | string, min: number, max: number): boolean {
+  if (value === '' || value === null || value === undefined) return false
+  const num = Number(value)
+  return Number.isFinite(num) && num >= min && num <= max
+}
+
 const canNext = computed(() => {
   if (step.value === 0) return form.name.trim().length >= 2 && /^[A-Za-z0-9-]{2,}$/.test(form.code.trim())
-  if (step.value === 1) return form.campus_name.trim().length > 0
+  if (step.value === 1) {
+    return (
+      form.campus_name.trim().length > 0 &&
+      validCoord(form.longitude, 73, 136) &&
+      validCoord(form.latitude, 3, 54)
+    )
+  }
   if (step.value === 2) return form.init_mode !== 'clone' || Boolean(form.clone_from_school_id)
   return true
 })
@@ -89,7 +108,10 @@ watch(
 function next(): void {
   error.value = ''
   if (!canNext.value) {
-    error.value = '请先补全当前步骤的必填项'
+    error.value =
+      step.value === 1
+        ? '请填写校区名称与有效的中心经纬度（中国范围内，可在地图软件查询）'
+        : '请先补全当前步骤的必填项'
     return
   }
   if (step.value < STEPS.length - 1) step.value += 1
@@ -135,6 +157,13 @@ async function submit(): Promise<void> {
   } finally {
     submitting.value = false
   }
+}
+
+function enterSchool(): void {
+  if (!result.value?.school_id) return
+  setSchool(result.value.school_id)
+  emit('close')
+  router.push('/')
 }
 
 async function copyPassword(): Promise<void> {
@@ -192,7 +221,7 @@ async function copyPassword(): Promise<void> {
             </div>
             <dl v-if="Object.keys(result.stats || {}).length" class="grid grid-cols-3 gap-2">
               <div v-for="(v, k) in result.stats" :key="k" class="rounded-lg border border-paper-line bg-paper-soft px-3 py-2">
-                <dt class="text-[10px] text-slateish-400">{{ STAT_LABELS[k] || k }}</dt>
+                <dt class="text-xs text-slateish-500">{{ STAT_LABELS[k] || k }}</dt>
                 <dd class="num text-[16px] font-semibold text-ink-900">{{ v }}</dd>
               </div>
             </dl>
@@ -206,6 +235,20 @@ async function copyPassword(): Promise<void> {
                   复制密码
                 </button>
               </div>
+            </div>
+
+            <div class="rounded-xl border border-paper-line bg-paper-soft/60 px-4 py-3">
+              <p class="text-[12.5px] font-medium text-ink-900">接下来做什么</p>
+              <ol class="mt-1.5 space-y-1 text-[12px] leading-relaxed text-slateish-500">
+                <li>1. 进入该校，在「学校信息」补全校区与报到时间。</li>
+                <li>2. 在「组织架构」建立院系、专业、宿舍与报到点。</li>
+                <li>3. 在「校园地图」上传底图并校准，在「迎新流程」启用流程。</li>
+                <li>4. 在「新生管理」导入名单后，把账号交给学校管理员。</li>
+              </ol>
+              <UiButton v-if="result.school_id" class="mt-3" size="sm" @click="enterSchool">
+                进入该校继续配置
+                <ArrowRight class="ml-1 h-3.5 w-3.5" />
+              </UiButton>
             </div>
           </div>
 
@@ -255,15 +298,15 @@ async function copyPassword(): Promise<void> {
                 <input v-model="form.campus_address" class="field" placeholder="江苏省南京市江宁区…" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">中心经度</span>
-                <input v-model.number="form.longitude" type="number" step="0.000001" class="field num" />
+                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区中心经度 *</span>
+                <input v-model.number="form.longitude" type="number" step="0.000001" class="field num" placeholder="如 118.618" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">中心纬度</span>
-                <input v-model.number="form.latitude" type="number" step="0.000001" class="field num" />
+                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区中心纬度 *</span>
+                <input v-model.number="form.latitude" type="number" step="0.000001" class="field num" placeholder="如 24.873" />
               </label>
-              <p class="text-[11px] text-slateish-400 sm:col-span-2">
-                经纬度用于地图中心点，可稍后在「校园地图」中用取点工具校准。其余校区可在建校后补充。
+              <p class="text-[12px] leading-relaxed text-slateish-500 sm:col-span-2">
+                用于地图默认位置和导航。可在地图软件里搜索学校，复制坐标；建校后也可以在「校园地图」中把某个点位设为校区中心。
               </p>
             </div>
 
@@ -295,7 +338,7 @@ async function copyPassword(): Promise<void> {
                   @click="form.template_key = t.key"
                 >
                   <span class="font-medium">{{ t.name }}</span>
-                  <span class="truncate text-[11px] text-slateish-400">{{ t.desc }}</span>
+                  <span class="truncate text-xs text-slateish-500">{{ t.desc }}</span>
                   <Check v-if="form.template_key === t.key" class="ml-auto h-3.5 w-3.5" />
                 </button>
               </div>
@@ -322,7 +365,7 @@ async function copyPassword(): Promise<void> {
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">管理员姓名</span>
                 <input v-model="form.admin_name" class="field" placeholder="例如：临理工迎新管理员" />
               </label>
-              <p class="text-[11px] text-slateish-400 sm:col-span-2">
+              <p class="text-xs text-slateish-500 sm:col-span-2">
                 该账号仅能管理本校数据；平台超管后续可在「学校管理」中重置密码或新增账号。
               </p>
             </div>
@@ -376,10 +419,10 @@ async function copyPassword(): Promise<void> {
             </span>
             <div class="min-w-0">
               <p class="truncate text-[12px] font-medium text-ink-900">{{ form.name || '学校名称' }}</p>
-              <p class="num truncate text-[10px] text-slateish-400">{{ form.code || 'CODE' }}</p>
+              <p class="num truncate text-xs text-slateish-500">{{ form.code || 'CODE' }}</p>
             </div>
           </div>
-          <p class="mt-2 text-[10px] text-slateish-400">
+          <p class="mt-2 text-xs text-slateish-500">
             {{ form.campus_name || '主校区' }} · {{ form.init_mode === 'template' ? '模板初始化' : form.init_mode === 'clone' ? '克隆配置' : '空白开始' }}
           </p>
         </div>

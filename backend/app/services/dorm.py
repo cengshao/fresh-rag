@@ -22,6 +22,11 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _as_utc(value: datetime) -> datetime:
+    """SQLite 读回的 DateTime 可能不带 tzinfo，统一按 UTC 处理。"""
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
 async def release_expired(db: AsyncSession) -> int:
     """worker 调用：回收超时未确认的锁。"""
     res = await db.execute(
@@ -146,6 +151,17 @@ async def lock_bed(db: AsyncSession, student: Student, bed_id: uuid.UUID) -> dic
     if has_bed is not None:
         raise ConflictError("你已分配床位，如需调整请联系辅导员")
 
+    # 同一学生只保留一个锁位：换床时先释放自己之前的锁，避免锁满整层
+    await db.execute(
+        update(DormBed)
+        .where(
+            DormBed.school_id == student.school_id,
+            DormBed.locked_by == student.id,
+            DormBed.status == "locked",
+        )
+        .values(status="free", locked_by=None, locked_until=None)
+    )
+
     res = await db.execute(
         update(DormBed)
         .where(DormBed.id == bed_id, DormBed.status == "free")
@@ -167,9 +183,23 @@ async def lock_bed(db: AsyncSession, student: Student, bed_id: uuid.UUID) -> dic
     }
 
 
+def _lock_expired(value: datetime | None) -> bool:
+    if value is None:
+        return True
+    locked_until = _as_utc(value)
+    return locked_until <= _now()
+
+
 async def confirm_bed(db: AsyncSession, student: Student, bed_id: uuid.UUID) -> dict:
     bed, room = await _bed_scope(db, bed_id, student.school_id)
     if bed.locked_by != student.id or bed.status != "locked":
+        raise ValidationError("锁位已过期，请重新选择床位")
+    if _lock_expired(bed.locked_until):
+        # worker 回收有延迟：锁已过期时不能凭旧锁确认，释放后要求重新选
+        bed.status = "free"
+        bed.locked_by = None
+        bed.locked_until = None
+        await db.commit()
         raise ValidationError("锁位已过期，请重新选择床位")
 
     bed.status = "occupied"

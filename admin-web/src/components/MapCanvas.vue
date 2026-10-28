@@ -17,9 +17,18 @@ const props = defineProps<{
   baseMapImage?: string
   /** 底图对应的地理边界，用于把经纬度精确投影到图片上 */
   mapBounds?: { minLng: number; minLat: number; maxLng: number; maxLat: number } | null
+  /** 取点模式：只有主动进入时才允许点击空白处新增点位，避免误触 */
+  picking?: boolean
+  /** 是否允许拖动点位（通常要求底图已校准） */
+  movable?: boolean
 }>()
 
-const emit = defineEmits<{ pick: [lng: number, lat: number]; select: [id: string] }>()
+const emit = defineEmits<{
+  pick: [lng: number, lat: number]
+  select: [id: string]
+  move: [id: string, lng: number, lat: number]
+  'move-end': [id: string, lng: number, lat: number]
+}>()
 
 const host = ref<HTMLElement | null>(null)
 const mode = ref<'amap' | 'schematic'>('schematic')
@@ -115,13 +124,114 @@ const routePaths = computed(() =>
     .filter(Boolean) as { id: string; d: string; recommended: boolean }[],
 )
 
+interface PointDragState {
+  id: string
+  pointerId: number
+  svg: SVGSVGElement | null
+  startClientX: number
+  startClientY: number
+  originX: number
+  originY: number
+  moved: boolean
+  lng: number
+  lat: number
+  frame: number | null
+}
+
+const draggingId = ref('')
+let pointDrag: PointDragState | null = null
+// 拖拽结束后浏览器仍会补发一次 click，用它把这次点击吞掉，避免误触取点/重复选中
+let suppressClickUntil = 0
+
 function onCanvasClick(e: MouseEvent): void {
+  if (!props.picking || Date.now() < suppressClickUntil) return
   const svg = e.currentTarget as SVGSVGElement
   const rect = svg.getBoundingClientRect()
   const x = ((e.clientX - rect.left) / rect.width) * W
   const y = ((e.clientY - rect.top) / rect.height) * H
   const { lng, lat } = unproject(x, y)
   emit('pick', Number(lng.toFixed(6)), Number(lat.toFixed(6)))
+}
+
+function onPointClick(id: string): void {
+  if (Date.now() < suppressClickUntil) return
+  emit('select', id)
+}
+
+function onPointPointerDown(
+  event: PointerEvent,
+  point: { id: string; longitude: number; latitude: number; x: number; y: number },
+): void {
+  if (!props.movable) return
+  event.stopPropagation()
+  const target = event.currentTarget as SVGGElement | null
+  try {
+    target?.setPointerCapture(event.pointerId)
+  } catch {
+    // 某些浏览器在非活动指针上会抛错，忽略即可
+  }
+  pointDrag = {
+    id: point.id,
+    pointerId: event.pointerId,
+    svg: target?.ownerSVGElement ?? null,
+    startClientX: event.clientX,
+    startClientY: event.clientY,
+    originX: point.x,
+    originY: point.y,
+    moved: false,
+    lng: point.longitude,
+    lat: point.latitude,
+    frame: null,
+  }
+  draggingId.value = point.id
+}
+
+function onPointPointerMove(event: PointerEvent): void {
+  const drag = pointDrag
+  if (!drag || event.pointerId !== drag.pointerId) return
+  const dx = event.clientX - drag.startClientX
+  const dy = event.clientY - drag.startClientY
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return
+
+  drag.moved = true
+  event.preventDefault()
+  const rect = drag.svg?.getBoundingClientRect()
+  if (!rect?.width || !rect?.height) return
+
+  const x = Math.min(W, Math.max(0, drag.originX + (dx / rect.width) * W))
+  const y = Math.min(H, Math.max(0, drag.originY + (dy / rect.height) * H))
+  const { lng, lat } = unproject(x, y)
+  drag.lng = Number(lng.toFixed(6))
+  drag.lat = Number(lat.toFixed(6))
+
+  // 每帧最多上抛一次坐标，拖动过程不发网络请求
+  if (drag.frame !== null) return
+  drag.frame = requestAnimationFrame(() => {
+    if (!pointDrag) return
+    pointDrag.frame = null
+    emit('move', pointDrag.id, pointDrag.lng, pointDrag.lat)
+  })
+}
+
+function onPointPointerUp(event: PointerEvent): void {
+  const drag = pointDrag
+  if (!drag || event.pointerId !== drag.pointerId) return
+  pointDrag = null
+  draggingId.value = ''
+  if (drag.frame !== null) cancelAnimationFrame(drag.frame)
+  const target = event.currentTarget as SVGGElement | null
+  try {
+    if (target?.hasPointerCapture(event.pointerId)) {
+      target.releasePointerCapture(event.pointerId)
+    }
+  } catch {
+    // 指针已释放时忽略
+  }
+  if (!drag.moved) return
+
+  suppressClickUntil = Date.now() + 400
+  emit('move-end', drag.id, drag.lng, drag.lat)
+  emit('select', drag.id)
 }
 
 function loadScript(src: string, key: string): Promise<void> {
@@ -207,6 +317,7 @@ async function initAmap(): Promise<void> {
     })
     amap.addControl(new AMap.Scale())
     amap.on('click', (e: any) => {
+      if (!props.picking) return
       emit('pick', Number(e.lnglat.getLng().toFixed(6)), Number(e.lnglat.getLat().toFixed(6)))
     })
     mode.value = 'amap'
@@ -276,7 +387,8 @@ onBeforeUnmount(() => {
     <div v-if="mode === 'schematic'" class="h-full w-full bg-[#F8FAFD]">
       <svg
         :viewBox="`0 0 ${W} ${H}`"
-        class="h-full w-full cursor-crosshair"
+        class="h-full w-full"
+        :class="picking ? 'cursor-crosshair' : 'cursor-default'"
         preserveAspectRatio="none"
         @click="onCanvasClick"
       >
@@ -316,7 +428,23 @@ onBeforeUnmount(() => {
           stroke-dasharray="0"
         />
 
-        <g v-for="p in plotted" :key="p.id" class="cursor-pointer" @click.stop="emit('select', p.id)">
+        <g
+          v-for="p in plotted"
+          :key="p.id"
+          :class="
+            movable
+              ? draggingId === p.id
+                ? 'cursor-grabbing'
+                : 'cursor-grab'
+              : 'cursor-pointer'
+          "
+          :style="movable ? { touchAction: 'none' } : undefined"
+          @pointerdown="onPointPointerDown($event, p)"
+          @pointermove="onPointPointerMove"
+          @pointerup="onPointPointerUp"
+          @pointercancel="onPointPointerUp"
+          @click.stop="onPointClick(p.id)"
+        >
           <circle
             v-if="p.id === selectedId"
             :cx="p.x"
@@ -351,18 +479,26 @@ onBeforeUnmount(() => {
         </g>
       </svg>
 
-      <div class="absolute bottom-3 left-3 flex items-center gap-2 rounded-lg bg-white/90 px-2.5 py-1.5 text-[10px] text-slateish-500 shadow-sm backdrop-blur">
+      <div class="absolute bottom-3 left-3 flex items-center gap-2 rounded-lg bg-white/90 px-2.5 py-1.5 text-xs text-slateish-500 shadow-sm backdrop-blur">
         <Move class="h-3 w-3" />
-        {{ baseMapImage && !imageFailed ? '校园底图 · 点击获取经纬度' : '点击任意位置获取经纬度 · 示意图模式' }}
+        {{
+          picking
+            ? '取点模式 · 点击地图新增点位'
+            : movable
+              ? '校园底图 · 拖动圆点微调，点击查看'
+              : baseMapImage && !imageFailed
+                ? '校园底图 · 点击圆点查看'
+                : '示意图模式 · 点击圆点查看'
+        }}
       </div>
     </div>
 
     <div
       v-if="mode === 'amap'"
-      class="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg bg-white/90 px-2.5 py-1.5 text-[10px] text-slateish-500 shadow-sm backdrop-blur"
+      class="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg bg-white/90 px-2.5 py-1.5 text-xs text-slateish-500 shadow-sm backdrop-blur"
     >
       <MapPin class="h-3 w-3 text-brand-500" />
-      高德地图 · 点击地图获取坐标
+      {{ picking ? '取点模式 · 点击地图获取坐标' : '高德地图' }}
     </div>
 
     <!-- 图例：底图自带图例，避免叠加遮挡 -->
@@ -373,7 +509,7 @@ onBeforeUnmount(() => {
       <span
         v-for="(label, key) in POINT_CATEGORY"
         :key="key"
-        class="flex items-center gap-1 rounded-md bg-white/85 px-1.5 py-0.5 text-[10px] text-slateish-500 shadow-sm backdrop-blur"
+        class="flex items-center gap-1 rounded-md bg-white/85 px-1.5 py-0.5 text-xs text-slateish-500 shadow-sm backdrop-blur"
       >
         <span class="h-1.5 w-1.5 rounded-full" :style="{ background: CAT_COLOR[key] }" />
         {{ label }}

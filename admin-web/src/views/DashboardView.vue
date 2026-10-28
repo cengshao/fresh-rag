@@ -7,6 +7,7 @@ import {
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
 import AreaChart from '@/components/AreaChart.vue'
+import SetupChecklist from '@/components/SetupChecklist.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import { api } from '@/lib/api'
@@ -96,6 +97,11 @@ onMounted(load)
         问答测试台
       </UiButton>
     </PageHeader>
+
+    <SetupChecklist
+      :student-total="data?.student.total ?? 0"
+      :active-flow-id="data?.active_flow.id ?? null"
+    />
 
     <!-- 指标卡 -->
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -234,7 +240,7 @@ onMounted(load)
               <p class="truncate text-[13px] font-medium text-ink-800">
                 {{ m.student_name }} · {{ m.label }}
               </p>
-              <p class="mt-0.5 text-[11px] text-slateish-400">材料待审核 · 学号 {{ m.student_no }}</p>
+              <p class="mt-0.5 text-xs text-slateish-500">材料待审核 · 学号 {{ m.student_no }}</p>
             </div>
             <UiBadge tone="amber" dot>待审核</UiBadge>
           </li>
@@ -247,7 +253,7 @@ onMounted(load)
               <p class="truncate text-[13px] font-medium text-ink-800">
                 {{ n.student_name }} · {{ n.node_name || '环节核验' }}
               </p>
-              <p class="mt-0.5 text-[11px] text-slateish-400">
+              <p class="mt-0.5 text-xs text-slateish-500">
                 已提交，等待辅导员确认{{ n.student_no ? ` · 学号 ${n.student_no}` : '' }}
               </p>
             </div>
@@ -273,12 +279,12 @@ onMounted(load)
               <span class="font-medium text-ink-800">{{ log.username }}</span>
               {{ log.action }} · {{ log.target || log.module }}
             </p>
-            <span class="shrink-0 text-[11px] text-slateish-400">{{ relativeTime(log.created_at) }}</span>
+            <span class="shrink-0 text-xs text-slateish-500">{{ relativeTime(log.created_at) }}</span>
           </li>
         </ul>
         <div v-else class="px-5 py-10 text-center text-sm text-slateish-500">还没有操作记录</div>
 
-        <div class="flex flex-wrap gap-2 border-t border-paper-line bg-paper-soft/60 px-5 py-3 text-[11px] text-slateish-500">
+        <div class="flex flex-wrap gap-2 border-t border-paper-line bg-paper-soft/60 px-5 py-3 text-xs text-slateish-500">
           <span class="tag bg-white">向量后端 {{ data?.system.vector_backend || '—' }}</span>
           <span class="tag bg-white">模型 {{ data?.system.llm_provider || '—' }}</span>
           <span class="tag bg-white">问答 {{ data?.chat.total_queries ?? 0 }} 次</span>

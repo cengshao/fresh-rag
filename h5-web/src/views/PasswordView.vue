@@ -129,7 +129,7 @@ async function submit(): Promise<void> {
           </button>
         </form>
 
-        <div class="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-muted-400">
+        <div class="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-500">
           <ShieldCheck class="h-3.5 w-3.5" />
           修改后旧登录凭证立即失效
         </div>

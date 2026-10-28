@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -38,6 +39,9 @@ class Settings(BaseSettings):
     # 学生是否必须先自助激活（学号 + 姓名 + 身份证后 6 位）才能登录。
     # 默认 False 以兼容演示环境；正式上线建议开启，避免「学号后 6 位 + Qm」被人猜到。
     STUDENT_REQUIRE_ACTIVATION: bool = False
+    # 首次登录/被重置密码后，后端是否强制先改密（前端另有路由守卫）。
+    # 生产必须保持 True；自动化测试可用环境变量关闭，避免每个用例都先改密。
+    ENFORCE_PASSWORD_CHANGE: bool = True
     # 激活接口限流：同一 IP + 学号每分钟可尝试次数
     ACTIVATE_RATE_LIMIT_PER_MINUTE: int = 5
     # 身份证等敏感字段加密密钥（32 字节 base64），留空则使用 SECRET_KEY 派生
@@ -168,12 +172,65 @@ class Settings(BaseSettings):
             Path(db_file).parent.mkdir(parents=True, exist_ok=True)
 
 
+_PLACEHOLDER_MARKERS = (
+    "请替换",
+    "change-me",
+    "changeme",
+    "dev-only",
+    "please-replace",
+    "xxxxxxxx",
+    "example",
+)
+
+
+def _has_placeholder(value: str) -> bool:
+    text = (value or "").strip().lower()
+    if not text:
+        return True
+    if any("\u4e00" <= ch <= "\u9fff" for ch in text):
+        return True
+    return any(marker in text for marker in _PLACEHOLDER_MARKERS)
+
+
+def validate_production_settings(cfg: Settings) -> tuple[list[str], list[str]]:
+    """生产配置自检：返回 (阻断项, 告警项)。
+
+    单独成纯函数，便于单测直接构造 Settings 验证，不触发启动副作用。
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    if cfg.ENV != "prod":
+        return errors, warnings
+
+    if len(cfg.SECRET_KEY.strip()) < 32 or _has_placeholder(cfg.SECRET_KEY):
+        errors.append("SECRET_KEY 必须是至少 32 位、非占位符的随机字符串")
+    if len(cfg.DEFAULT_ADMIN_PASSWORD.strip()) < 12 or _has_placeholder(
+        cfg.DEFAULT_ADMIN_PASSWORD
+    ):
+        errors.append("DEFAULT_ADMIN_PASSWORD 必须是至少 12 位、非占位符的强密码")
+
+    if not cfg.FIELD_ENCRYPT_KEY:
+        warnings.append(
+            "FIELD_ENCRYPT_KEY 为空：身份证密文将随 SECRET_KEY 派生，轮换 SECRET_KEY 会导致旧数据无法解密"
+        )
+    if not cfg.STUDENT_REQUIRE_ACTIVATION:
+        warnings.append("STUDENT_REQUIRE_ACTIVATION=false：学生可用公开的初始密码规则登录")
+    if not cfg.TRUSTED_PROXIES:
+        warnings.append("TRUSTED_PROXIES 为空：反向代理后的客户端 IP 将全部记为同一地址")
+    if not cfg.ENFORCE_PASSWORD_CHANGE:
+        warnings.append("ENFORCE_PASSWORD_CHANGE=false：首次登录不会强制改密")
+    return errors, warnings
+
+
 @lru_cache
 def get_settings() -> Settings:
     settings = Settings()
     settings.ensure_dirs()
-    if settings.ENV == "prod" and "dev-only" in settings.SECRET_KEY:
-        raise RuntimeError("生产环境必须通过环境变量设置 SECRET_KEY")
+    errors, warnings = validate_production_settings(settings)
+    for message in warnings:
+        logging.getLogger(__name__).warning("生产配置告警：%s", message)
+    if errors:
+        raise RuntimeError("生产配置不安全：" + "；".join(errors))
     if os.name == "nt":
         os.environ.setdefault("PYTHONIOENCODING", "utf-8")
     return settings

@@ -6,7 +6,7 @@ import CrudSection from '@/components/CrudSection.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiField from '@/components/ui/UiField.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
-import { api } from '@/lib/api'
+import { ApiError, api } from '@/lib/api'
 import { loadCampuses } from '@/lib/campus'
 import { formatDate } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
@@ -38,6 +38,7 @@ const form = ref<SchoolForm | null>(null)
 const snapshot = ref('')
 const loading = ref(true)
 const saving = ref(false)
+const serverErrors = ref<Record<string, string>>({})
 
 const basicFields: FieldSpec[] = [
   { key: 'name', label: '学校全称', required: true, placeholder: '如：启明大学' },
@@ -52,8 +53,22 @@ const basicFields: FieldSpec[] = [
   { key: 'email', label: '联系邮箱' },
   { key: 'website', label: '学校官网' },
   { key: 'address', label: '学校地址', span: 12 },
-  { key: 'logo_url', label: '校徽地址', placeholder: '/uploads/logo.png 或外链', span: 6 },
-  { key: 'cover_url', label: '首页封面图', placeholder: '/uploads/cover.jpg', span: 6 },
+  {
+    key: 'logo_url',
+    label: '校徽',
+    type: 'image',
+    uploadKind: 'logo',
+    placeholder: '上传图片或填外链，建议正方形',
+    span: 6,
+  },
+  {
+    key: 'cover_url',
+    label: '首页封面图',
+    type: 'image',
+    uploadKind: 'cover',
+    placeholder: '上传图片或填外链，建议 16:9',
+    span: 6,
+  },
   { key: 'intro', label: '学校简介', type: 'textarea', rows: 4, span: 12 },
   { key: 'welcome_text', label: '欢迎语', type: 'textarea', rows: 3, span: 12, hint: '显示在 H5 首页欢迎卡' },
   { key: 'is_active', label: '启用状态', type: 'switch' },
@@ -63,17 +78,34 @@ const campusFields: FieldSpec[] = [
   { key: 'name', label: '校区名称', required: true, span: 6 },
   { key: 'code', label: '校区代码', span: 6 },
   { key: 'address', label: '详细地址', span: 12 },
-  { key: 'longitude', label: '中心经度', type: 'number', step: 0.000001, hint: 'GCJ-02 坐标', span: 6 },
-  { key: 'latitude', label: '中心纬度', type: 'number', step: 0.000001, span: 6 },
-  { key: 'zoom', label: '默认缩放级别', type: 'number', min: 3, max: 20, span: 6 },
+  {
+    key: 'longitude', label: '校区中心经度', type: 'number', step: 0.000001,
+    hint: '可稍后在「校园地图」把某个点位设为校区中心', span: 6, advanced: true,
+  },
+  { key: 'latitude', label: '校区中心纬度', type: 'number', step: 0.000001, span: 6, advanced: true },
+  { key: 'zoom', label: '默认缩放级别', type: 'number', min: 3, max: 20, span: 6, advanced: true },
   { key: 'sort_order', label: '排序', type: 'number', span: 6 },
-  { key: 'map_provider', label: '地图供应商', type: 'select', options: [{ label: '高德地图', value: 'amap' }], span: 6 },
-  { key: 'map_key', label: '校区专属 Key', hint: '留空使用全局配置', span: 6 },
-  { key: 'base_map_image', label: '底图图片', placeholder: '/campus-map.jpg 或外链', hint: '填写后地图页改用该手绘平面图作底图', span: 12 },
-  { key: 'map_min_lng', label: '底图西边界经度', type: 'number', step: 0.000001, span: 6, hint: '可留空，在地图页用「底图校准」自动计算' },
-  { key: 'map_max_lng', label: '底图东边界经度', type: 'number', step: 0.000001, span: 6 },
-  { key: 'map_min_lat', label: '底图南边界纬度', type: 'number', step: 0.000001, span: 6 },
-  { key: 'map_max_lat', label: '底图北边界纬度', type: 'number', step: 0.000001, span: 6 },
+  {
+    key: 'map_provider', label: '地图供应商', type: 'select',
+    options: [{ label: '高德（仅无底图时兜底）', value: 'amap' }], span: 6, advanced: true,
+  },
+  { key: 'map_key', label: '校区专属 Key', hint: '留空使用全局配置', span: 6, advanced: true },
+  {
+    key: 'base_map_image',
+    label: '底图图片',
+    type: 'image',
+    uploadKind: 'base_map',
+    placeholder: '上传校园平面图，或填外链',
+    hint: '换图后必须到「校园地图」重新校准，否则点位会偏移',
+    span: 12,
+  },
+  {
+    key: 'map_min_lng', label: '底图左边界经度', type: 'number', step: 0.000001,
+    span: 6, advanced: true, hint: '无需手填，在地图页校准后自动生成',
+  },
+  { key: 'map_max_lng', label: '底图右边界经度', type: 'number', step: 0.000001, span: 6, advanced: true },
+  { key: 'map_min_lat', label: '底图下边界纬度', type: 'number', step: 0.000001, span: 6, advanced: true },
+  { key: 'map_max_lat', label: '底图上边界纬度', type: 'number', step: 0.000001, span: 6, advanced: true },
   { key: 'guide_text', label: '到校指引', type: 'textarea', rows: 3, span: 12 },
   { key: 'is_main', label: '设为主校区', type: 'switch', span: 6 },
   { key: 'is_active', label: '启用', type: 'switch', span: 6 },
@@ -127,6 +159,7 @@ async function save(): Promise<void> {
     return
   }
   saving.value = true
+  serverErrors.value = {}
   try {
     const payload = { ...form.value }
     const keys = ['report_start', 'report_end'] as const
@@ -135,9 +168,11 @@ async function save(): Promise<void> {
     })
     await api.put('/admin/school', payload)
     snapshot.value = JSON.stringify(form.value)
+    serverErrors.value = {}
     toast.success('学校信息已保存', 'H5 端将在下次刷新后生效')
     await loadCampuses(true)
   } catch (err) {
+    if (err instanceof ApiError) serverErrors.value = err.fieldErrors
     reportError(err, '保存学校信息失败')
   } finally {
     saving.value = false
@@ -188,7 +223,11 @@ onMounted(load)
             :key="field.key"
             :class="field.span === 12 ? 'col-span-12' : 'col-span-12 sm:col-span-6'"
           >
-            <UiField v-model="form[field.key]" :field="field" />
+            <UiField
+              v-model="form[field.key]"
+              :field="field"
+              :error="serverErrors[field.key]"
+            />
           </div>
         </div>
       </section>
@@ -227,7 +266,7 @@ onMounted(load)
           <ul class="mt-2 space-y-1.5 text-[11px] leading-relaxed text-slateish-500">
             <li>· 迎新热线会作为 AI 回答无法命中时的兜底联系方式。</li>
             <li>· 报到日期用于首页倒计时，跨日期会自动重新计算。</li>
-            <li>· 校徽与封面建议使用正方形与 16:9 图片，放置于 /uploads。</li>
+            <li>· 校徽与封面建议使用正方形与 16:9 图片，可直接点「上传图片」。</li>
           </ul>
         </div>
       </aside>

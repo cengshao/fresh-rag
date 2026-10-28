@@ -84,6 +84,7 @@ class ImportResult(BaseModel):
     updated: int = 0
     failed: int = 0
     errors: list[ImportError_] = []
+    batch_id: str = ""
 
 
 class ProgressItem(BaseModel):
