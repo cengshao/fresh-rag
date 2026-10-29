@@ -10,6 +10,8 @@ ARG NPM_REGISTRY=https://registry.npmmirror.com
 COPY admin-web/package.json admin-web/package-lock.json* ./
 RUN npm ci --no-audit --no-fund --registry="$NPM_REGISTRY"
 COPY admin-web/ ./
+# tsconfig 的 @shared 指向 ../packages/shared/src，构建上下文里必须一并复制
+COPY packages/ ../packages/
 RUN npm run build
 
 # ---------- 学生端 H5 ----------
@@ -20,6 +22,7 @@ ARG NPM_REGISTRY=https://registry.npmmirror.com
 COPY h5-web/package.json h5-web/package-lock.json* ./
 RUN npm ci --no-audit --no-fund --registry="$NPM_REGISTRY"
 COPY h5-web/ ./
+COPY packages/ ../packages/
 RUN npm run build
 
 # ---------- 运行镜像 ----------
