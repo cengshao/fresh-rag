@@ -88,8 +88,13 @@ async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
                 new_chunks.append(row)
             await db.flush()
 
-            for row, vec in zip(new_chunks, vectors, strict=False):
-                await store.upsert(db, row.id, school_id, campus_id, doc_id, vec)
+            await store.upsert_many(
+                db,
+                [
+                    (row.id, school_id, campus_id, doc_id, vec)
+                    for row, vec in zip(new_chunks, vectors, strict=False)
+                ],
+            )
 
             doc = (await db.execute(select(KbDocument).where(KbDocument.id == doc_id))).scalar_one()
             doc.status = "ready"

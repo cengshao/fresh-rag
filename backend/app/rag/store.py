@@ -40,6 +40,8 @@ class VectorStore(Protocol):
         embedding: Sequence[float],
     ) -> None: ...
 
+    async def upsert_many(self, db: AsyncSession, rows: list[tuple]) -> None: ...
+
     async def delete_document(self, db: AsyncSession, document_id: uuid.UUID) -> None: ...
 
     async def search(
@@ -123,6 +125,23 @@ class PgVectorStore:
         logger.info("pgvector 向量表就绪，维度=%s", settings.EMBEDDING_DIM)
 
     async def upsert(self, db, chunk_id, school_id, campus_id, document_id, embedding) -> None:
+        await self.upsert_many(
+            db, [(chunk_id, school_id, campus_id, document_id, embedding)]
+        )
+
+    async def upsert_many(self, db, rows: list[tuple]) -> None:
+        if not rows:
+            return
+        params = [
+            {
+                "chunk_id": str(chunk_id),
+                "school_id": str(school_id),
+                "campus_id": str(campus_id),
+                "document_id": str(document_id),
+                "embedding": _to_pg_vector(embedding),
+            }
+            for chunk_id, school_id, campus_id, document_id, embedding in rows
+        ]
         await db.execute(
             text(
                 f"""
@@ -131,13 +150,7 @@ class PgVectorStore:
                 ON CONFLICT (chunk_id) DO UPDATE SET embedding = EXCLUDED.embedding
                 """
             ),
-            {
-                "chunk_id": str(chunk_id),
-                "school_id": str(school_id),
-                "campus_id": str(campus_id),
-                "document_id": str(document_id),
-                "embedding": _to_pg_vector(embedding),
-            },
+            params,
         )
 
     async def delete_document(self, db, document_id) -> None:
@@ -190,6 +203,11 @@ class PythonVectorStore:
     async def upsert(self, db, chunk_id, school_id, campus_id, document_id, embedding) -> None:
         # 向量随 chunk 一起写入业务表，由 indexer 负责
         self.invalidate(school_id)
+
+    async def upsert_many(self, db, rows: list[tuple]) -> None:
+        # SQLite 模式向量存在 KbChunk.embedding_json，批次结束统一失效即可
+        if rows:
+            self.invalidate(rows[0][1])
 
     async def delete_document(self, db, document_id) -> None:
         with self._lock:
