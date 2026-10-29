@@ -148,13 +148,28 @@ async def _audit_cleanup_loop() -> None:
         await asyncio.sleep(7 * 24 * 3600)
 
 
+async def _audit_replay_loop() -> None:
+    """审计降级文件回放：数据库恢复后自动补写，避免审计缺口。"""
+    from app.services.audit import replay_failed_audits
+
+    while True:
+        try:
+            async with session_scope() as db:
+                replayed = await replay_failed_audits(db)
+            if replayed:
+                logger.info("审计降级记录已回放 %s 条", replayed)
+        except Exception:
+            logger.exception("审计降级记录回放失败")
+        await asyncio.sleep(60)
+
+
 async def main() -> None:
     await init_db()
     logger.info("worker 启动：索引 %ss / 床位锁 %ss / 指标 %ss / 提醒 %ss",
                 INDEX_INTERVAL, LOCK_INTERVAL, METRICS_INTERVAL, REMIND_INTERVAL)
     await asyncio.gather(
         _index_loop(), _lock_loop(), _metrics_loop(), _remind_loop(),
-        _audit_cleanup_loop(), return_exceptions=True,
+        _audit_cleanup_loop(), _audit_replay_loop(), return_exceptions=True,
     )
 
 

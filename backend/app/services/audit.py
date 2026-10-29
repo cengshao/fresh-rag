@@ -101,6 +101,14 @@ async def log_action(
                             "module": module,
                             "target": target,
                             "school_id": str(school_id or ""),
+                            "school_name": school_name,
+                            "user_id": str(actor_id or ""),
+                            "username": actor_name,
+                            "actor_type": actor_type,
+                            "ip": client_ip(request),
+                            "user_agent": (
+                                request.headers.get("user-agent", "")[:300] if request else ""
+                            ),
                             "detail": detail or {},
                             "error": str(exc)[:300],
                         },
@@ -111,3 +119,51 @@ async def log_action(
         except OSError:
             logger.exception("审计失败记录落盘也失败")
         schedule_alert("审计日志写入失败", f"{action}/{module}: {exc}"[:500], key="audit_write")
+
+
+async def replay_failed_audits(db: AsyncSession) -> int:
+    """把降级文件里的审计记录补写回库；成功后清空文件。"""
+    import json
+    from datetime import datetime
+    from pathlib import Path
+
+    from app.core.config import settings
+
+    path = Path(settings.LOG_DIR) / "audit-failed.jsonl"
+    if not path.is_file():
+        return 0
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines:
+        path.unlink(missing_ok=True)
+        return 0
+
+    written = 0
+    for line in lines:
+        try:
+            item = json.loads(line)
+            school_id = item.get("school_id") or None
+            user_id = item.get("user_id") or None
+            db.add(
+                AuditLog(
+                    created_at=datetime.fromisoformat(item["ts"]),
+                    school_id=uuid.UUID(school_id) if school_id else None,
+                    school_name=str(item.get("school_name") or "")[:120],
+                    user_id=uuid.UUID(user_id) if user_id else None,
+                    username=str(item.get("username") or "anonymous")[:64],
+                    actor_type=str(item.get("actor_type") or "system")[:20],
+                    action=str(item.get("action") or "unknown")[:40],
+                    module=str(item.get("module") or "unknown")[:40],
+                    target=str(item.get("target") or "")[:200],
+                    detail=item.get("detail") or {},
+                    ip=str(item.get("ip") or "")[:64],
+                    user_agent=str(item.get("user_agent") or "")[:300],
+                    success=True,
+                )
+            )
+            written += 1
+        except (ValueError, TypeError, KeyError):
+            logger.warning("跳过无法解析的审计降级记录: %s", line[:120])
+    await db.commit()
+    if written:
+        path.unlink(missing_ok=True)
+    return written
