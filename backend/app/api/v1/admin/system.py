@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -20,7 +20,9 @@ from app.models import (
     AuditLog,
     ChatMessage,
     ChatSession,
+    FlowNode,
     FlowTemplate,
+    KbChunk,
     KbDocument,
     MapPoint,
     Material,
@@ -51,24 +53,52 @@ async def dashboard(
     campus_id = tenant.require_campus(campus_id)
     sid = tenant.school_id
 
-    student_stmt = select(Student).where(Student.school_id == sid)
+    student_filters = [Student.school_id == sid, Student.deleted_at.is_(None)]
     if campus_id:
-        student_stmt = student_stmt.where(Student.campus_id == campus_id)
-    students = (await db.execute(student_stmt)).scalars().all()
+        student_filters.append(Student.campus_id == campus_id)
 
-    pending_stmt = (
-        select(func.count())
-        .select_from(Material)
-        .join(Student, Student.id == Material.student_id)
-        .where(Material.status == "pending", Student.school_id == sid)
-    )
-    pending_materials = int((await db.execute(pending_stmt)).scalar_one())
-    doc_count = int(
+    agg = (
+        await db.execute(
+            select(
+                func.count(Student.id),
+                func.coalesce(
+                    func.sum(case((Student.checkin_status == "checked_in", 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(case((Student.checkin_status == "in_progress", 1), else_=0)), 0
+                ),
+                func.coalesce(
+                    func.sum(case((Student.checkin_status == "not_started", 1), else_=0)), 0
+                ),
+                func.coalesce(func.avg(Student.progress_percent), 0),
+            ).where(*student_filters)
+        )
+    ).one()
+    total, checked_in, in_progress, not_started, avg_percent = agg
+
+    material_filters = [Material.status == "pending", Student.school_id == sid]
+    if campus_id:
+        material_filters.append(Student.campus_id == campus_id)
+    pending_materials = int(
         (
             await db.execute(
-                select(func.count()).select_from(KbDocument).where(KbDocument.school_id == sid)
+                select(func.count())
+                .select_from(Material)
+                .join(Student, Student.id == Material.student_id)
+                .where(*material_filters)
             )
         ).scalar_one()
+    )
+    doc_filters = [KbDocument.school_id == sid]
+    chunk_filters = [KbChunk.school_id == sid]
+    if campus_id:
+        doc_filters.append(KbDocument.campus_id == campus_id)
+        chunk_filters.append(KbChunk.campus_id == campus_id)
+    doc_count = int(
+        (await db.execute(select(func.count()).select_from(KbDocument).where(*doc_filters))).scalar_one()
+    )
+    chunk_count = int(
+        (await db.execute(select(func.count()).select_from(KbChunk).where(*chunk_filters))).scalar_one()
     )
     point_stmt = select(func.count()).select_from(MapPoint).where(MapPoint.school_id == sid)
     if campus_id:
@@ -88,16 +118,34 @@ async def dashboard(
             )
         )
     ).scalars().first()
+    flow_nodes = 0
+    if active_flow:
+        flow_nodes = int(
+            (
+                await db.execute(
+                    select(func.count())
+                    .select_from(FlowNode)
+                    .where(FlowNode.template_id == active_flow.id)
+                )
+            ).scalar_one()
+        )
 
-    trend: dict[str, int] = {}
     today = datetime.now(UTC).date()
-    for i in range(6, -1, -1):
-        trend[(today - timedelta(days=i)).strftime("%m-%d")] = 0
-    for s in students:
-        if s.checkin_at:
-            key = s.checkin_at.strftime("%m-%d")
-            if key in trend:
-                trend[key] += 1
+    start = datetime.combine(today - timedelta(days=6), datetime.min.time(), tzinfo=UTC)
+    trend = {
+        (today - timedelta(days=i)).strftime("%m-%d"): 0 for i in range(6, -1, -1)
+    }
+    trend_rows = (
+        await db.execute(
+            select(func.date(Student.checkin_at), func.count())
+            .where(*student_filters, Student.checkin_at.is_not(None), Student.checkin_at >= start)
+            .group_by(func.date(Student.checkin_at))
+        )
+    ).all()
+    for day, count in trend_rows:
+        key = str(day)[5:10].replace("-", "-")
+        if key in trend:
+            trend[key] = int(count)
 
     recent = (
         await db.execute(
@@ -111,21 +159,21 @@ async def dashboard(
 
     return {
         "student": {
-            "total": len(students),
-            "checked_in": sum(1 for s in students if s.checkin_status == "checked_in"),
-            "in_progress": sum(1 for s in students if s.checkin_status == "in_progress"),
-            "not_started": sum(1 for s in students if s.checkin_status == "not_started"),
-            "avg_percent": int(sum(s.progress_percent for s in students) / len(students)) if students else 0,
+            "total": int(total),
+            "checked_in": int(checked_in),
+            "in_progress": int(in_progress),
+            "not_started": int(not_started),
+            "avg_percent": int(avg_percent),
         },
         "pending_materials": pending_materials,
-        "knowledge": {"documents": doc_count, "chunks": chat.get("total_queries", 0)},
+        "knowledge": {"documents": doc_count, "chunks": chunk_count},
         "map": {"points": point_count},
         "notice_count": notice_count,
         "active_flow": {
             "id": str(active_flow.id) if active_flow else None,
             "name": active_flow.name if active_flow else "",
             "version": active_flow.version if active_flow else 0,
-            "nodes": len(active_flow.nodes) if active_flow else 0,
+            "nodes": flow_nodes,
         },
         "chat": chat,
         "trend": [{"date": k, "count": v} for k, v in trend.items()],

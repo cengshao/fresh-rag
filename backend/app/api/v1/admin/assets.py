@@ -60,24 +60,25 @@ async def upload_branding_asset(
     if declared not in ALLOWED_SUFFIXES:
         raise ValidationError("仅支持 JPG、PNG、WebP 图片")
 
-    blob = await file.read()
-    if not blob:
+    head = await file.read(12)
+    await file.seek(0)
+    if not head:
         raise ValidationError("图片内容为空")
-    if len(blob) > MAX_BRANDING_MB * 1024 * 1024:
-        raise ValidationError(f"图片不能超过 {MAX_BRANDING_MB}MB")
-
-    suffix = _sniff_image_suffix(blob)
+    suffix = _sniff_image_suffix(head)
     if suffix is None:
         raise ValidationError("图片内容不是有效的 JPG/PNG/WebP")
 
     target_dir = settings.upload_path / "branding" / str(tenant.school_id)
-    target_dir.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid.uuid4().hex}{suffix}"
     stored_path = target_dir / filename
+    from app.services.uploads import save_upload_limited
+
     try:
-        stored_path.write_bytes(blob)
-    except OSError as exc:
-        raise ValidationError("图片保存失败，请稍后重试") from exc
+        size, _checksum = await save_upload_limited(
+            file, stored_path, MAX_BRANDING_MB * 1024 * 1024
+        )
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
 
     url = f"{settings.API_V1_PREFIX}/public/branding/{tenant.school_id}/{filename}"
     await log_action(
@@ -85,7 +86,7 @@ async def upload_branding_asset(
         action="upload",
         module="school",
         target=f"branding:{kind}",
-        detail={"kind": kind, "size": len(blob), "filename": filename},
+        detail={"kind": kind, "size": size, "filename": filename},
         user=user,
         request=request,
         school_id=tenant.school_id,
@@ -97,6 +98,6 @@ async def upload_branding_asset(
         url=url,
         kind=kind,
         file_name=(file.filename or filename)[:255],
-        size=len(blob),
+        size=size,
         content_type=f"image/{suffix.lstrip('.').replace('jpg', 'jpeg')}",
     )

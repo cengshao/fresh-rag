@@ -68,13 +68,25 @@ register_exception_handlers(app)
 @app.middleware("http")
 async def request_context_middleware(request: Request, call_next):
     """给每个请求分配可追踪编号，错误提示里回显，便于非技术用户报障。"""
+    from app.core.log_context import clear_request_context, set_request_context
+
     request_id = request.headers.get("X-Request-Id") or uuid.uuid4().hex[:12]
     request.state.request_id = request_id
+    set_request_context(request_id[:64])
     start = time.perf_counter()
     response = await call_next(request)
     cost = (time.perf_counter() - start) * 1000
     response.headers["X-Process-Time"] = f"{cost:.1f}"
     response.headers["X-Request-Id"] = request_id
+    if response.status_code >= 500:
+        logger.error(
+            "请求失败 method=%s path=%s status=%s cost=%.0fms",
+            request.method,
+            request.url.path,
+            response.status_code,
+            cost,
+        )
+    clear_request_context()
     return response
 
 
@@ -94,8 +106,23 @@ async def healthz() -> dict:
 async def readyz():
     from app.db.session import check_db
 
-    ok = await check_db()
+    db_ok = await check_db()
+    redis_ok = True
+    if settings.REDIS_REQUIRED:
+        try:
+            import redis.asyncio as aioredis
+
+            client = aioredis.from_url(settings.REDIS_URL, socket_connect_timeout=2)
+            await client.ping()
+            await client.aclose()
+        except Exception:
+            redis_ok = False
+    ok = db_ok and redis_ok
     return JSONResponse(
         status_code=200 if ok else 503,
-        content={"status": "ready" if ok else "degraded", "database": ok},
+        content={
+            "status": "ready" if ok else "degraded",
+            "database": db_ok,
+            "redis": redis_ok,
+        },
     )

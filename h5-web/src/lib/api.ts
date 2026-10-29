@@ -21,6 +21,7 @@ export function getToken(): string {
 export function setTokens(access: string, refresh?: string): void {
   localStorage.setItem(TOKEN_KEY, access)
   if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
+  else localStorage.removeItem(REFRESH_KEY)
 }
 
 export function clearTokens(): void {

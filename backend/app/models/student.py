@@ -6,7 +6,18 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
@@ -18,7 +29,11 @@ PROGRESS_STATUS = ("pending", "in_progress", "submitted", "verified", "rejected"
 class Student(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "students"
     # 学号只在同一学校内唯一：不同学校可以有相同学号
-    __table_args__ = (UniqueConstraint("school_id", "student_no", name="uq_student_no_per_school"),)
+    __table_args__ = (
+        UniqueConstraint("school_id", "student_no", name="uq_student_no_per_school"),
+        Index("ix_students_school_campus_status", "school_id", "campus_id", "checkin_status"),
+        Index("ix_students_school_checkin_at", "school_id", "checkin_at"),
+    )
 
     school_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
@@ -59,6 +74,7 @@ class Student(UUIDMixin, TimestampMixin, Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # 学生自助激活（认领名单账号）的时间；为空表示仍是名单里的初始密码状态
     activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
 
     template_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("flow_templates.id", ondelete="SET NULL"), nullable=True
@@ -72,7 +88,7 @@ class Student(UUIDMixin, TimestampMixin, Base):
     import_batch_id: Mapped[str] = mapped_column(String(40), default="", index=True)
 
     progresses: Mapped[list[StudentFlowProgress]] = relationship(
-        back_populates="student", cascade="all, delete-orphan", lazy="selectin"
+        back_populates="student", cascade="all, delete-orphan", lazy="select"
     )
     department: Mapped[Department | None] = relationship(
         lazy="selectin", foreign_keys=[department_id]

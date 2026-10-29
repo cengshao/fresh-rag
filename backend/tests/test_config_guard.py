@@ -16,6 +16,10 @@ def _prod(**overrides) -> Settings:
         "STUDENT_REQUIRE_ACTIVATION": True,
         "ENFORCE_PASSWORD_CHANGE": True,
         "TRUSTED_PROXIES": "172.30.0.0/16",
+        "TRUSTED_HOSTS": "fresh.example.edu.cn",
+        "CORS_ORIGINS": "https://fresh.example.edu.cn",
+        "DOCS_ENABLED": False,
+        "SCHEMA_MODE": "validate",
         "FIELD_ENCRYPT_KEY": "x" * 44,
     }
     base.update(overrides)
@@ -42,7 +46,7 @@ def test_short_secret_is_rejected():
     assert any("SECRET_KEY" in e for e in errors)
 
 
-def test_weak_switches_are_warnings_not_blockers():
+def test_weak_switches_are_blockers_in_production():
     errors, warnings = validate_production_settings(
         _prod(
             STUDENT_REQUIRE_ACTIVATION=False,
@@ -51,8 +55,9 @@ def test_weak_switches_are_warnings_not_blockers():
             FIELD_ENCRYPT_KEY="",
         )
     )
-    assert errors == []
-    assert len(warnings) == 4
+    assert any("STUDENT_REQUIRE_ACTIVATION" in e for e in errors)
+    assert any("ENFORCE_PASSWORD_CHANGE" in e for e in errors)
+    assert len(warnings) == 2
 
 
 def test_dev_environment_skips_production_checks():

@@ -18,6 +18,7 @@ from fastapi import Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.deps import get_current_user
 from app.core.exceptions import (
     NotFoundError,
@@ -139,10 +140,30 @@ async def get_tenant(
     return await _load_school_context(db, school, is_platform_admin=False)
 
 
-async def get_platform_admin(user: User = Depends(get_current_user)) -> User:
+async def get_platform_admin(
+    request: Request, user: User = Depends(get_current_user)
+) -> User:
     """平台级接口（建校、学校列表、平台统计）专用依赖。"""
     if not user.is_platform_admin:
         raise PermissionError_("仅平台管理员可执行该操作")
+    allowlist = settings.platform_admin_ip_list
+    if allowlist:
+        import ipaddress
+
+        from app.core.netutil import resolve_client_ip
+
+        client = resolve_client_ip(request)
+        try:
+            allowed = any(
+                ipaddress.ip_address(client) in ipaddress.ip_network(item, strict=False)
+                for item in allowlist
+            )
+        except ValueError:
+            logger.error("PLATFORM_ADMIN_IP_ALLOWLIST 配置不合法，拒绝平台访问")
+            allowed = False
+        if not allowed:
+            logger.warning("平台接口来源不在白名单 user=%s ip=%s", user.username, client)
+            raise PermissionError_("当前网络不允许访问平台管理接口")
     return user
 
 

@@ -80,5 +80,34 @@ async def log_action(
                 success=success,
             )
         )
-    except Exception as exc:  # 审计不能影响主流程
+    except Exception as exc:  # 审计不能影响主流程，但必须留痕并告警
+        from app.core.alerts import schedule_alert
+        from app.core.config import settings
+
         logger.warning("审计日志写入失败: %s", exc)
+        try:
+            import json
+            from datetime import UTC, datetime
+            from pathlib import Path
+
+            fallback = Path(settings.LOG_DIR) / "audit-failed.jsonl"
+            fallback.parent.mkdir(parents=True, exist_ok=True)
+            with fallback.open("a", encoding="utf-8") as fh:
+                fh.write(
+                    json.dumps(
+                        {
+                            "ts": datetime.now(UTC).isoformat(timespec="seconds"),
+                            "action": action,
+                            "module": module,
+                            "target": target,
+                            "school_id": str(school_id or ""),
+                            "detail": detail or {},
+                            "error": str(exc)[:300],
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
+        except OSError:
+            logger.exception("审计失败记录落盘也失败")
+        schedule_alert("审计日志写入失败", f"{action}/{module}: {exc}"[:500], key="audit_write")

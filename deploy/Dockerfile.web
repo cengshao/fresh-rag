@@ -2,7 +2,7 @@
 # 构建上下文为仓库根目录：docker build -f deploy/Dockerfile.web .
 
 # ---------- 管理端 ----------
-FROM node:20-alpine AS admin-build
+FROM node:22-alpine AS admin-build
 WORKDIR /app
 # 默认走 npmmirror：国内服务器直连 registry.npmjs.org 很慢。
 # npm 10 会把 lockfile 里的 registry.npmjs.org 自动替换成这里配置的地址。
@@ -13,7 +13,7 @@ COPY admin-web/ ./
 RUN npm run build
 
 # ---------- 学生端 H5 ----------
-FROM node:20-alpine AS h5-build
+FROM node:22-alpine AS h5-build
 WORKDIR /app
 # ARG 必须在本阶段重新声明，否则继承不到上一阶段的默认值
 ARG NPM_REGISTRY=https://registry.npmmirror.com

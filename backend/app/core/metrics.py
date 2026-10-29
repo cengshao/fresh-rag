@@ -92,15 +92,36 @@ class MetricsMiddleware(BaseHTTPMiddleware):
 router = APIRouter(tags=["运维"])
 
 
-@router.get("/metrics", summary="运行时指标（进程内）")
-async def metrics() -> dict:
-    """给巡检脚本 / 轻量看板用；需要聚合时由网关逐实例抓取后相加。"""
+@router.get("/metrics", summary="运行时指标（Prometheus 文本）")
+async def metrics(request: Request):
+    """给巡检脚本 / Prometheus 用；多进程按实例抓取后聚合。"""
+    from fastapi import HTTPException
+
+    from app.core.config import settings
+
+    if settings.METRICS_TOKEN and request.headers.get("X-Metrics-Token") != settings.METRICS_TOKEN:
+        raise HTTPException(status_code=404, detail="Not Found")
     data = REGISTRY.snapshot()
-    total = sum(r["count"] for r in data["routes"].values())
-    errors = sum(
-        n for r in data["routes"].values() for code, n in r["status"].items() if code.startswith("5")
-    )
-    data["total_requests"] = total
-    data["server_errors"] = errors
-    data["error_rate"] = round(errors / total * 100, 2) if total else 0.0
-    return data
+    lines = [
+        "# HELP fresh_uptime_seconds 进程运行时长",
+        "# TYPE fresh_uptime_seconds gauge",
+        f"fresh_uptime_seconds {data['uptime_seconds']}",
+        "# HELP fresh_route_latency_ms 路由耗时分位（窗口内）",
+        "# TYPE fresh_route_latency_ms gauge",
+        "# HELP fresh_route_requests_total 窗口内请求数",
+        "# TYPE fresh_route_requests_total gauge",
+    ]
+    for route, item in data["routes"].items():
+        label = route.replace('"', "")
+        for quantile in ("p50", "p95", "p99", "max"):
+            lines.append(
+                f'fresh_route_latency_ms{{route="{label}",quantile="{quantile}"}} {item[quantile]}'
+            )
+        lines.append(f'fresh_route_requests_total{{route="{label}"}} {item["count"]}')
+        for code, count in item["status"].items():
+            lines.append(
+                f'fresh_route_responses_total{{route="{label}",status="{code}"}} {count}'
+            )
+    from starlette.responses import PlainTextResponse
+
+    return PlainTextResponse("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")

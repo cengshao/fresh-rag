@@ -61,7 +61,11 @@ async def get_current_user(
         user_id = uuid.UUID(str(payload.get("sub")))
     except (ValueError, TypeError):
         raise AuthError("访问令牌格式错误") from None
-    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    user = (
+        await db.execute(
+            select(User).where(User.id == user_id, User.deleted_at.is_(None))
+        )
+    ).scalar_one_or_none()
     if user is None or not user.is_active:
         raise AuthError("账号不存在或已被停用")
     # 改密后旧令牌立即失效
@@ -79,6 +83,9 @@ async def get_current_user(
         raise PasswordChangeRequiredError()
     request.state.user = user
     request.state.token_payload = payload
+    from app.core.log_context import set_actor_context
+
+    set_actor_context(str(user.id), str(user.school_id or ""))
     return user
 
 
@@ -131,7 +138,7 @@ async def get_current_student(
         await db.execute(
             select(Student, School.status)
             .join(School, School.id == Student.school_id)
-            .where(Student.id == student_id)
+            .where(Student.id == student_id, Student.deleted_at.is_(None))
         )
     ).first()
     if row is None:
@@ -147,6 +154,9 @@ async def get_current_student(
         raise SchoolSuspendedError()
     request.state.student = student
     request.state.token_payload = payload
+    from app.core.log_context import set_actor_context
+
+    set_actor_context(str(student.id), str(student.school_id))
     return student
 
 

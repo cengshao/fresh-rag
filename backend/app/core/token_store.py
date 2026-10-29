@@ -82,6 +82,10 @@ async def is_revoked(jti: str | None) -> bool:
     if not jti:
         return False
     redis = await _get_redis()
+    if redis is None and settings.REDIS_REQUIRED:
+        # 无法确认吊销状态时选择拒绝，避免登出令牌继续可用
+        logger.error("Redis 不可用且 REDIS_REQUIRED=true，保守拒绝令牌")
+        return True
     if redis is not None:
         try:
             return bool(await redis.exists(_key(jti)))

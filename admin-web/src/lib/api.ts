@@ -2,6 +2,8 @@
  * 统一请求层：携带令牌、规范化错误、处理 401 跳转。
  */
 
+import { parseFieldErrors } from '@shared/errors'
+
 export const API_BASE: string = import.meta.env.VITE_API_BASE || '/api/v1'
 const TOKEN_KEY = 'fresh_admin_token'
 const REFRESH_KEY = 'fresh_admin_refresh'
@@ -35,20 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-/** 从后端 422 的 detail 中提取“字段 -> 中文原因”，供表单高亮使用。 */
-export function parseFieldErrors(detail: unknown): Record<string, string> {
-  if (!Array.isArray(detail)) return {}
-  const result: Record<string, string> = {}
-  for (const item of detail) {
-    if (!item || typeof item !== 'object') continue
-    const row = item as Record<string, unknown>
-    const rawField = String(row.field || '')
-    const field = rawField.split('.').filter(Boolean).pop() || ''
-    const msg = String(row.msg || '').trim()
-    if (field && msg && !result[field]) result[field] = msg
-  }
-  return result
-}
+export { parseFieldErrors }
 
 export function getToken(): string {
   return localStorage.getItem(TOKEN_KEY) || ''
@@ -57,6 +46,7 @@ export function getToken(): string {
 export function setTokens(access: string, refresh?: string): void {
   localStorage.setItem(TOKEN_KEY, access)
   if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
+  else localStorage.removeItem(REFRESH_KEY)
 }
 
 export function clearTokens(): void {

@@ -11,7 +11,10 @@ import tempfile
 from pathlib import Path
 
 _TMP = Path(tempfile.mkdtemp(prefix="fresh_test_"))
-os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{(_TMP / 'test.db').as_posix()}"
+os.environ["DATABASE_URL"] = os.environ.get(
+    "TEST_DATABASE_URL",
+    f"sqlite+aiosqlite:///{(_TMP / 'test.db').as_posix()}",
+)
 os.environ["SEED_ON_STARTUP"] = "true"
 os.environ["LLM_PROVIDER"] = "mock"
 os.environ["RATE_LIMIT_ENABLED"] = "false"

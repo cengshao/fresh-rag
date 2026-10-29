@@ -5,7 +5,11 @@ import { defineConfig, devices } from '@playwright/test'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
 const BACKEND = path.join(ROOT, 'backend')
-const PYTHON = path.join(BACKEND, '.venv', 'Scripts', 'python.exe')
+const PYTHON =
+  process.env.PYTHON_BIN ||
+  (process.platform === 'win32'
+    ? path.join(BACKEND, '.venv', 'Scripts', 'python.exe')
+    : path.join(BACKEND, '.venv', 'bin', 'python'))
 const RESULTS = path.join(ROOT, 'results', 'e2e-20261026')
 // 每次运行用独立目录：避免 Playwright 清理上次的 trace/截图时触发批量删除保护
 const RUN_ID = process.env.PW_RUN_ID || new Date().toISOString().replace(/[:.]/g, '-')
@@ -25,7 +29,6 @@ export default defineConfig({
   outputDir: path.join(RESULTS, 'playwright-artifacts', RUN_ID),
   use: {
     ...devices['Desktop Chrome'],
-    channel: 'msedge',
     headless: true,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

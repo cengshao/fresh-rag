@@ -202,7 +202,10 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(SQLAlchemyError)
     async def _db(request: Request, exc: SQLAlchemyError):
+        from app.core.alerts import schedule_alert
+
         logger.exception("数据库异常")
+        schedule_alert("数据库异常", str(exc)[:500], key="db_error")
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content=_payload("DB_ERROR", "数据服务暂时不可用，请稍后重试", None, _request_id(request)),
@@ -210,7 +213,10 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unknown(request: Request, exc: Exception):
+        from app.core.alerts import schedule_alert
+
         logger.exception("未捕获异常")
+        schedule_alert("未捕获异常", f"{type(exc).__name__}: {exc}"[:500], key="unhandled")
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content=_payload("INTERNAL_ERROR", "服务内部错误，请稍后重试", None, _request_id(request)),

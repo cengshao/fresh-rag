@@ -38,9 +38,12 @@ def _sse(event: str, data: dict) -> str:
 async def ask_stream(
     payload: AskRequest,
     student: Student = Depends(get_current_student),
-    db: AsyncSession = Depends(get_db),
 ):
-    await ensure_session_owner(db, payload.session_id, student_id=student.id)
+    # 只在入口用一次性会话做归属校验，不把连接占在整段 SSE 流式响应上
+    from app.db.session import SessionFactory
+
+    async with SessionFactory() as db:
+        await ensure_session_owner(db, payload.session_id, student_id=student.id)
 
     async def generator():
         try:

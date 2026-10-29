@@ -179,3 +179,11 @@
     mask-image: linear-gradient(to right, #000 88%, transparent 100%);
   }
 }
+
+/* 可读性兜底：10/11px 辅助文字统一不小于 12px */
+.text-\[10px\],
+.text-\[10\.5px\],
+.text-\[11px\],
+.text-\[11\.5px\] {
+  font-size: 12px;
+}

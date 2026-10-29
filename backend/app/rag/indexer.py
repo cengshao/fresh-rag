@@ -49,7 +49,9 @@ async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
 
     try:
         parsed = await asyncio.to_thread(load_document, file_path)
-        chunks = split_blocks(parsed.blocks, settings.CHUNK_SIZE, settings.CHUNK_OVERLAP)
+        chunks = await asyncio.to_thread(
+            split_blocks, parsed.blocks, settings.CHUNK_SIZE, settings.CHUNK_OVERLAP
+        )
         if not chunks:
             raise RuntimeError("切块结果为空，请检查文档内容")
 

@@ -51,7 +51,8 @@ class TokenResponse(BaseModel):
 
 
 class RefreshRequest(BaseModel):
-    refresh_token: str
+    # Cookie 模式下允许为空，由 HttpOnly Cookie 提供
+    refresh_token: str = ""
 
 
 class ChangePasswordRequest(BaseModel):

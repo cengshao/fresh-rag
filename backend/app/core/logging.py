@@ -23,12 +23,22 @@ _RESERVED = {
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
+        from app.core.log_context import request_id_var, school_id_var, user_id_var
+
         payload = {
             "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "level": record.levelname,
             "logger": record.name,
             "msg": record.getMessage(),
         }
+        for key, var in (
+            ("request_id", request_id_var),
+            ("user_id", user_id_var),
+            ("school_id", school_id_var),
+        ):
+            value = var.get()
+            if value:
+                payload[key] = value
         for k, v in record.__dict__.items():
             if k not in _RESERVED and not k.startswith("_"):
                 try:

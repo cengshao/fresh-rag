@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 import uuid
 from pathlib import Path
@@ -115,14 +114,22 @@ async def upload_document(
     if suffix not in settings.allowed_doc_ext:
         raise ValidationError(f"不支持的文件类型 {suffix}，支持：{settings.ALLOWED_DOC_EXT}")
 
-    blob = await file.read()
-    size_mb = len(blob) / 1024 / 1024
-    if size_mb > settings.MAX_UPLOAD_MB:
-        raise ValidationError(f"文件超过 {settings.MAX_UPLOAD_MB}MB 限制")
-    if not blob:
+    doc_id = uuid.uuid4()
+    safe_name = _safe_filename(file.filename or "document")
+    target_dir = settings.upload_path / "kb" / str(campus_id)
+    target = target_dir / f"{doc_id.hex}_{safe_name}"
+    from app.services.uploads import save_upload_limited
+
+    try:
+        size, checksum = await save_upload_limited(
+            file, target, settings.MAX_UPLOAD_MB * 1024 * 1024
+        )
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+    if not size:
+        target.unlink(missing_ok=True)
         raise ValidationError("文件内容为空")
 
-    checksum = hashlib.sha256(blob).hexdigest()
     exists = (
         await db.execute(
             select(KbDocument).where(
@@ -134,25 +141,19 @@ async def upload_document(
         )
     ).scalars().first()
     if exists:
+        target.unlink(missing_ok=True)
         raise ValidationError("该文件内容已存在（校验值重复），如需更新请先删除旧文档")
-
-    doc_id = uuid.uuid4()
-    safe_name = _safe_filename(file.filename or "document")
-    target_dir = settings.upload_path / "kb" / str(campus_id)
-    target_dir.mkdir(parents=True, exist_ok=True)
-    target = target_dir / f"{doc_id.hex}_{safe_name}"
-    target.write_bytes(blob)
 
     doc = KbDocument(
         id=doc_id, school_id=tenant.school_id, campus_id=campus_id,
         title=(title or Path(safe_name).stem)[:200], category=category, file_name=safe_name,
-        file_path=str(target), file_type=suffix.lstrip("."), file_size=len(blob),
+        file_path=str(target), file_type=suffix.lstrip("."), file_size=size,
         checksum=checksum, status="pending", uploaded_by=user.id,
     )
     db.add(doc)
     await log_action(
         db, action="upload", module="knowledge", target=doc.title,
-        detail={"size": len(blob), "type": suffix}, user=user, request=request,
+        detail={"size": size, "type": suffix}, user=user, request=request,
         school_id=tenant.school_id,
     )
     await db.commit()
