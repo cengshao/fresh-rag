@@ -308,11 +308,14 @@ fi
 # ---------------------------------------------------------------- 9 数据
 stage 9 "导入学校数据与索引"
 
-# 命名卷默认属主是 root，而容器内以 app(uid 10001) 运行，
-# 不修正会写不进日志、上传目录，表现为「导入成功但报告/附件写失败」。
+# 命名卷默认属主是 root，而容器内以 app(uid 10001) 运行；
+# 容器已 cap_drop ALL，容器内 root 也没有 CAP_CHOWN，必须在宿主机修正。
 COMPOSE_D="docker compose -f docker-compose.yml -f deploy/compose.http.yml"
-run "$COMPOSE_D exec -T -u root api sh -c 'chown -R app:app /data/logs /data/uploads'" \
-  || warn "数据卷权限修正失败，报告与上传可能写入失败（可手动 chown）"
+for vol in $(docker volume ls -q | grep -E '^fresh-rag_(logs|uploads)$' || true); do
+  mountpoint=$(docker volume inspect -f '{{.Mountpoint}}' "$vol")
+  run "chown -R 10001:10001 '$mountpoint'" \
+    || warn "数据卷 $vol 权限修正失败，报告与上传可能写入失败（可手动 chown）"
+done
 if $SKIP_DATA; then
   warn "已跳过数据导入（--skip-data）"
 elif $DRY_RUN; then
