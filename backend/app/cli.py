@@ -14,8 +14,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import subprocess
 import sys
 import uuid
+from pathlib import Path
 
 from sqlalchemy import select
 
@@ -29,6 +31,60 @@ async def _init_db(reset: bool = False) -> None:
 
     await init_db(reset=reset)
     print("数据库初始化完成" + ("（已清空重建）" if reset else ""))
+
+
+def _alembic(*args: str) -> None:
+    from app.core.config import BASE_DIR
+
+    subprocess.run(
+        [sys.executable, "-m", "alembic", *args],
+        cwd=Path(BASE_DIR),
+        check=True,
+    )
+
+
+async def _db_upgrade(stamp_existing: bool = False) -> int:
+    """生产迁移入口：空库直接 upgrade；老库无版本记录时需显式 stamp 基线。"""
+    from app.core.config import BASE_DIR
+    from app.db.schema_guard import (
+        BASELINE_REVISION,
+        current_revision,
+        has_business_tables,
+    )
+    from app.db.session import engine
+
+    async with engine.begin() as conn:
+        current = await current_revision(conn)
+        existing = await has_business_tables(conn)
+
+    if current is None and existing:
+        if not stamp_existing:
+            print(
+                "检测到已有业务表但没有 Alembic 版本记录。\n"
+                f"确认 schema 与初始版本一致后，执行：python -m app.cli db-upgrade --stamp-existing\n"
+                f"（或先手工 alembic stamp {BASELINE_REVISION}）"
+            )
+            return 2
+        _alembic("stamp", BASELINE_REVISION)
+        print(f"已将现有库标记为基线 {BASELINE_REVISION}")
+
+    _alembic("upgrade", "head")
+    print(f"迁移完成：{BASE_DIR / 'alembic.ini'}")
+    return 0
+
+
+async def _db_stamp_existing() -> int:
+    from app.db.schema_guard import BASELINE_REVISION, current_revision
+    from app.db.session import engine
+
+    async with engine.begin() as conn:
+        current = await current_revision(conn)
+    if current is not None:
+        print(f"数据库已有 Alembic 版本 {current}，无需 stamp")
+        return 0
+    _alembic("stamp", BASELINE_REVISION)
+    print(f"已标记基线 {BASELINE_REVISION}")
+    return 0
 
 
 async def _db_check(strict: bool = False) -> int:
@@ -417,6 +473,13 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("seed-demo", help="写入「启明大学」演示校（含流程、地图、知识库、新生）")
 
+    p_upgrade = sub.add_parser("db-upgrade", help="执行 Alembic 升级（生产部署入口）")
+    p_upgrade.add_argument(
+        "--stamp-existing", action="store_true", help="老库无版本记录时先标记初始基线"
+    )
+
+    sub.add_parser("db-stamp-existing", help="把已有业务库标记为初始 Alembic 基线")
+
     p_dbcheck = sub.add_parser("db-check", help="检查模型定义与实库的 schema 差异")
     p_dbcheck.add_argument("--strict", action="store_true", help="存在差异时返回非零退出码")
 
@@ -482,6 +545,10 @@ def main(argv: list[str] | None = None) -> int:
                 args.admin_password,
             )
         )
+    elif args.command == "db-upgrade":
+        return asyncio.run(_db_upgrade(args.stamp_existing))
+    elif args.command == "db-stamp-existing":
+        return asyncio.run(_db_stamp_existing())
     elif args.command == "db-check":
         return asyncio.run(_db_check(args.strict))
     elif args.command == "purge-schools":

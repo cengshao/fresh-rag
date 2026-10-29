@@ -69,6 +69,9 @@ def _client_key(request: Request) -> str:
 
 async def _allowed(key: str, limit: int, window: int = WINDOW_SECONDS) -> bool:
     redis = await _get_redis()
+    if redis is None and settings.REDIS_REQUIRED:
+        logger.error("Redis 不可用且 REDIS_REQUIRED=true，拒绝请求")
+        return False
     if redis is not None:
         try:
             pipe = redis.pipeline()

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import AuthError, SchoolSuspendedError
 from app.core.security import create_token, password_version, verify_password
+from app.db.session import SessionFactory
 from app.models import School, Student, User
 
 USABLE_STATUS = ("active", "trial")
@@ -31,23 +32,43 @@ async def _assert_school_usable(db: AsyncSession, school_id: uuid.UUID) -> Schoo
     return school
 
 
+async def _record_login_failure(user_id: uuid.UUID) -> None:
+    """失败计数必须独立提交，不能跟着登录异常一起回滚。"""
+    async with SessionFactory() as db:
+        user = (
+            await db.execute(
+                select(User).where(User.id == user_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if user is None:
+            return
+        user.failed_attempts += 1
+        if user.failed_attempts >= settings.LOGIN_MAX_ATTEMPTS:
+            user.locked_until = _now() + timedelta(seconds=settings.LOGIN_LOCK_SECONDS)
+            user.failed_attempts = 0
+        await db.commit()
+
+
 async def authenticate_admin(db: AsyncSession, username: str, password: str) -> User:
     user = (
-        await db.execute(select(User).where(User.username == username.strip()))
+        await db.execute(
+            select(User).where(
+                User.username == username.strip(), User.deleted_at.is_(None)
+            )
+        )
     ).scalar_one_or_none()
     if user is None:
         raise AuthError("用户名或密码错误")
     if not user.is_active:
         raise AuthError("账号已停用，请联系管理员")
-    if user.locked_until and user.locked_until > _now():
-        left = int((user.locked_until - _now()).total_seconds() // 60) + 1
+    locked = user.locked_until
+    if locked is not None and locked.tzinfo is None:
+        locked = locked.replace(tzinfo=UTC)
+    if locked and locked > _now():
+        left = int((locked - _now()).total_seconds() // 60) + 1
         raise AuthError(f"账号已临时锁定，请 {left} 分钟后重试")
     if not verify_password(password, user.password_hash):
-        user.failed_attempts += 1
-        if user.failed_attempts >= settings.LOGIN_MAX_ATTEMPTS:
-            user.locked_until = _now() + timedelta(seconds=settings.LOGIN_LOCK_SECONDS)
-            user.failed_attempts = 0
-        await db.flush()
+        await _record_login_failure(user.id)
         raise AuthError("用户名或密码错误")
 
     # 学校管理员登录时校验学校状态
@@ -72,6 +93,7 @@ async def authenticate_student(
             select(Student).where(
                 Student.school_id == school_id,
                 Student.student_no == student_no.strip(),
+                Student.deleted_at.is_(None),
             )
         )
     ).scalar_one_or_none()

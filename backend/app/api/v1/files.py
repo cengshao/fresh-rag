@@ -14,8 +14,10 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.exceptions import AuthError, NotFoundError
 from app.core.security import decode_token, password_version
+from app.core.token_store import is_revoked
 from app.db.session import get_db
 from app.models import Material, School, Student, User
 from app.services.files import guess_media_type, resolve_upload_path, verify_token
@@ -64,6 +66,11 @@ async def _authorize(request: Request, db: AsyncSession, material: Material) -> 
     if user is None or not user.is_active:
         return False
     if payload.get("pv") != password_version(user.password_hash):
+        return False
+    # 与 get_current_user 保持一致：登出后的令牌、未改密账号都不能读材料
+    if await is_revoked(payload.get("jti")):
+        return False
+    if user.must_change_password and settings.ENFORCE_PASSWORD_CHANGE:
         return False
     if not user.is_superuser and "student:read" not in user.permission_codes:
         return False

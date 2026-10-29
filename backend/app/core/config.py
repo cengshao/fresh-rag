@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
     DOCS_ENABLED: bool = True
+    # dev-auto：开发库启动自动建表/补列；validate：生产只校验 Alembic 版本
+    SCHEMA_MODE: str = ""
 
     # ---------- 安全 ----------
     SECRET_KEY: str = "dev-only-secret-key-please-replace-with-64-random-chars-in-production"
@@ -36,6 +38,8 @@ class Settings(BaseSettings):
     PASSWORD_MIN_LENGTH: int = 8
     LOGIN_MAX_ATTEMPTS: int = 10
     LOGIN_LOCK_SECONDS: int = 300
+    # 同一账号 + IP 每分钟登录尝试上限（独立于全局限流）
+    LOGIN_RATE_LIMIT_PER_MINUTE: int = 10
     # 学生是否必须先自助激活（学号 + 姓名 + 身份证后 6 位）才能登录。
     # 默认 False 以兼容演示环境；正式上线建议开启，避免「学号后 6 位 + Qm」被人猜到。
     STUDENT_REQUIRE_ACTIVATION: bool = False
@@ -48,15 +52,21 @@ class Settings(BaseSettings):
     FIELD_ENCRYPT_KEY: str = ""
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
     TRUSTED_HOSTS: str = "*"
+    # 平台超管来源白名单（IP/CIDR，逗号分隔）；留空表示不限制
+    PLATFORM_ADMIN_IP_ALLOWLIST: str = ""
     # 受信反向代理：只有来自这些地址（IP 或 CIDR，逗号分隔）的 X-Forwarded-For 才被采信。
     # 留空表示不信任任何代理，客户端 IP 一律取 socket peer，防止伪造 XFF 绕过限流。
     TRUSTED_PROXIES: str = ""
+    # bearer：仅 Authorization 头；cookie：额外下发 HttpOnly refresh Cookie（保留 bearer 兼容）
+    AUTH_COOKIE_MODE: str = "bearer"
 
     # ---------- 存储 ----------
     DATABASE_URL: str = ""
     DB_ECHO: bool = False
     DB_POOL_SIZE: int = 10
     REDIS_URL: str = ""
+    # 生产建议 true：Redis 不可用时不再静默退化为进程内限流/吊销
+    REDIS_REQUIRED: bool = False
     UPLOAD_DIR: str = str(BASE_DIR / "uploads")
     MAX_UPLOAD_MB: int = 30
     ALLOWED_DOC_EXT: str = ".pdf,.docx,.doc,.xlsx,.xls,.csv,.txt,.md,.html,.htm"
@@ -95,7 +105,6 @@ class Settings(BaseSettings):
     CHUNK_SIZE: int = 700
     CHUNK_OVERLAP: int = 80
     EMBED_BATCH_SIZE: int = 16
-    CACHE_TTL_SECONDS: int = 600
 
     # ---------- 地图 ----------
     AMAP_WEB_KEY: str = ""
@@ -111,6 +120,8 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     LOG_DIR: str = str(BASE_DIR / "logs")
     ALERT_WEBHOOK: str = ""
+    METRICS_TOKEN: str = ""
+    AUDIT_RETENTION_DAYS: int = 180
 
     # ---------- 初始化 ----------
     SEED_ON_STARTUP: bool = True
@@ -131,6 +142,10 @@ class Settings(BaseSettings):
         return [p.strip() for p in self.TRUSTED_PROXIES.split(",") if p.strip()]
 
     @property
+    def platform_admin_ip_list(self) -> list[str]:
+        return [p.strip() for p in self.PLATFORM_ADMIN_IP_ALLOWLIST.split(",") if p.strip()]
+
+    @property
     def allowed_doc_ext(self) -> set[str]:
         return {e.strip().lower() for e in self.ALLOWED_DOC_EXT.split(",") if e.strip()}
 
@@ -146,6 +161,13 @@ class Settings(BaseSettings):
         data_dir = BASE_DIR / "data"
         data_dir.mkdir(parents=True, exist_ok=True)
         return f"sqlite+aiosqlite:///{(data_dir / 'fresh_rag.db').as_posix()}"
+
+    @property
+    def schema_mode(self) -> str:
+        mode = self.SCHEMA_MODE.strip().lower()
+        if mode:
+            return mode
+        return "validate" if self.ENV == "prod" else "dev-auto"
 
     @property
     def is_sqlite(self) -> bool:
@@ -202,6 +224,21 @@ def validate_production_settings(cfg: Settings) -> tuple[list[str], list[str]]:
     if cfg.ENV != "prod":
         return errors, warnings
 
+    if cfg.schema_mode not in ("validate", "migrate"):
+        errors.append("生产环境 SCHEMA_MODE 必须是 validate 或 migrate，不能使用 dev-auto")
+    if cfg.DOCS_ENABLED:
+        errors.append("生产环境必须关闭 DOCS_ENABLED，避免 Swagger/OpenAPI 暴露")
+    if not cfg.STUDENT_REQUIRE_ACTIVATION:
+        errors.append("生产环境必须开启 STUDENT_REQUIRE_ACTIVATION")
+    if not cfg.ENFORCE_PASSWORD_CHANGE:
+        errors.append("生产环境必须开启 ENFORCE_PASSWORD_CHANGE")
+    if cfg.ENV == "prod" and any(
+        origin.startswith(("http://localhost", "http://127.0.0.1"))
+        for origin in cfg.cors_origin_list
+    ):
+        errors.append("生产环境 CORS_ORIGINS 不能包含 localhost/127.0.0.1")
+    if cfg.trusted_host_list == ["*"]:
+        warnings.append("TRUSTED_HOSTS=*：建议配置正式域名白名单")
     if len(cfg.SECRET_KEY.strip()) < 32 or _has_placeholder(cfg.SECRET_KEY):
         errors.append("SECRET_KEY 必须是至少 32 位、非占位符的随机字符串")
     if len(cfg.DEFAULT_ADMIN_PASSWORD.strip()) < 12 or _has_placeholder(
@@ -213,12 +250,10 @@ def validate_production_settings(cfg: Settings) -> tuple[list[str], list[str]]:
         warnings.append(
             "FIELD_ENCRYPT_KEY 为空：身份证密文将随 SECRET_KEY 派生，轮换 SECRET_KEY 会导致旧数据无法解密"
         )
-    if not cfg.STUDENT_REQUIRE_ACTIVATION:
-        warnings.append("STUDENT_REQUIRE_ACTIVATION=false：学生可用公开的初始密码规则登录")
+    if cfg.REDIS_REQUIRED and not cfg.REDIS_URL:
+        errors.append("REDIS_REQUIRED=true 时必须配置 REDIS_URL")
     if not cfg.TRUSTED_PROXIES:
         warnings.append("TRUSTED_PROXIES 为空：反向代理后的客户端 IP 将全部记为同一地址")
-    if not cfg.ENFORCE_PASSWORD_CHANGE:
-        warnings.append("ENFORCE_PASSWORD_CHANGE=false：首次登录不会强制改密")
     return errors, warnings
 
 

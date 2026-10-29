@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.deps import get_current_user
-from app.core.exceptions import AuthError
+from app.core.exceptions import AuthError, RateLimitError
+from app.core.limiter import allow
 from app.core.security import (
     create_token,
     decode_token,
@@ -34,14 +36,39 @@ from app.services.audit import client_ip, log_action
 from app.services.auth_service import admin_tokens, authenticate_admin, school_brief
 
 router = APIRouter(prefix="/auth", tags=["管理端-认证"])
+REFRESH_COOKIE = "fresh_refresh"
+
+
+def _cookie_mode() -> bool:
+    return settings.AUTH_COOKIE_MODE.strip().lower() == "cookie"
+
+
+def _attach_refresh_cookie(response: Response, token: str) -> None:
+    if not _cookie_mode():
+        return
+    response.set_cookie(
+        REFRESH_COOKIE,
+        token,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        httponly=True,
+        secure=settings.ENV == "prod",
+        samesite="strict",
+        path=f"{settings.API_V1_PREFIX}/admin/auth",
+    )
 
 
 @router.post("/login", response_model=TokenResponse, summary="管理员登录")
 async def login(
     payload: AdminLoginRequest,
     request: Request,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
+    account_key = f"{payload.username.strip().lower()}:{client_ip(request)}"
+    if settings.RATE_LIMIT_ENABLED and not await allow(
+        f"login:{account_key}", settings.LOGIN_RATE_LIMIT_PER_MINUTE
+    ):
+        raise RateLimitError("登录尝试过于频繁，请稍后再试")
     user = await authenticate_admin(db, payload.username, payload.password)
     user.last_login_ip = client_ip(request)
     school = await school_brief(db, user.school_id)
@@ -50,12 +77,22 @@ async def login(
         school_id=user.school_id, school_name=school.name if school else "",
     )
     await db.commit()
-    return TokenResponse(**admin_tokens(user, school))
+    data = TokenResponse(**admin_tokens(user, school))
+    if _cookie_mode() and data.refresh_token:
+        _attach_refresh_cookie(response, data.refresh_token)
+        data.refresh_token = None
+    return data
 
 
 @router.post("/refresh", response_model=TokenResponse, summary="刷新访问令牌")
-async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
-    data = decode_token(payload.refresh_token, expect="refresh")
+async def refresh(
+    payload: RefreshRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    raw_token = payload.refresh_token or request.cookies.get(REFRESH_COOKIE, "")
+    data = decode_token(raw_token, expect="refresh")
     if not data or data.get("scope") != "admin":
         raise AuthError("刷新令牌无效，请重新登录")
     user = (
@@ -71,7 +108,11 @@ async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -
     # 轮换：旧 jti 立即作废，重放同一刷新令牌会被拒绝
     await revoke(data.get("jti"), token_ttl_seconds(data))
     school = await school_brief(db, user.school_id)
-    return TokenResponse(**admin_tokens(user, school))
+    tokens = TokenResponse(**admin_tokens(user, school))
+    if _cookie_mode() and tokens.refresh_token:
+        _attach_refresh_cookie(response, tokens.refresh_token)
+        tokens.refresh_token = None
+    return tokens
 
 
 @router.get("/me", response_model=MeResponse, summary="当前登录管理员信息")
@@ -111,12 +152,15 @@ async def change_password(
 @router.post("/logout", response_model=Message, summary="退出登录")
 async def logout(
     request: Request,
+    response: Response,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Message:
     # 登出吊销当前 access token，避免旧令牌在剩余有效期内继续可用
     payload = getattr(request.state, "token_payload", None) or {}
     await revoke(payload.get("jti"), token_ttl_seconds(payload))
+    if _cookie_mode():
+        response.delete_cookie(REFRESH_COOKIE, path=f"{settings.API_V1_PREFIX}/admin/auth")
     await log_action(db, action="logout", module="auth", user=user, request=request)
     await db.commit()
     return Message(message="已退出登录")

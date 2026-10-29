@@ -17,6 +17,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    mem_limit: 1g
+    cpus: "1.0"
+    security_opt: ["no-new-privileges:true"]
     logging:
       options: { max-size: "50m", max-file: "5" }
     networks: [internal]
@@ -42,6 +45,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file: [.env]
+    # 先迁移再启动：新库自动升级；老库需先手工 db-stamp-existing，应用只做 validate
+    command: ["sh", "-c", "python -m app.cli db-upgrade && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"]
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-fresh}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fresh_rag}
       REDIS_URL: redis://redis:6379/0
@@ -49,6 +54,7 @@ services:
       LOG_DIR: /data/logs
       ENV: prod
       DEBUG: "false"
+      SCHEMA_MODE: validate
       # 只信任 compose 内网：nginx 是唯一入口，uvicorn 看到的 peer 是 nginx 容器
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.30.0.0/16}
     volumes:
@@ -61,6 +67,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 1g
+    cpus: "1.5"
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
     logging:
       options: { max-size: "50m", max-file: "5" }
     networks: [internal]
@@ -78,6 +90,7 @@ services:
       UPLOAD_DIR: /data/uploads
       LOG_DIR: /data/logs
       ENV: prod
+      SCHEMA_MODE: validate
       SEED_ON_STARTUP: "false"
     volumes:
       - uploads:/data/uploads
@@ -85,7 +98,13 @@ services:
       - ./datasets:/app/datasets:ro
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 512m
+    cpus: "1.0"
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
     logging:
       options: { max-size: "50m", max-file: "5" }
     networks: [internal]
@@ -109,7 +128,7 @@ services:
 
   # 证书申请与续期（不常驻，由 init-letsencrypt.sh 与 cron 调用）
   certbot:
-    image: certbot/certbot:latest
+    image: certbot/certbot:v3.1.0
     entrypoint: ["/bin/sh", "-c"]
     command: ["true"]
     volumes:

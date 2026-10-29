@@ -26,6 +26,23 @@ async def reset_db() -> None:
 async def init_db(reset: bool = False) -> None:
     import app.models  # noqa: F401  确保所有表注册到 metadata
 
+    if settings.schema_mode != "dev-auto":
+        if reset:
+            raise RuntimeError("生产 schema 模式不允许 reset，请先停服并手工执行迁移")
+        from app.db.schema_guard import validate_schema
+
+        async with engine.connect() as conn:
+            revision = await validate_schema(conn)
+        # pgvector 表不属于业务 ORM，单独幂等初始化（仍不建业务表）
+        if settings.vector_backend == "pgvector":
+            try:
+                async with engine.begin() as conn:
+                    await get_vector_store().init_schema(conn)
+            except Exception as exc:
+                logger.error("向量表初始化失败: %s", exc)
+        logger.info("schema 校验通过 revision=%s mode=%s", revision, settings.schema_mode)
+        return
+
     if reset:
         await reset_db()
 
