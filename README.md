@@ -159,7 +159,10 @@ cp ../.env.example .env
 可用性测试任务卡见 [`docs/27-可用性测试脚本与任务卡.md`](docs/27-可用性测试脚本与任务卡.md)。
 错误码、可观测性与安全清单见 [`docs/28-错误码字典.md`](docs/28-错误码字典.md)、
 [`docs/29-可观测性与告警.md`](docs/29-可观测性与告警.md)、
-[`docs/30-安全加固清单.md`](docs/30-安全加固清单.md)。
+[`docs/30-安全加固清单.md`](docs/30-安全加固清单.md)；
+上线演练、压测与 CSP/Cookie 见 [`docs/31-上线演练与回滚手册.md`](docs/31-上线演练与回滚手册.md)、
+[`docs/32-压测与容量基线.md`](docs/32-压测与容量基线.md)、
+[`docs/33-CSP与Cookie上线手册.md`](docs/33-CSP与Cookie上线手册.md)。
 
 ## 毕设实验（可复现）
 

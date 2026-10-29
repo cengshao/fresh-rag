@@ -1,0 +1,24 @@
+# Staging 覆盖层：与生产同镜像、同迁移流程，但允许 Swagger 和演示数据
+# 用法：docker compose -f docker-compose.yml -f deploy/docker-compose.staging.yml --env-file deploy/staging.env up -d
+services:
+  api:
+    env_file: [deploy/staging.env]
+    environment:
+      ENV: staging
+      DEBUG: "false"
+      DOCS_ENABLED: "true"
+      SCHEMA_MODE: validate
+      SEED_ON_STARTUP: "true"
+      STUDENT_REQUIRE_ACTIVATION: "false"
+      RATE_LIMIT_ENABLED: "false"
+      REDIS_REQUIRED: "false"
+    ports:
+      - "8000:8000"
+
+  worker:
+    env_file: [deploy/staging.env]
+    environment:
+      ENV: staging
+      SCHEMA_MODE: validate
+      SEED_ON_STARTUP: "false"
+      REDIS_REQUIRED: "false"

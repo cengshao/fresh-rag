@@ -28,6 +28,37 @@ jobs:
       - name: 质量门禁
         run: bash scripts/quality.sh backend
 
+  postgres-tests:
+    name: PostgreSQL 全量 pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: fresh_rag_test
+          POSTGRES_USER: fresh
+          POSTGRES_PASSWORD: fresh-test-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fresh -d fresh_rag_test"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://fresh:fresh-test-password@127.0.0.1:5432/fresh_rag_test
+      SECRET_KEY: ci-only-secret-key-please-change-1234567890
+      ENV: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: pip install -r backend/requirements-dev.txt
+      - name: PostgreSQL 全量测试
+        working-directory: backend
+        run: pytest -q --no-header
+
   postgres-migration:
     name: PostgreSQL 迁移（空库）
     runs-on: ubuntu-latest
@@ -61,6 +92,38 @@ jobs:
       - name: Alembic current
         working-directory: backend
         run: python -m alembic current
+
+  e2e:
+    name: Playwright P0（自举夹具）
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 安装后端与前端依赖
+        run: |
+          pip install -r backend/requirements-dev.txt
+          cd admin-web && npm ci
+          cd ../h5-web && npm ci
+      - name: 准备 E2E 数据
+        run: bash scripts/prepare_e2e_env.sh
+      - name: 安装 Chromium
+        working-directory: admin-web
+        run: npx playwright install --with-deps chromium
+      - name: 运行 P0 E2E
+        working-directory: admin-web
+        env:
+          PYTHON_BIN: python
+          PW_RUN_ID: ci-${{ github.run_id }}
+        # P0 门禁先覆盖管理端全部页面与权限跳转；核销/地图全链路在 staging 扩展
+        run: npx playwright test e2e/admin-pages.spec.ts --project=admin
 
   frontend:
     name: 前端（typecheck + eslint + vitest）
