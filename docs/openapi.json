@@ -9717,6 +9717,85 @@
         }
       }
     },
+    "/api/v1/admin/recycle-bin/soft-deleted": {
+      "get": {
+        "tags": [
+          "管理端-回收站"
+        ],
+        "summary": "软删除的学生与管理员账号",
+        "operationId": "list_soft_deleted_api_v1_admin_recycle_bin_soft_deleted_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/recycle-bin/soft-deleted/{kind}/{item_id}/restore": {
+      "post": {
+        "tags": [
+          "管理端-回收站"
+        ],
+        "summary": "恢复软删除的学生/管理员",
+        "operationId": "restore_soft_deleted_api_v1_admin_recycle_bin_soft_deleted__kind___item_id__restore_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/recycle-bin/{entry_id}/restore": {
       "post": {
         "tags": [

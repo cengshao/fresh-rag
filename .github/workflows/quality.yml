@@ -79,6 +79,9 @@ jobs:
         working-directory: h5-web
       - name: 质量门禁
         run: bash scripts/quality.sh frontend
+      - name: OpenAPI 契约同步
+        run: npm run openapi:types && git diff --exit-code ../packages/shared/src/contracts.ts
+        working-directory: admin-web
       - name: 管理端生产构建
         run: npm run build
         working-directory: admin-web
