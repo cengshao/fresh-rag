@@ -96,7 +96,7 @@ let refreshing: Promise<boolean> | null = null
 
 async function tryRefresh(): Promise<boolean> {
   const refresh = getRefreshToken()
-  if (!refresh) return false
+  // Cookie 模式下 refresh token 不在 localStorage，仍要尝试一次
   if (!refreshing) {
     refreshing = fetch(buildUrl('/admin/auth/refresh'), {
       method: 'POST',
