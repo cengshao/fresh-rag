@@ -124,6 +124,11 @@ jobs:
           PW_RUN_ID: ci-${{ github.run_id }}
         # P0 门禁先覆盖管理端全部页面与权限跳转；核销/地图全链路在 staging 扩展
         run: npx playwright test e2e/admin-pages.spec.ts --project=admin
+      - name: 登录页 axe 可访问性
+        working-directory: admin-web
+        env:
+          PYTHON_BIN: python
+        run: npx playwright test e2e/a11y.spec.ts --project=a11y
 
   frontend:
     name: 前端（typecheck + eslint + vitest）

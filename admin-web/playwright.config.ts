@@ -61,6 +61,11 @@ export default defineConfig({
       testIgnore: ['admin-*.spec.ts', 'h5-*.spec.ts'],
       use: { baseURL: 'http://127.0.0.1:5173' },
     },
+    {
+      name: 'a11y',
+      testMatch: 'a11y.spec.ts',
+      use: { baseURL: 'http://127.0.0.1:5173' },
+    },
   ],
   webServer: [
     {
