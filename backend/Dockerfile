@@ -26,8 +26,12 @@ ENV PYTHONUNBUFFERED=1 \
     TZ=Asia/Shanghai \
     PATH="/opt/venv/bin:$PATH"
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl tzdata && \
+# 国内构建节点直连 deb.debian.org 可能长时间卡住：切阿里云镜像并强制 IPv4
+RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g; s|security.debian.org|mirrors.aliyun.com|g' \
+        /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true; \
+    DEBIAN_FRONTEND=noninteractive apt-get \
+        -o Acquire::ForceIPv4=true -o Acquire::Retries=3 update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl tzdata && \
     rm -rf /var/lib/apt/lists/* && \
     groupadd -g 10001 app && useradd -u 10001 -g app -m -s /bin/bash app
 
