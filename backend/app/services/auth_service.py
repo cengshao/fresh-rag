@@ -82,6 +82,22 @@ async def authenticate_admin(db: AsyncSession, username: str, password: str) -> 
     return user
 
 
+async def _record_student_failure(student_id: uuid.UUID) -> None:
+    async with SessionFactory() as db:
+        student = (
+            await db.execute(
+                select(Student).where(Student.id == student_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if student is None:
+            return
+        student.failed_attempts += 1
+        if student.failed_attempts >= settings.LOGIN_MAX_ATTEMPTS:
+            student.locked_until = _now() + timedelta(seconds=settings.LOGIN_LOCK_SECONDS)
+            student.failed_attempts = 0
+        await db.commit()
+
+
 async def authenticate_student(
     db: AsyncSession, school_id: uuid.UUID | None, student_no: str, password: str
 ) -> Student:
@@ -105,11 +121,20 @@ async def authenticate_student(
         if elsewhere is not None:
             raise AuthError("该学号不属于所选学校，请返回上一步确认学校是否选对")
         raise AuthError("学号或密码错误，请检查学号与初始密码（学号后 6 位 + Qm）")
+    locked = student.locked_until
+    if locked is not None and locked.tzinfo is None:
+        locked = locked.replace(tzinfo=UTC)
+    if locked and locked > _now():
+        left = int((locked - _now()).total_seconds() // 60) + 1
+        raise AuthError(f"账号已临时锁定，请 {left} 分钟后重试")
     if not student.password_hash or not verify_password(password, student.password_hash):
+        await _record_student_failure(student.id)
         raise AuthError("学号或密码错误，请检查学号与初始密码（学号后 6 位 + Qm）")
     # 放在密码校验之后：未持有密码的人不应得知账号是否已激活
     if settings.STUDENT_REQUIRE_ACTIVATION and student.activated_at is None:
         raise AuthError("账号尚未激活，请先在登录页点击「激活账号」")
+    student.failed_attempts = 0
+    student.locked_until = None
     student.last_login_at = _now()
     await db.flush()
     return student

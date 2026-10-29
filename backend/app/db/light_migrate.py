@@ -37,6 +37,9 @@ COLUMNS: tuple[tuple[str, str, str], ...] = (
     # 软删除
     ("students", "deleted_at", "TIMESTAMP"),
     ("users", "deleted_at", "TIMESTAMP"),
+    # 学生登录失败锁定
+    ("students", "failed_attempts", "INTEGER NOT NULL DEFAULT 0"),
+    ("students", "locked_until", "TIMESTAMP"),
 )
 
 

@@ -26,6 +26,7 @@ def test_password_strength_rules():
     assert password_strength_error("12345678") == "密码需同时包含字母与数字"
     assert password_strength_error("abcdefgh") == "密码需同时包含字母与数字"
     assert password_strength_error("abc123") == "密码长度不得少于 8 位"
+    assert password_strength_error("password1") == "该密码过于常见，请换一个更难猜的密码"
     assert password_strength_error("abcd1234") is None
 
 

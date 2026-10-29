@@ -36,12 +36,27 @@ def password_version(password_hash: str | None) -> str:
     return hashlib.sha256((password_hash or "").encode()).hexdigest()[:12]
 
 
+_COMMON_PASSWORDS = {
+    "12345678",
+    "123456789",
+    "password",
+    "password1",
+    "qwerty123",
+    "admin123",
+    "abc12345",
+    "iloveyou",
+    "welcome1",
+}
+
+
 def password_strength_error(raw: str) -> str | None:
     """返回错误描述，None 表示通过。"""
     if len(raw) < settings.PASSWORD_MIN_LENGTH:
         return f"密码长度不得少于 {settings.PASSWORD_MIN_LENGTH} 位"
     if raw.isdigit() or raw.isalpha():
         return "密码需同时包含字母与数字"
+    if raw.lower() in _COMMON_PASSWORDS:
+        return "该密码过于常见，请换一个更难猜的密码"
     return None
 
 

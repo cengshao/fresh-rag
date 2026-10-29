@@ -32,3 +32,57 @@ async def test_admin_login_locks_after_repeated_failures(
     )
     assert res.status_code == 401, res.text
     assert "锁定" in res.json()["message"]
+
+@pytest.mark.asyncio
+async def test_student_login_locks_after_repeated_failures(client, demo_school):
+    import uuid
+
+    from sqlalchemy import select
+
+    from app.core.security import hash_password
+    from app.db.session import session_scope
+    from app.models import Campus, Student
+
+    student_no = "2026LOCK001"
+    async with session_scope() as db:
+        campus = (
+            await db.execute(
+                select(Campus).where(Campus.school_id == uuid.UUID(demo_school["id"]))
+            )
+        ).scalars().first()
+        db.add(
+            Student(
+                school_id=uuid.UUID(demo_school["id"]),
+                campus_id=campus.id if campus else None,
+                student_no=student_no,
+                name="锁定测试生",
+                gender="男",
+                password_hash=hash_password("Lock@12345"),
+                must_change_password=False,
+                is_active=True,
+            )
+        )
+
+    for _ in range(10):
+        res = await client.post(
+            "/api/v1/student/auth/login",
+            json={
+                "school_id": demo_school["id"],
+                "student_no": student_no,
+                "password": "Wrong@12345",
+                "consent": True,
+            },
+        )
+        assert res.status_code == 401, res.text
+
+    res = await client.post(
+        "/api/v1/student/auth/login",
+        json={
+            "school_id": demo_school["id"],
+            "student_no": student_no,
+            "password": "Lock@12345",
+            "consent": True,
+        },
+    )
+    assert res.status_code == 401, res.text
+    assert "锁定" in res.json()["message"]
