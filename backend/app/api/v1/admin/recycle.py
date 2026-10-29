@@ -12,7 +12,7 @@ from app.core.deps import require_perms
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
-from app.models import RecycleBinEntry, User
+from app.models import RecycleBinEntry, Student, User
 from app.services.audit import log_action
 from app.services.recycle import restore_kwargs
 
@@ -49,6 +49,93 @@ async def list_recycle_bin(
         )
     ).scalars().all()
     return {"items": [_out(entry) for entry in rows]}
+
+
+@router.get("/soft-deleted", summary="软删除的学生与管理员账号")
+async def list_soft_deleted(
+    _: User = Depends(require_perms("school:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    if tenant.school_id is None:
+        return {"items": []}
+    students = (
+        await db.execute(
+            select(Student)
+            .where(
+                Student.school_id == tenant.school_id,
+                Student.deleted_at.is_not(None),
+            )
+            .order_by(Student.deleted_at.desc())
+            .limit(200)
+        )
+    ).scalars().all()
+    users = (
+        await db.execute(
+            select(User)
+            .where(
+                User.school_id == tenant.school_id,
+                User.deleted_at.is_not(None),
+            )
+            .order_by(User.deleted_at.desc())
+            .limit(200)
+        )
+    ).scalars().all()
+    items = [
+        {
+            "id": str(row.id),
+            "kind": "student",
+            "label": "新生",
+            "name": f"{row.name}（{row.student_no}）",
+            "deleted_at": row.deleted_at.isoformat() if row.deleted_at else "",
+        }
+        for row in students
+    ] + [
+        {
+            "id": str(row.id),
+            "kind": "user",
+            "label": "管理员",
+            "name": f"{row.name or row.username}（{row.username}）",
+            "deleted_at": row.deleted_at.isoformat() if row.deleted_at else "",
+        }
+        for row in users
+    ]
+    items.sort(key=lambda item: item["deleted_at"], reverse=True)
+    return {"items": items}
+
+
+@router.post("/soft-deleted/{kind}/{item_id}/restore", summary="恢复软删除的学生/管理员")
+async def restore_soft_deleted(
+    kind: str,
+    item_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(require_perms("school:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    if kind not in ("student", "user"):
+        raise NotFoundError("不支持的恢复类型")
+    model = Student if kind == "student" else User
+    row = (
+        await db.execute(
+            select(model).where(
+                model.id == item_id,
+                model.school_id == tenant.school_id,
+                model.deleted_at.is_not(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise NotFoundError("记录不存在或未删除")
+    row.deleted_at = None
+    row.is_active = True
+    await log_action(
+        db, action="restore", module="recycle", target=str(item_id),
+        detail={"kind": kind, "name": getattr(row, "student_no", "") or getattr(row, "username", "")},
+        user=user, request=request, school_id=tenant.school_id,
+    )
+    await db.commit()
+    return {"success": True, "kind": kind}
 
 
 @router.post("/{entry_id}/restore", summary="从回收站恢复")
