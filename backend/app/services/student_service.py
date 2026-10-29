@@ -38,7 +38,9 @@ async def get_student(
     school_id: uuid.UUID | None = None,
     department_id: uuid.UUID | None = None,
 ) -> Student:
-    stmt = select(Student).where(Student.id == student_id)
+    stmt = select(Student).where(
+        Student.id == student_id, Student.deleted_at.is_(None)
+    )
     if school_id is not None:
         stmt = stmt.where(Student.school_id == school_id)
     # 院系级角色只能访问本院系新生；越权统一按"不存在"处理，避免探测

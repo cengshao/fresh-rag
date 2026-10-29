@@ -10,7 +10,7 @@ import csv
 import io
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +18,7 @@ from app.core.deps import require_perms, scoped_department_id
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
 from app.models import User
+from app.services.audit import log_action
 from app.services.report import at_risk, export_rows, overview
 
 router = APIRouter(prefix="/reports", tags=["管理端-报表"])
@@ -49,6 +50,7 @@ async def at_risk_api(
 
 @router.get("/export", summary="导出报表 CSV")
 async def export_api(
+    request: Request,
     user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
@@ -62,6 +64,12 @@ async def export_api(
     for row in rows:
         writer.writerow(row)
     buf.seek(0)
+    await log_action(
+        db, action="export", module="report", target="报到报表",
+        detail={"count": len(rows), "department_id": str(scoped_department_id(user) or "")},
+        user=user, request=request, school_id=tenant.school_id,
+    )
+    await db.commit()
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv; charset=utf-8",

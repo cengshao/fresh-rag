@@ -31,6 +31,9 @@ logs/
 .DS_Store
 Thumbs.db
 
+# TS 构建缓存（生成物）
+*.tsbuildinfo
+
 # Test artifacts / 本地调试产物
 test-results/
 playwright-report/
@@ -76,6 +79,7 @@ coverage.xml
 
 # 根目录调试截图（子目录里的资源图不受影响）
 /*.png
+results/verify-*.png
 
 # 原始素材（公众号推文与图片，清洗后的文本已入库到 datasets/schools/*/guide.md）
 # 生成脚本：python datasets/tools/build_download_packs.py

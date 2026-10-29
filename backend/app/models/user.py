@@ -56,6 +56,7 @@ class User(UUIDMixin, TimestampMixin, Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_login_ip: Mapped[str] = mapped_column(String(64), default="")
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
 
     # 平台超管为 None；学校管理员与辅导员绑定到具体学校
     school_id: Mapped[uuid.UUID | None] = mapped_column(

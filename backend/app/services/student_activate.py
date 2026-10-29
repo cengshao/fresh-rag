@@ -49,7 +49,9 @@ async def activate_student(
     student = (
         await db.execute(
             select(Student).where(
-                Student.school_id == school_id, Student.student_no == student_no
+                Student.school_id == school_id,
+                Student.student_no == student_no,
+                Student.deleted_at.is_(None),
             )
         )
     ).scalar_one_or_none()

@@ -66,6 +66,7 @@ def _base_filter(
     cond = _school_cond(tenant)
     if cond is not None:
         stmt = stmt.where(cond)
+    stmt = stmt.where(Student.deleted_at.is_(None))
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
     # 院系级角色强制收口：忽略前端传入的 department_id，只认本人院系
@@ -131,7 +132,9 @@ async def student_stats(
 ) -> StudentStats:
     campus_id = tenant.require_campus(campus_id)
     dept_scope = scoped_department_id(user)
-    stmt = select(Student).where(Student.school_id == tenant.school_id)
+    stmt = select(Student).where(
+        Student.school_id == tenant.school_id, Student.deleted_at.is_(None)
+    )
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
     if dept_scope:
@@ -325,6 +328,7 @@ async def import_student_list(
 
 @router.get("/export", summary="导出新生名单")
 async def export_students(
+    request: Request,
     campus_id: uuid.UUID | None = Query(None),
     user: User = Depends(require_perms("student:read")),
     tenant: TenantContext = Depends(get_tenant),
@@ -333,7 +337,9 @@ async def export_students(
     from openpyxl import Workbook
 
     campus_id = tenant.require_campus(campus_id)
-    stmt = select(Student).where(Student.school_id == tenant.school_id)
+    stmt = select(Student).where(
+        Student.school_id == tenant.school_id, Student.deleted_at.is_(None)
+    )
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
     dept_scope = scoped_department_id(user)
@@ -357,6 +363,16 @@ async def export_students(
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
+    await log_action(
+        db, action="export", module="student", target="新生名单",
+        detail={
+            "count": len(students),
+            "campus_id": str(campus_id or ""),
+            "department_id": str(dept_scope or ""),
+        },
+        user=user, request=request, school_id=tenant.school_id,
+    )
+    await db.commit()
     return StreamingResponse(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -548,9 +564,12 @@ async def delete_student(
 ):
     tenant.ensure_writable()
     student = await _load_student(db, student_id, tenant, user)
-    await db.delete(student)
+    from datetime import UTC, datetime
+
+    student.deleted_at = datetime.now(UTC)
+    student.is_active = False
     await log_action(
-        db, action="delete", module="student", target=student.student_no,
+        db, action="soft_delete", module="student", target=student.student_no,
         user=user, request=request, school_id=tenant.school_id,
     )
     await db.commit()

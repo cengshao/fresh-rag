@@ -42,7 +42,7 @@ def _user_out(user: User) -> UserOut:
 
 
 async def _load_user(db: AsyncSession, tenant: TenantContext, user_id: uuid.UUID) -> User:
-    stmt = select(User).where(User.id == user_id)
+    stmt = select(User).where(User.id == user_id, User.deleted_at.is_(None))
     if tenant.school_id is not None:
         stmt = stmt.where(User.school_id == tenant.school_id)
     user = (await db.execute(stmt)).scalar_one_or_none()
@@ -86,7 +86,7 @@ async def list_users(
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    stmt = select(User)
+    stmt = select(User).where(User.deleted_at.is_(None))
     if tenant.school_id is not None:
         stmt = stmt.where(User.school_id == tenant.school_id)
     if role_id:
@@ -174,8 +174,14 @@ async def delete_user(
         raise ValidationError("不能删除超级管理员")
     if user.id == operator.id:
         raise ValidationError("不能删除当前登录账号")
-    await db.delete(user)
-    await log_action(db, action="delete", module="system", target=user.username, user=operator, request=request)
+    from datetime import UTC, datetime
+
+    user.deleted_at = datetime.now(UTC)
+    user.is_active = False
+    await log_action(
+        db, action="soft_delete", module="system",
+        target=user.username, user=operator, request=request,
+    )
     await db.commit()
     return Message(message="账号已删除")
 

@@ -34,6 +34,9 @@ COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("students", "activated_at", "TIMESTAMP"),
     # 导入批次撤销
     ("students", "import_batch_id", "VARCHAR(40) NOT NULL DEFAULT ''"),
+    # 软删除
+    ("students", "deleted_at", "TIMESTAMP"),
+    ("users", "deleted_at", "TIMESTAMP"),
 )
 
 

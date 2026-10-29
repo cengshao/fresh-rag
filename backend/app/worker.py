@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 
 from app.core.logging import get_logger
 from app.db.init_db import init_db
@@ -130,13 +130,31 @@ async def _remind_loop() -> None:
         await asyncio.sleep(REMIND_INTERVAL)
 
 
+async def _audit_cleanup_loop() -> None:
+    """每周清理超过保留期的审计日志，避免表无限增长。"""
+    from app.core.config import settings
+    from app.models import AuditLog
+
+    while True:
+        try:
+            cutoff = datetime.now(UTC) - timedelta(days=settings.AUDIT_RETENTION_DAYS)
+            async with session_scope() as db:
+                result = await db.execute(
+                    delete(AuditLog).where(AuditLog.created_at < cutoff)
+                )
+                logger.info("审计日志清理完成 removed=%s", result.rowcount)
+        except Exception:
+            logger.exception("审计日志清理异常")
+        await asyncio.sleep(7 * 24 * 3600)
+
+
 async def main() -> None:
     await init_db()
     logger.info("worker 启动：索引 %ss / 床位锁 %ss / 指标 %ss / 提醒 %ss",
                 INDEX_INTERVAL, LOCK_INTERVAL, METRICS_INTERVAL, REMIND_INTERVAL)
     await asyncio.gather(
         _index_loop(), _lock_loop(), _metrics_loop(), _remind_loop(),
-        return_exceptions=True,
+        _audit_cleanup_loop(), return_exceptions=True,
     )
 
 
