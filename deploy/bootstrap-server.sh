@@ -279,8 +279,9 @@ if ! $DRY_RUN; then
   done
 fi
 
-run "docker compose run --rm -T api python -m app.cli init-db" \
-  || die "建表失败" "docker compose logs --tail=80 api" "docker compose run --rm api python -m app.cli init-db"
+# 生产 SCHEMA_MODE=validate，必须走 Alembic；init-db 只用于开发库
+run "docker compose run --rm -T api python -m app.cli db-upgrade" \
+  || die "迁移失败" "docker compose logs --tail=80 api" "docker compose run --rm api python -m app.cli db-upgrade"
 
 # ---------------------------------------------------------------- 8 启动
 stage 8 "构建并启动服务"
