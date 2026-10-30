@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -17,13 +19,21 @@ _connect_args: dict = {}
 if settings.is_sqlite:
     _connect_args = {"check_same_thread": False}
 
+_pool_kwargs: dict = (
+    {} if settings.is_sqlite else {"pool_size": settings.DB_POOL_SIZE, "max_overflow": 10}
+)
+# pytest-asyncio 每个用例可能使用不同事件循环；PostgreSQL 连接池跨 loop 复用会报
+# "Future attached to a different loop"。CI 的 PostgreSQL 测试改用 NullPool。
+if os.environ.get("TEST_DATABASE_URL"):
+    _pool_kwargs = {"poolclass": NullPool}
+
 engine: AsyncEngine = create_async_engine(
     settings.resolved_database_url,
     echo=settings.DB_ECHO,
     pool_pre_ping=True,
     future=True,
     connect_args=_connect_args,
-    **({} if settings.is_sqlite else {"pool_size": settings.DB_POOL_SIZE, "max_overflow": 10}),
+    **_pool_kwargs,
 )
 
 if settings.is_sqlite:
