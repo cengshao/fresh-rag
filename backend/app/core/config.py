@@ -104,7 +104,8 @@ class Settings(BaseSettings):
     RAG_HIGH_CONFIDENCE: float = 0.55
     CHUNK_SIZE: int = 700
     CHUNK_OVERLAP: int = 80
-    EMBED_BATCH_SIZE: int = 16
+    # DashScope text-embedding-v3 单次最多 10 条，默认取 10 避免 400
+    EMBED_BATCH_SIZE: int = 10
 
     # ---------- 地图 ----------
     AMAP_WEB_KEY: str = ""
