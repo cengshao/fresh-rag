@@ -71,13 +71,15 @@ async def upload_branding_asset(
     target_dir = settings.upload_path / "branding" / str(tenant.school_id)
     filename = f"{uuid.uuid4().hex}{suffix}"
     stored_path = target_dir / filename
+    from app.services.file_scan import FileScanError, scan_upload
     from app.services.uploads import save_upload_limited
 
     try:
         size, _checksum = await save_upload_limited(
             file, stored_path, MAX_BRANDING_MB * 1024 * 1024
         )
-    except ValueError as exc:
+        await scan_upload(stored_path)
+    except (ValueError, FileScanError) as exc:
         raise ValidationError(str(exc)) from exc
 
     url = f"{settings.API_V1_PREFIX}/public/branding/{tenant.school_id}/{filename}"

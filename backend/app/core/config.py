@@ -123,6 +123,12 @@ class Settings(BaseSettings):
     ALERT_WEBHOOK: str = ""
     METRICS_TOKEN: str = ""
     AUDIT_RETENTION_DAYS: int = 180
+    # 上传病毒扫描：默认关闭；生产可接 ClamAV，扫描失败时保守拒绝
+    FILE_SCAN_ENABLED: bool = False
+    CLAMAV_HOST: str = "127.0.0.1"
+    CLAMAV_PORT: int = 3310
+    FILE_SCAN_TIMEOUT: int = 10
+    FILE_SCAN_FAIL_CLOSED: bool = True
 
     # ---------- 初始化 ----------
     SEED_ON_STARTUP: bool = True

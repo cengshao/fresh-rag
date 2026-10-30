@@ -118,13 +118,15 @@ async def upload_document(
     safe_name = _safe_filename(file.filename or "document")
     target_dir = settings.upload_path / "kb" / str(campus_id)
     target = target_dir / f"{doc_id.hex}_{safe_name}"
+    from app.services.file_scan import FileScanError, scan_upload
     from app.services.uploads import save_upload_limited
 
     try:
         size, checksum = await save_upload_limited(
             file, target, settings.MAX_UPLOAD_MB * 1024 * 1024
         )
-    except ValueError as exc:
+        await scan_upload(target)
+    except (ValueError, FileScanError) as exc:
         raise ValidationError(str(exc)) from exc
     if not size:
         target.unlink(missing_ok=True)
