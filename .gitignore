@@ -86,3 +86,4 @@ results/verify-*.png
 下载/
 
 results/run-logs/*.pid
+results/deployed-*.png
