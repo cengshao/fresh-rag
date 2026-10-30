@@ -55,6 +55,12 @@ class RefreshRequest(BaseModel):
     refresh_token: str = ""
 
 
+class LogoutRequest(BaseModel):
+    """登出时可选携带 refresh token；旧前端不传也能正常登出。"""
+
+    refresh_token: str = ""
+
+
 class ChangePasswordRequest(BaseModel):
     old_password: str = Field(min_length=6, max_length=128)
     new_password: str = Field(min_length=8, max_length=64)

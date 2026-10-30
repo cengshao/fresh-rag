@@ -1,0 +1,349 @@
+{
+  "generated_at": "2026-10-30T22:02:23",
+  "total": 33,
+  "passed": 33,
+  "failed": 0,
+  "missing": 0,
+  "missing_items": [],
+  "resources": [
+    {
+      "key": "campus",
+      "label": "校区",
+      "path": "/admin/school/campuses/all"
+    },
+    {
+      "key": "department",
+      "label": "院系",
+      "path": "/admin/school/departments/all"
+    },
+    {
+      "key": "dorm",
+      "label": "宿舍楼",
+      "path": "/admin/school/dorms/all"
+    },
+    {
+      "key": "map_point",
+      "label": "地图点位",
+      "path": "/admin/map/points/all"
+    },
+    {
+      "key": "flow",
+      "label": "流程模板",
+      "path": "/admin/flow/templates"
+    },
+    {
+      "key": "faq",
+      "label": "常见问题",
+      "path": "/admin/notice/faqs/all"
+    },
+    {
+      "key": "student",
+      "label": "新生",
+      "path": "/admin/students"
+    },
+    {
+      "key": "dashboard",
+      "label": "仪表盘",
+      "path": "/admin/system/dashboard"
+    }
+  ],
+  "rows": [
+    {
+      "role": "本校管理员(QMU)",
+      "method": "GET",
+      "path": "/admin/school/campuses/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "校区"
+    },
+    {
+      "role": "本校管理员(QMU)",
+      "method": "GET",
+      "path": "/admin/school/departments/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "院系"
+    },
+    {
+      "role": "本校管理员(QMU)",
+      "method": "GET",
+      "path": "/admin/school/dorms/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "宿舍楼"
+    },
+    {
+      "role": "本校管理员(QMU)",
+      "method": "GET",
+      "path": "/admin/map/points/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "地图点位"
+    },
+    {
+      "role": "本校管理员(QMU)",
+      "method": "GET",
+      "path": "/admin/flow/templates",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "流程模板"
+    },
+    {
+      "role": "本校管理员(QMU)",
+      "method": "GET",
+      "path": "/admin/notice/faqs/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "常见问题"
+    },
+    {
+      "role": "本校管理员(QMU)",
+      "method": "GET",
+      "path": "/admin/students",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "新生"
+    },
+    {
+      "role": "本校管理员(QMU)",
+      "method": "GET",
+      "path": "/admin/system/dashboard",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "仪表盘"
+    },
+    {
+      "role": "跨校注入(USC)",
+      "method": "GET",
+      "path": "/admin/school/campuses/all",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "校区"
+    },
+    {
+      "role": "跨校注入(USC)",
+      "method": "GET",
+      "path": "/admin/school/departments/all",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "院系"
+    },
+    {
+      "role": "跨校注入(USC)",
+      "method": "GET",
+      "path": "/admin/school/dorms/all",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "宿舍楼"
+    },
+    {
+      "role": "跨校注入(USC)",
+      "method": "GET",
+      "path": "/admin/map/points/all",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "地图点位"
+    },
+    {
+      "role": "跨校注入(USC)",
+      "method": "GET",
+      "path": "/admin/flow/templates",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "流程模板"
+    },
+    {
+      "role": "跨校注入(USC)",
+      "method": "GET",
+      "path": "/admin/notice/faqs/all",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "常见问题"
+    },
+    {
+      "role": "跨校注入(USC)",
+      "method": "GET",
+      "path": "/admin/students",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "新生"
+    },
+    {
+      "role": "跨校注入(USC)",
+      "method": "GET",
+      "path": "/admin/system/dashboard",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "仪表盘"
+    },
+    {
+      "role": "平台超管-缺学校头",
+      "method": "GET",
+      "path": "/admin/school/campuses/all",
+      "expected": 400,
+      "actual": 400,
+      "result": "PASS",
+      "note": "校区"
+    },
+    {
+      "role": "平台超管-缺学校头",
+      "method": "GET",
+      "path": "/admin/school/departments/all",
+      "expected": 400,
+      "actual": 400,
+      "result": "PASS",
+      "note": "院系"
+    },
+    {
+      "role": "平台超管-缺学校头",
+      "method": "GET",
+      "path": "/admin/school/dorms/all",
+      "expected": 400,
+      "actual": 400,
+      "result": "PASS",
+      "note": "宿舍楼"
+    },
+    {
+      "role": "平台超管-缺学校头",
+      "method": "GET",
+      "path": "/admin/map/points/all",
+      "expected": 400,
+      "actual": 400,
+      "result": "PASS",
+      "note": "地图点位"
+    },
+    {
+      "role": "平台超管-缺学校头",
+      "method": "GET",
+      "path": "/admin/flow/templates",
+      "expected": 400,
+      "actual": 400,
+      "result": "PASS",
+      "note": "流程模板"
+    },
+    {
+      "role": "平台超管-缺学校头",
+      "method": "GET",
+      "path": "/admin/notice/faqs/all",
+      "expected": 400,
+      "actual": 400,
+      "result": "PASS",
+      "note": "常见问题"
+    },
+    {
+      "role": "平台超管-缺学校头",
+      "method": "GET",
+      "path": "/admin/students",
+      "expected": 400,
+      "actual": 400,
+      "result": "PASS",
+      "note": "新生"
+    },
+    {
+      "role": "平台超管-缺学校头",
+      "method": "GET",
+      "path": "/admin/system/dashboard",
+      "expected": 400,
+      "actual": 400,
+      "result": "PASS",
+      "note": "仪表盘"
+    },
+    {
+      "role": "平台超管-指定学校",
+      "method": "GET",
+      "path": "/admin/school/campuses/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "校区"
+    },
+    {
+      "role": "平台超管-指定学校",
+      "method": "GET",
+      "path": "/admin/school/departments/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "院系"
+    },
+    {
+      "role": "平台超管-指定学校",
+      "method": "GET",
+      "path": "/admin/school/dorms/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "宿舍楼"
+    },
+    {
+      "role": "平台超管-指定学校",
+      "method": "GET",
+      "path": "/admin/map/points/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "地图点位"
+    },
+    {
+      "role": "平台超管-指定学校",
+      "method": "GET",
+      "path": "/admin/flow/templates",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "流程模板"
+    },
+    {
+      "role": "平台超管-指定学校",
+      "method": "GET",
+      "path": "/admin/notice/faqs/all",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "常见问题"
+    },
+    {
+      "role": "平台超管-指定学校",
+      "method": "GET",
+      "path": "/admin/students",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "新生"
+    },
+    {
+      "role": "平台超管-指定学校",
+      "method": "GET",
+      "path": "/admin/system/dashboard",
+      "expected": 200,
+      "actual": 200,
+      "result": "PASS",
+      "note": "仪表盘"
+    },
+    {
+      "role": "跨校读他人id(USC)",
+      "method": "GET",
+      "path": "/admin/students/{id}",
+      "expected": 404,
+      "actual": 404,
+      "result": "PASS",
+      "note": "改 URL 中的 id"
+    }
+  ]
+}

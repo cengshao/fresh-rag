@@ -18,7 +18,8 @@ LABELS = {
     "B1_vector_only": "B1 纯向量",
     "B2_plus_keyword": "B2 +关键词/RRF",
     "B3_plus_rerank": "B3 +重排",
-    "B4_full": "B4 +阈值兜底（全开）",
+    "B4_full": "B4 +阈值",
+    "B5_plus_abstain": "B5 +可回答性（全开）",
 }
 
 
@@ -64,14 +65,17 @@ async def run_ablation(dataset: str, campus_id: str | None = None) -> dict:
 
 def to_markdown(payload: dict) -> str:
     rows = [
-        "| 配置 | Recall@K | MRR | 关键词命中 | 拒答准确率 | 引用命中 | 平均耗时 |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| 配置 | n（可回答/应拒答） | Recall@K | MRR | 关键词命中 | 拒答准确率 | 引用命中 | P50 / P95 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for name, data in payload["groups"].items():
         rows.append(
-            f"| {LABELS.get(name, name)} | {data['recall_at_k']:.1%} | {data['mrr']:.3f} | "
+            f"| {LABELS.get(name, name)} | {data['total']}（{data.get('answerable_total', '-')}/{data.get('abstain_total', '-')}） | "
+            f"{data['recall_at_k']:.1%} | {data['mrr']:.3f} | "
             f"{data['keyword_hit_rate']:.1%} | {data['abstain_accuracy']:.1%} | "
-            f"{data['citation_hit_rate']:.1%} | {data['avg_latency_ms']:.0f} ms |"
+            f"{data['citation_hit_rate']:.1%} | "
+            f"{data.get('latency_p50_ms', data['avg_latency_ms']):.0f} / "
+            f"{data.get('latency_p95_ms', data['avg_latency_ms']):.0f} ms |"
         )
 
     rows.append("")

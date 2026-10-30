@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Body, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,13 +27,19 @@ from app.models import User
 from app.schemas.auth import (
     AdminLoginRequest,
     ChangePasswordRequest,
+    LogoutRequest,
     MeResponse,
     RefreshRequest,
     TokenResponse,
 )
 from app.schemas.common import Message
 from app.services.audit import client_ip, log_action
-from app.services.auth_service import admin_tokens, authenticate_admin, school_brief
+from app.services.auth_service import (
+    admin_tokens,
+    authenticate_admin,
+    revoke_refresh_token,
+    school_brief,
+)
 
 router = APIRouter(prefix="/auth", tags=["管理端-认证"])
 REFRESH_COOKIE = "fresh_refresh"
@@ -153,12 +159,22 @@ async def change_password(
 async def logout(
     request: Request,
     response: Response,
+    payload: LogoutRequest | None = Body(default=None),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Message:
-    # 登出吊销当前 access token，避免旧令牌在剩余有效期内继续可用
-    payload = getattr(request.state, "token_payload", None) or {}
-    await revoke(payload.get("jti"), token_ttl_seconds(payload))
+    # 登出同时吊销 access 与 refresh：只吊销 access 时，refresh 仍可换出新令牌
+    raw_refresh = (payload.refresh_token if payload else "") or request.cookies.get(
+        REFRESH_COOKIE, ""
+    )
+    await revoke_refresh_token(
+        raw_refresh,
+        scope="admin",
+        subject=str(user.id),
+        password_hash=user.password_hash,
+    )
+    token_payload = getattr(request.state, "token_payload", None) or {}
+    await revoke(token_payload.get("jti"), token_ttl_seconds(token_payload))
     if _cookie_mode():
         response.delete_cookie(REFRESH_COOKIE, path=f"{settings.API_V1_PREFIX}/admin/auth")
     await log_action(db, action="logout", module="auth", user=user, request=request)

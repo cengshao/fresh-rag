@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-vue-next'
 import { api } from '@/lib/api'
-import { logoutStudent, session } from '@/lib/store'
+import { clearStudentSession, session } from '@/lib/store'
 
 const router = useRouter()
 const route = useRoute()
@@ -39,7 +39,8 @@ async function submit(): Promise<void> {
       old_password: oldPassword.value,
       new_password: newPassword.value,
     })
-    logoutStudent()
+    // 改密成功后后端 pv 已变化，旧 access/refresh 都失效；这里只清本地
+    clearStudentSession()
     await router.replace({ path: '/login', query: { changed: '1' } })
   } catch (err) {
     error.value = err instanceof Error ? err.message : '修改失败，请重试'

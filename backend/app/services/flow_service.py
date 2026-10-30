@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ValidationError
@@ -113,17 +114,29 @@ async def get_active_template(db: AsyncSession, campus_id: uuid.UUID) -> FlowTem
     ).scalars().first()
 
 
-async def ensure_progress_rows(db: AsyncSession, student: Student) -> FlowTemplate | None:
-    """保证学生有一份与该模板节点对应的进度记录（新节点自动补齐）。"""
-    template = None
+async def resolve_template(db: AsyncSession, student: Student) -> FlowTemplate | None:
+    """只读解析学生应使用的流程模板，不写 `student.template_id`。
+
+    GET 接口必须走这里；模板绑定只在写路径由 ``ensure_progress_rows`` 落库。
+    """
     if student.template_id:
         template = (
             await db.execute(select(FlowTemplate).where(FlowTemplate.id == student.template_id))
         ).scalar_one_or_none()
+        if template is not None:
+            return template
+    return await get_active_template(db, student.campus_id)
+
+
+async def ensure_progress_rows(db: AsyncSession, student: Student) -> FlowTemplate | None:
+    """保证学生有一份与该模板节点对应的进度记录（新节点自动补齐）。
+
+    仅允许写路径调用；并发首访时用 savepoint 吞掉唯一约束冲突，避免 500。
+    """
+    template = await resolve_template(db, student)
     if template is None:
-        template = await get_active_template(db, student.campus_id)
-        if template is None:
-            return None
+        return None
+    if student.template_id != template.id:
         student.template_id = template.id
 
     nodes = (
@@ -139,19 +152,30 @@ async def ensure_progress_rows(db: AsyncSession, student: Student) -> FlowTempla
             )
         ).scalars().all()
     }
-    for node in nodes:
-        if node.id not in existing:
-            db.add(
-                StudentFlowProgress(
-                    student_id=student.id, template_id=template.id, node_id=node.id, status="pending"
+    missing = [node for node in nodes if node.id not in existing]
+    if missing:
+        try:
+            async with db.begin_nested():
+                db.add_all(
+                    [
+                        StudentFlowProgress(
+                            student_id=student.id,
+                            template_id=template.id,
+                            node_id=node.id,
+                            status="pending",
+                        )
+                        for node in missing
+                    ]
                 )
-            )
-    await db.flush()
+                await db.flush()
+        except IntegrityError:
+            # 另一个并发请求已经补齐；唯一约束保证不会重复，继续读取即可
+            logger.info("进度行已被并发请求初始化 student=%s template=%s", student.id, template.id)
     return template
 
 
 async def build_progress(db: AsyncSession, student: Student) -> ProgressOverview:
-    template = await ensure_progress_rows(db, student)
+    template = await resolve_template(db, student)
     if template is None:
         return ProgressOverview()
 
@@ -256,6 +280,7 @@ async def build_progress(db: AsyncSession, student: Student) -> ProgressOverview
 
 
 async def refresh_student_percent(db: AsyncSession, student: Student) -> int:
+    await ensure_progress_rows(db, student)
     overview = await build_progress(db, student)
     student.progress_percent = overview.percent
     if overview.percent >= 100 and student.checkin_status != "checked_in":

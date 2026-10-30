@@ -68,6 +68,25 @@ async def test_logout_revokes_current_access_token(client, admin_headers):
     assert (await client.get("/api/v1/admin/auth/me", headers=headers)).status_code == 401
 
 
+async def test_logout_revokes_refresh_token(client, admin_headers):
+    """登出必须同时吊销 refresh，否则 7 天内仍可换出新 access。"""
+    user = await _create_user(client, admin_headers, "logout_refresh")
+    tokens = await _login(client, user["username"])
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    logout = await client.post(
+        "/api/v1/admin/auth/logout",
+        headers=headers,
+        json={"refresh_token": tokens["refresh_token"]},
+    )
+    assert logout.status_code == 200, logout.text
+
+    replay = await client.post(
+        "/api/v1/admin/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+    )
+    assert replay.status_code == 401
+
+
 async def test_password_change_invalidates_old_refresh_token(client, admin_headers):
     user = await _create_user(client, admin_headers, "pwd_revoke")
     tokens = await _login(client, user["username"])

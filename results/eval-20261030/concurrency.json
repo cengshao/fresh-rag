@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-10-30T22:02:37",
+  "contenders": 20,
+  "cases": [
+    {
+      "name": "抢床并发（20 人同一床位）",
+      "result": "PASS",
+      "detail": "成功 1 / 冲突 19 / 其他 0，期望成功 1",
+      "success": 1,
+      "conflict": 19
+    },
+    {
+      "name": "核销防重放（同一 jti 连续写入 5 次）",
+      "result": "PASS",
+      "detail": "实际落库 1 条，期望 ≤1",
+      "success": 1
+    }
+  ]
+}

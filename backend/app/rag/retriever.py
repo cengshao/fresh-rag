@@ -120,10 +120,12 @@ async def retrieve(
         apply_threshold = config.apply_threshold
         use_keyword = config.use_keyword
         use_rerank = config.use_rerank
+        use_abstain = config.use_abstain
         min_score = config.min_score
     else:
         use_keyword = True
         use_rerank = True
+        use_abstain = settings.RAG_ABSTAIN_ENABLED
 
     top_k = top_k or settings.RETRIEVE_VECTOR_TOP_K
     query = query.strip()
@@ -186,7 +188,7 @@ async def retrieve(
     # 消融实验只衡量检索本身，不走端到端拒答；线上路径（config=None）按配置启用
     abstain = None
     before_abstain = len(filtered)
-    if config is None and settings.RAG_ABSTAIN_ENABLED:
+    if use_abstain:
         abstain = judge_answerability(
             query, filtered, school_name=await _school_name(db, school_id)
         )

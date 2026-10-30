@@ -40,12 +40,16 @@ class EvalCase:
 @dataclass
 class EvalReport:
     total: int = 0
+    answerable_total: int = 0
+    abstain_total: int = 0
     recall_at_k: float = 0.0
     mrr: float = 0.0
     keyword_hit_rate: float = 0.0
     abstain_accuracy: float = 0.0
     citation_hit_rate: float = 0.0
     avg_latency_ms: float = 0.0
+    latency_p50_ms: float = 0.0
+    latency_p95_ms: float = 0.0
     empty_recall: int = 0
     by_layer: dict[str, dict] = field(default_factory=dict)
     config: str = "default"
@@ -55,13 +59,13 @@ class EvalReport:
         lines = [
             "================ RAG 评测报告 ================",
             f"配置          : {self.config}",
-            f"样本数        : {self.total}",
-            f"Recall@K      : {self.recall_at_k:.2%}",
-            f"MRR           : {self.mrr:.3f}",
+            f"样本数        : {self.total}（可回答 {self.answerable_total} / 应拒答 {self.abstain_total}）",
+            f"Recall@K      : {self.recall_at_k:.2%}（answerable 分母）",
+            f"MRR           : {self.mrr:.3f}（answerable 分母）",
             f"关键词命中率  : {self.keyword_hit_rate:.2%}",
             f"拒答准确率    : {self.abstain_accuracy:.2%}",
-            f"引用命中率    : {self.citation_hit_rate:.2%}",
-            f"平均检索耗时  : {self.avg_latency_ms:.0f} ms",
+            f"引用命中率    : {self.citation_hit_rate:.2%}（可回答且有期望文档）",
+            f"检索耗时      : avg={self.avg_latency_ms:.0f}ms p50={self.latency_p50_ms:.0f}ms p95={self.latency_p95_ms:.0f}ms",
             f"零召回样本    : {self.empty_recall}",
             "----------------------------------------------",
         ]
@@ -81,6 +85,14 @@ class EvalReport:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def _percentile(values: list[float], ratio: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, max(0, int(round((len(ordered) - 1) * ratio))))
+    return float(ordered[index])
 
 
 def load_dataset(path: str | Path) -> list[EvalCase]:
@@ -155,11 +167,12 @@ async def run_evaluation(
         school_map = await _resolve_schools(db, cases, sid)
         report = EvalReport(total=len(cases), config=config.label() if config else "default")
 
-        ranks: list[int] = []
+        ranks: list[int] = []  # 只统计可回答样本，避免拒答题的 rank=0 拉低召回
         latencies: list[float] = []
         keyword_hits = 0
         keyword_total = 0
         citation_hits = 0
+        citation_total = 0
         abstain_total = 0
         abstain_correct = 0
         layer_stats: dict[str, dict] = {}
@@ -170,7 +183,8 @@ async def run_evaluation(
             else:
                 target_sid, target_cid = sid, cid
             hits, stats = await retrieve(db, case.question, target_sid, target_cid, config=config)
-            latencies.append(stats.get("latency_ms", 0))
+            latency_ms = float(stats.get("latency_ms", 0))
+            latencies.append(latency_ms)
 
             titles = [h.document_title for h in hits]
             rank = 0
@@ -181,7 +195,7 @@ async def run_evaluation(
                         break
                 if rank == 0:
                     report.empty_recall += 1
-            ranks.append(rank)
+                ranks.append(rank)
 
             joined = "\n".join(h.content for h in hits)
             # 只有标注了关键词的样本才参与命中率统计；
@@ -193,11 +207,14 @@ async def run_evaluation(
             else:
                 kw_hit = True
 
-            # 引用命中：召回的 top1~3 文档里出现期望文档
-            cite_hit = bool(case.relevant_docs) and any(
-                any(doc in t for doc in case.relevant_docs) for t in titles[:3]
-            )
-            citation_hits += int(cite_hit)
+            # 引用命中只在「可回答且有期望文档」的样本上统计
+            cite_hit = False
+            if not case.should_abstain and case.relevant_docs:
+                citation_total += 1
+                cite_hit = any(
+                    any(doc in t for doc in case.relevant_docs) for t in titles[:3]
+                )
+                citation_hits += int(cite_hit)
 
             if case.should_abstain:
                 abstain_total += 1
@@ -205,10 +222,15 @@ async def run_evaluation(
 
             bucket = layer_stats.setdefault(
                 case.layer,
-                {"n": 0, "hit": 0, "kw": 0, "kw_n": 0, "abstain_n": 0, "abstain_ok": 0},
+                {
+                    "n": 0, "answerable_n": 0, "hit": 0, "kw": 0, "kw_n": 0,
+                    "abstain_n": 0, "abstain_ok": 0,
+                },
             )
             bucket["n"] += 1
-            bucket["hit"] += int(rank > 0)
+            if not case.should_abstain:
+                bucket["answerable_n"] += 1
+                bucket["hit"] += int(rank > 0)
             if case.expected_keywords:
                 bucket["kw"] += int(kw_hit)
                 bucket["kw_n"] += 1
@@ -225,22 +247,30 @@ async def run_evaluation(
                     "hit": rank > 0 or (case.should_abstain and len(hits) == 0),
                     "keyword_hit": kw_hit,
                     "abstained": len(hits) == 0,
+                    "answerable": not case.should_abstain,
+                    "latency_ms": round(latency_ms, 2),
                     "top1": titles[0] if titles else "(无召回)",
                 }
             )
 
+        report.answerable_total = len(ranks)
+        report.abstain_total = abstain_total
         report.recall_at_k = sum(1 for r in ranks if r > 0) / max(len(ranks), 1)
         report.mrr = statistics.mean([1 / r if r else 0 for r in ranks]) if ranks else 0.0
         report.keyword_hit_rate = keyword_hits / max(keyword_total, 1)
-        report.citation_hit_rate = citation_hits / max(len(cases), 1)
+        report.citation_hit_rate = citation_hits / max(citation_total, 1)
         report.abstain_accuracy = (
             abstain_correct / abstain_total if abstain_total else 0.0
         )
         report.avg_latency_ms = statistics.mean(latencies) if latencies else 0.0
+        report.latency_p50_ms = _percentile(latencies, 0.50)
+        report.latency_p95_ms = _percentile(latencies, 0.95)
         report.by_layer = {
             name: {
                 "n": s["n"],
-                "recall": s["hit"] / max(s["n"], 1),
+                "answerable_n": s["answerable_n"],
+                "abstain_n": s["abstain_n"],
+                "recall": s["hit"] / max(s["answerable_n"], 1),
                 "keyword": s["kw"] / max(s["kw_n"], 1),
                 "abstain": (s["abstain_ok"] / s["abstain_n"]) if s["abstain_n"] else 0.0,
             }

@@ -13,7 +13,8 @@ from dataclasses import dataclass
 class RetrievalConfig:
     use_keyword: bool = True      # 关键词（近似 BM25）召回
     use_rerank: bool = True       # 三路加权重排
-    apply_threshold: bool = True  # 低分兜底（拒答）
+    apply_threshold: bool = True  # 低分兜底（阈值过滤）
+    use_abstain: bool = True      # 可回答性判定（区分“相关”与“有答案”）
     top_k: int | None = None
     min_score: float | None = None  # 覆盖全局 SCORE_THRESHOLD，用于阈值敏感性实验
 
@@ -23,15 +24,28 @@ class RetrievalConfig:
             f"kw={int(self.use_keyword)}"
             f"_rr={int(self.use_rerank)}"
             f"_th={th}"
+            f"_ab={int(self.use_abstain)}"
         )
 
 
-# 四组消融配置：基线 → 加关键词 → 加重排 → 加阈值
+# 五组消融配置：基线 → 加关键词 → 加重排 → 加阈值 → 加可回答性判定
+# B1–B4 关闭 use_abstain，保持历史消融口径不变；B5 才叠加 answerability
 ABLATION_PRESETS: dict[str, RetrievalConfig] = {
-    "B1_vector_only": RetrievalConfig(use_keyword=False, use_rerank=False, apply_threshold=False),
-    "B2_plus_keyword": RetrievalConfig(use_keyword=True, use_rerank=False, apply_threshold=False),
-    "B3_plus_rerank": RetrievalConfig(use_keyword=True, use_rerank=True, apply_threshold=False),
-    "B4_full": RetrievalConfig(use_keyword=True, use_rerank=True, apply_threshold=True),
+    "B1_vector_only": RetrievalConfig(
+        use_keyword=False, use_rerank=False, apply_threshold=False, use_abstain=False
+    ),
+    "B2_plus_keyword": RetrievalConfig(
+        use_keyword=True, use_rerank=False, apply_threshold=False, use_abstain=False
+    ),
+    "B3_plus_rerank": RetrievalConfig(
+        use_keyword=True, use_rerank=True, apply_threshold=False, use_abstain=False
+    ),
+    "B4_full": RetrievalConfig(
+        use_keyword=True, use_rerank=True, apply_threshold=True, use_abstain=False
+    ),
+    "B5_plus_abstain": RetrievalConfig(
+        use_keyword=True, use_rerank=True, apply_threshold=True, use_abstain=True
+    ),
 }
 
 DEFAULT_CONFIG = RetrievalConfig()

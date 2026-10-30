@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">高校迎新多校平台总体架构</title>
+  <desc id="desc">客户端、Nginx、FastAPI、服务与 RAG、数据层，以及租户隔离、认证、审计、限流、可观测性等横切能力。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1E5EFF"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      .title { font: 700 34px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #0F172A; letter-spacing: 1px; }
+      .subtitle { font: 400 15px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #64748B; }
+      .layer-label { font: 700 13px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #1E5EFF; letter-spacing: 2px; }
+      .box-title { font: 700 16px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #0F172A; }
+      .box-body { font: 400 12.5px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #475569; }
+      .small { font: 400 11px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #64748B; }
+      .white-title { font: 700 16px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #FFFFFF; }
+      .white-body { font: 400 12px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #DBEAFE; }
+      .num { font: 700 11px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #94A3B8; }
+      .footer { font: 400 11px "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #94A3B8; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="#F8FAFC"/>
+  <rect x="0" y="0" width="1600" height="6" fill="#1E5EFF"/>
+
+  <!-- Header -->
+  <text x="48" y="58" class="title">高校迎新多校平台 · 总体架构</text>
+  <text x="48" y="84" class="subtitle">多租户配置 · 流程编排 · 现场核销 · RAG 问答　|　Fresh RAG v1.0　|　一页图用于答辩与评审</text>
+
+  <g transform="translate(1160,36)">
+    <rect x="0" y="0" width="392" height="46" rx="10" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <line x1="18" y1="23" x2="46" y2="23" stroke="#1E5EFF" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+    <text x="56" y="20" class="small">请求路径</text>
+    <line x1="140" y1="23" x2="168" y2="23" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+    <text x="178" y="20" class="small">数据 / 依赖</text>
+    <rect x="286" y="13" width="16" height="16" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="310" y="26" class="small">横切能力</text>
+  </g>
+
+  <!-- Column labels -->
+  <text x="48" y="132" class="layer-label">01　客户端</text>
+  <text x="310" y="132" class="layer-label">02　入口</text>
+  <text x="500" y="132" class="layer-label">03　接口与业务</text>
+  <text x="870" y="132" class="layer-label">04　RAG / 后台任务</text>
+  <text x="1240" y="132" class="layer-label">05　数据与外部依赖</text>
+
+  <!-- Clients -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="150" width="230" height="118" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="40" y="150" width="6" height="118" rx="3" fill="#1E5EFF"/>
+    <text x="62" y="180" class="box-title">管理端 admin-web</text>
+    <text x="62" y="204" class="box-body">平台总览 / 建校 / 切校</text>
+    <text x="62" y="224" class="box-body">流程、地图、知识库、新生</text>
+    <text x="62" y="248" class="small">Vue 3 · TS · Tailwind</text>
+
+    <rect x="40" y="286" width="230" height="118" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="40" y="286" width="6" height="118" rx="3" fill="#14B8A6"/>
+    <text x="62" y="316" class="box-title">学生端 H5</text>
+    <text x="62" y="340" class="box-body">选校 / 登录 / 首页 / 流程</text>
+    <text x="62" y="360" class="box-body">材料 / 选床 / 报到码 / AI 问答</text>
+    <text x="62" y="384" class="small">移动优先 · 主题色跟随学校</text>
+
+    <rect x="40" y="422" width="230" height="92" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="40" y="422" width="6" height="92" rx="3" fill="#F59E0B"/>
+    <text x="62" y="452" class="box-title">现场大屏 / 核销台</text>
+    <text x="62" y="476" class="box-body">扫码 / 输学号 / 10 秒轮询</text>
+    <text x="62" y="498" class="small">断网缓存 + 补传队列</text>
+  </g>
+
+  <!-- Nginx -->
+  <g filter="url(#shadow)">
+    <rect x="310" y="150" width="150" height="364" rx="16" fill="#0F172A"/>
+    <text x="330" y="182" class="white-title">Nginx</text>
+    <text x="330" y="208" class="white-body">TLS / 静态资源</text>
+    <text x="330" y="232" class="white-body">/api 反向代理</text>
+    <text x="330" y="256" class="white-body">SSE 关闭缓冲</text>
+    <text x="330" y="280" class="white-body">安全响应头</text>
+    <text x="330" y="304" class="white-body">/uploads → 404</text>
+    <line x1="330" y1="326" x2="440" y2="326" stroke="#334155" stroke-width="1"/>
+    <text x="330" y="350" class="white-body">部署：</text>
+    <text x="330" y="372" class="white-body">nginx + api + worker</text>
+    <text x="330" y="394" class="white-body">+ postgres + redis</text>
+    <text x="330" y="416" class="white-body">+ certbot</text>
+  </g>
+
+  <!-- API layer -->
+  <g filter="url(#shadow)">
+    <rect x="500" y="150" width="330" height="364" rx="16" fill="#FFFFFF" stroke="#BFDBFE"/>
+    <rect x="500" y="150" width="330" height="44" rx="16" fill="#1E5EFF"/>
+    <rect x="500" y="178" width="330" height="16" fill="#1E5EFF"/>
+    <text x="520" y="179" class="white-title">FastAPI 接口层</text>
+
+    <rect x="520" y="212" width="290" height="58" rx="10" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="534" y="236" class="box-title">/api/v1/public</text>
+    <text x="534" y="256" class="box-body">学校列表 · 公告 · FAQ · 地图 · 告知</text>
+
+    <rect x="520" y="280" width="290" height="58" rx="10" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="534" y="304" class="box-title">/api/v1/admin</text>
+    <text x="534" y="324" class="box-body">配置 · 新生 · 核销 · 知识库 · 报表</text>
+
+    <rect x="520" y="348" width="290" height="58" rx="10" fill="#ECFDF5" stroke="#99F6E4"/>
+    <text x="534" y="372" class="box-title">/api/v1/student</text>
+    <text x="534" y="392" class="box-body">首页 · 流程 · 材料 · 床位 · 问答 SSE</text>
+
+    <rect x="520" y="416" width="290" height="78" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <text x="534" y="440" class="box-title">依赖与收口</text>
+    <text x="534" y="462" class="box-body">TenantContext · JWT/RBAC · 分页 · 审计</text>
+    <text x="534" y="482" class="box-body">异常统一中文错误码 · 限流 · request_id</text>
+  </g>
+
+  <!-- Services + RAG -->
+  <g filter="url(#shadow)">
+    <rect x="870" y="150" width="330" height="176" rx="16" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="890" y="180" class="box-title">业务服务层</text>
+    <text x="890" y="204" class="box-body">flow_service：DAG 校验 / 进度物化</text>
+    <text x="890" y="226" class="box-body">checkin：报到码 / 防重放 / 大屏指标</text>
+    <text x="890" y="248" class="box-body">dorm：条件更新锁位 / 回收</text>
+    <text x="890" y="270" class="box-body">import：Excel 预检 / 撤销 / 批次</text>
+    <text x="890" y="292" class="box-body">message：全校 / 院系 / 个人三级受众</text>
+    <text x="890" y="314" class="small">写路径物化进度，GET 只读</text>
+
+    <rect x="870" y="346" width="330" height="168" rx="16" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="890" y="376" class="box-title">RAG 链路</text>
+    <text x="890" y="400" class="box-body">解析 → 清洗 → 切块 → Embedding</text>
+    <text x="890" y="422" class="box-body">向量 topK + 关键词 topK → RRF</text>
+    <text x="890" y="444" class="box-body">重排 → 阈值 → answerability → 生成</text>
+    <text x="890" y="466" class="box-body">引用 [n] · 动作卡片 · 拒答兜底</text>
+    <text x="890" y="488" class="small">Provider 协议：通义 / DeepSeek /</text>
+    <text x="890" y="506" class="small">智谱 / OpenAI / mock</text>
+  </g>
+
+  <!-- Worker -->
+  <g filter="url(#shadow)">
+    <rect x="870" y="532" width="330" height="70" rx="14" fill="#FFFBEB" stroke="#FDE68A"/>
+    <text x="890" y="556" class="box-title">worker 后台任务</text>
+    <text x="890" y="576" class="box-body">索引重试 · 床位锁回收 · 指标刷新</text>
+    <text x="890" y="594" class="box-body">未报到提醒 · 审计清理</text>
+  </g>
+
+  <!-- Data layer -->
+  <g filter="url(#shadow)">
+    <rect x="1240" y="150" width="320" height="116" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="1240" y="150" width="6" height="116" rx="3" fill="#1E5EFF"/>
+    <text x="1262" y="180" class="box-title">PostgreSQL 16 + pgvector</text>
+    <text x="1262" y="204" class="box-body">业务表：school_id 全链路隔离</text>
+    <text x="1262" y="226" class="box-body">kb_chunks：向量 + school_id</text>
+    <text x="1262" y="248" class="small">Alembic 迁移 · 索引 · 软删除 · 审计</text>
+
+    <rect x="1240" y="284" width="320" height="92" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="1240" y="284" width="6" height="92" rx="3" fill="#F59E0B"/>
+    <text x="1262" y="314" class="box-title">Redis</text>
+    <text x="1262" y="338" class="box-body">限流计数 · jti 吊销表</text>
+    <text x="1262" y="360" class="small">故障时可配置为保守拒绝</text>
+
+    <rect x="1240" y="394" width="320" height="92" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="1240" y="394" width="6" height="92" rx="3" fill="#14B8A6"/>
+    <text x="1262" y="424" class="box-title">uploads</text>
+    <text x="1262" y="448" class="box-body">materials / kb / branding</text>
+    <text x="1262" y="470" class="small">材料经鉴权网关，不暴露静态目录</text>
+
+    <rect x="1240" y="504" width="320" height="98" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="1240" y="504" width="6" height="98" rx="3" fill="#8B5CF6"/>
+    <text x="1262" y="534" class="box-title">外部服务</text>
+    <text x="1262" y="558" class="box-body">LLM / Embedding API</text>
+    <text x="1262" y="580" class="small">高德地图 JS / Web 服务</text>
+  </g>
+
+  <!-- Arrows between columns -->
+  <line x1="270" y1="300" x2="306" y2="300" stroke="#1E5EFF" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <line x1="460" y1="300" x2="496" y2="300" stroke="#1E5EFF" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <line x1="830" y1="300" x2="866" y2="300" stroke="#1E5EFF" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <line x1="1200" y1="230" x2="1236" y2="230" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <line x1="1200" y1="430" x2="1236" y2="430" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <line x1="1035" y1="532" x2="1035" y2="518" stroke="#64748B" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <path d="M 1035 602 C 1035 640, 1390 640, 1390 606" fill="none" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+
+  <!-- Cross-cutting band -->
+  <g>
+    <rect x="310" y="628" width="1250" height="62" rx="12" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="330" y="653" class="layer-label">横切能力</text>
+    <text x="430" y="653" class="box-body">租户隔离（school_id / 404）　认证授权（JWT / RBAC / pv+jti）　审计（成功与失败留痕）</text>
+    <text x="430" y="674" class="box-body">限流（IP / token / 业务键）　日志与指标（request_id / P95 / 5xx）　失败降级（模型熔断 / 缓存兜底）</text>
+  </g>
+
+  <!-- Bottom: decisions -->
+  <g>
+    <text x="48" y="738" class="layer-label">三条关键决策</text>
+
+    <rect x="40" y="758" width="360" height="96" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="60" y="786" class="box-title">01　租户根是 school</text>
+    <text x="60" y="810" class="box-body">显式冗余 school_id，让“容易忘”变成“必须写”</text>
+    <text x="60" y="832" class="small">代价：父子不一致；用 require_campus() 兜住</text>
+
+    <rect x="420" y="758" width="360" height="96" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="440" y="786" class="box-title">02　越权统一 404</text>
+    <text x="440" y="810" class="box-body">不泄露他校资源是否存在，避免状态码枚举</text>
+    <text x="440" y="832" class="small">33 组隔离矩阵：33/33 通过</text>
+
+    <rect x="800" y="758" width="360" height="96" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <text x="820" y="786" class="box-title">03　抢床用条件更新</text>
+    <text x="820" y="810" class="box-body">UPDATE ... WHERE status='free'，看 rowcount</text>
+    <text x="820" y="832" class="small">20 并发：成功 1 / 冲突 19，不引 Redis 锁</text>
+
+    <rect x="1180" y="758" width="380" height="96" rx="12" fill="#0F172A"/>
+    <text x="1200" y="786" class="white-title">质量门禁</text>
+    <text x="1200" y="810" class="white-body">CI：ruff / mypy / pytest / PG 迁移 / 前端构建</text>
+    <text x="1200" y="832" class="white-body">RAG 评测 · 并发测试 · 隔离矩阵 · CodeQL / Trivy</text>
+  </g>
+
+  <text x="48" y="910" class="small">读图顺序：客户端 → Nginx → FastAPI → 服务/RAG → 数据；横切能力贯穿每一层。图中数字来自 results/eval-20261030。</text>
+  <text x="48" y="936" class="small">边界：本图为逻辑架构，不表示物理部署拓扑；生产为 nginx + api + worker + postgres + redis + certbot 五类容器。</text>
+
+  <rect x="0" y="986" width="1600" height="14" fill="#0F172A"/>
+  <text x="48" y="996" class="footer">Fresh RAG · 高校迎新多校平台 · 2026</text>
+</svg>

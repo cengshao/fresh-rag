@@ -1,7 +1,7 @@
 /** 登录态与权限。轻量实现，避免为单页应用引入额外的状态库。 */
 
 import { computed, reactive } from 'vue'
-import { api, clearTokens, getToken, setTokens } from './api'
+import { api, clearTokens, getRefreshToken, getToken, setTokens } from './api'
 
 export interface RoleBrief {
   id: string
@@ -97,7 +97,8 @@ export async function loadMe(force = false): Promise<CurrentUser | null> {
 
 export async function logout(): Promise<void> {
   try {
-    await api.post('/admin/auth/logout')
+    // 必须把 refresh token 一并交给后端吊销，只清本地等于 refresh 仍可换新 access
+    await api.post('/admin/auth/logout', { refresh_token: getRefreshToken() })
   } catch (err) {
     console.error('[auth] 退出登录接口异常', err)
   }

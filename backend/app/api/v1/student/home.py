@@ -116,8 +116,6 @@ async def home(
         must_do=must_do,
     )
 
-    await db.commit()
-
     return HomeOverview(
         student={
             "id": str(student.id),

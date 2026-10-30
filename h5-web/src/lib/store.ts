@@ -1,7 +1,7 @@
 /** 学生登录态与全局轻提示。 */
 
 import { computed, reactive } from 'vue'
-import { api, clearTokens, getToken, setTokens } from './api'
+import { api, clearTokens, getRefreshToken, getToken, setTokens } from './api'
 import { applyTheme } from './theme'
 import type { StudentMe } from './types'
 
@@ -123,10 +123,23 @@ export async function loadMe(force = false): Promise<StudentMe | null> {
   }
 }
 
-export function logoutStudent(): void {
+/** 只清理本地登录态；改密后旧令牌已因 pv 变化失效，不需要再调 logout。 */
+export function clearStudentSession(): void {
   clearTokens()
   session.me = null
   session.loaded = false
+}
+
+/** 主动退出：先把 refresh token 交给后端吊销，再清本地。 */
+export async function logoutStudent(): Promise<void> {
+  try {
+    await api.post('/student/auth/logout', { refresh_token: getRefreshToken() })
+  } catch (err) {
+    // 令牌已失效时 logout 会 401；本地仍必须清理，避免卡在已登录界面
+    console.error('[store] 退出登录接口异常', err)
+  } finally {
+    clearStudentSession()
+  }
 }
 
 /* ---------------- Toast ---------------- */

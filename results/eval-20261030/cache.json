@@ -1,0 +1,16 @@
+{
+  "dataset": "tests/rag_eval_v2.jsonl",
+  "samples": 20,
+  "vector_backend": "python",
+  "note": "缓存结论只对 SQLite/PythonVectorStore 成立；pgvector 由数据库索引承担，无进程内矩阵缓存。",
+  "warm": {
+    "avg_ms": 42.88,
+    "p50_ms": 39.52,
+    "p95_ms": 68.37
+  },
+  "cold": {
+    "avg_ms": 70.81,
+    "p50_ms": 69.11,
+    "p95_ms": 87.07
+  }
+}

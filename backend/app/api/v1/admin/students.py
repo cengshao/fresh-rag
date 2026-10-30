@@ -487,10 +487,6 @@ async def read_student(
     db: AsyncSession = Depends(get_db),
 ):
     student = await _load_student(db, student_id, tenant, user)
-    await ensure_progress_rows(db, student)
-    await build_progress(db, student)
-    await db.commit()
-    student = await _load_student(db, student_id, tenant, user)
     return student_to_out(student)
 
 
@@ -594,7 +590,6 @@ async def student_progress(
             counts[m.node_id] = counts.get(m.node_id, 0) + 1
     for item in overview.items:
         item.material_count = counts.get(item.node_id, 0)
-    await db.commit()
     return overview
 
 

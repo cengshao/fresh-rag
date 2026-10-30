@@ -13,7 +13,7 @@ from app.core.exceptions import NotFoundError, ValidationError
 from app.models import Material, Student, StudentFlowProgress, User
 from app.schemas.student import StudentOut
 from app.services.audit import log_action
-from app.services.flow_service import refresh_student_percent
+from app.services.flow_service import ensure_progress_rows, refresh_student_percent
 
 
 def _now() -> datetime:
@@ -97,6 +97,8 @@ async def review_node(
     reviewer: User,
     request: Request | None = None,
 ) -> StudentFlowProgress:
+    # 审核是写路径：历史学生可能尚未物化进度行
+    await ensure_progress_rows(db, student)
     progress = (
         await db.execute(
             select(StudentFlowProgress).where(

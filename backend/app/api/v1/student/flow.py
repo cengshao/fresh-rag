@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -19,7 +19,11 @@ from app.schemas.common import Message
 from app.schemas.student import MaterialOut, ProgressItem, ProgressOverview, SubmitNodeRequest
 from app.services.audit import log_action
 from app.services.files import guess_media_type, resolve_upload_path, to_relative_path
-from app.services.flow_service import build_progress, refresh_student_percent
+from app.services.flow_service import (
+    build_progress,
+    ensure_progress_rows,
+    refresh_student_percent,
+)
 
 router = APIRouter(prefix="/flow", tags=["学生端-报到流程"])
 
@@ -43,7 +47,13 @@ async def _resolve_node(db: AsyncSession, student: Student, node_id: uuid.UUID) 
         )
     ).scalar_one_or_none()
     if progress is None:
-        raise NotFoundError("环节记录不存在，请联系辅导员")
+        # GET 只读：历史学生可能还没物化进度行，按 pending 返回，不在这里补写
+        progress = StudentFlowProgress(
+            student_id=student.id,
+            template_id=node.template_id,
+            node_id=node_id,
+            status="pending",
+        )
     return node, progress, overview
 
 
@@ -61,8 +71,6 @@ async def my_flow(
             counts[m.node_id] = counts.get(m.node_id, 0) + 1
     for item in overview.items:
         item.material_count = counts.get(item.node_id, 0)
-    student.progress_percent = overview.percent
-    await db.commit()
     return overview
 
 
@@ -83,7 +91,6 @@ async def node_detail(
     ).scalars().all()
     item.material_count = len(uploaded)
     item.form_data = progress.form_data or {}
-    await db.commit()
     return item
 
 
@@ -95,6 +102,8 @@ async def submit_node(
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ):
+    # 写路径先物化，历史缺失进度行的学生也能正常提交
+    await ensure_progress_rows(db, student)
     node, progress, _ = await _resolve_node(db, student, node_id)
     if progress.status in ("submitted", "verified", "completed"):
         raise ValidationError("该环节已提交，无需重复操作")
@@ -155,9 +164,41 @@ async def upload_material(
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ):
+    # 写路径先物化，避免历史学生上传材料时找不到进度行
+    await ensure_progress_rows(db, student)
     node, progress, _ = await _resolve_node(db, student, node_id)
     if progress.status in ("verified", "completed"):
         raise ValidationError("该环节已通过，不能再上传材料")
+
+    # 先校验材料项与配额，再读文件/写盘，避免超限时留下孤儿文件
+    spec = next(
+        (m for m in (node.required_materials or []) if m.get("key") == material_key), None
+    )
+    if spec is None:
+        raise ValidationError("该环节未配置此材料项，请刷新页面后重试")
+    label_text = (label or spec.get("label") or material_key)[:120]
+    try:
+        max_count = max(1, int(spec.get("max_count") or 1))
+    except (TypeError, ValueError):
+        max_count = 1
+    uploaded = int(
+        (
+            await db.execute(
+                select(func.count())
+                .select_from(Material)
+                .where(
+                    Material.student_id == student.id,
+                    Material.node_id == node_id,
+                    Material.material_key == material_key,
+                    Material.status != "rejected",
+                )
+            )
+        ).scalar_one()
+    )
+    if uploaded >= max_count:
+        raise ValidationError(
+            f"「{label_text}」最多上传 {max_count} 份，请先删除未通过审核的材料"
+        )
 
     suffix = Path(file.filename or "").suffix.lower()
     allowed = settings.allowed_image_ext | {".pdf"}
@@ -176,15 +217,12 @@ async def upload_material(
     stored_path = target_dir / safe
     stored_path.write_bytes(blob)
 
-    spec = next(
-        (m for m in (node.required_materials or []) if m.get("key") == material_key), {}
-    )
     material = Material(
         id=material_id,
         student_id=student.id,
         node_id=node_id,
         material_key=material_key,
-        label=(label or spec.get("label") or material_key)[:120],
+        label=label_text,
         file_name=(file.filename or safe)[:255],
         file_path=to_relative_path(stored_path),
         file_size=len(blob),

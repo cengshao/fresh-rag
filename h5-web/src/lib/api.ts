@@ -29,6 +29,10 @@ export function clearTokens(): void {
   localStorage.removeItem(REFRESH_KEY)
 }
 
+export function getRefreshToken(): string {
+  return localStorage.getItem(REFRESH_KEY) || ''
+}
+
 type Query = Record<string, string | number | boolean | null | undefined>
 
 function buildUrl(path: string, query?: Query): string {

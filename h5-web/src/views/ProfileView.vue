@@ -84,8 +84,8 @@ async function changePassword(): Promise<void> {
   }
 }
 
-function logout(): void {
-  logoutStudent()
+async function logout(): Promise<void> {
+  await logoutStudent()
   pushToast('已退出登录', undefined, 'info')
   router.replace('/login')
 }

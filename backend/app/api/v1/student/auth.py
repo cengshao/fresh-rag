@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Body, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +28,7 @@ from app.db.session import get_db
 from app.models import School, Student
 from app.schemas.auth import (
     ChangePasswordRequest,
+    LogoutRequest,
     RefreshRequest,
     StudentActivateRequest,
     StudentLoginRequest,
@@ -36,7 +37,12 @@ from app.schemas.auth import (
 )
 from app.schemas.common import Message
 from app.services.audit import log_action
-from app.services.auth_service import authenticate_student, school_brief, student_tokens
+from app.services.auth_service import (
+    authenticate_student,
+    revoke_refresh_token,
+    school_brief,
+    student_tokens,
+)
 from app.services.student_activate import activate_student
 
 router = APIRouter(prefix="/auth", tags=["学生端-认证"])
@@ -184,11 +190,19 @@ async def change_password(
 @router.post("/logout", response_model=Message, summary="退出登录")
 async def logout(
     request: Request,
+    payload: LogoutRequest | None = Body(default=None),
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ) -> Message:
-    payload = getattr(request.state, "token_payload", None) or {}
-    await revoke(payload.get("jti"), token_ttl_seconds(payload))
+    # 学生端没有 refresh Cookie，refresh token 由请求体传入；旧前端不传也能登出
+    await revoke_refresh_token(
+        payload.refresh_token if payload else "",
+        scope="student",
+        subject=str(student.id),
+        password_hash=student.password_hash,
+    )
+    token_payload = getattr(request.state, "token_payload", None) or {}
+    await revoke(token_payload.get("jti"), token_ttl_seconds(token_payload))
     await log_action(
         db, action="logout", module="student_auth", target=student.student_no,
         student=student, request=request,

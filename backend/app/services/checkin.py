@@ -31,6 +31,7 @@ from app.models import (
     StudentFlowProgress,
     User,
 )
+from app.services.flow_service import ensure_progress_rows
 
 CHECKIN_TTL = 60
 STATUS_TEXT = {
@@ -213,6 +214,8 @@ async def confirm_node(
     if node is None:
         raise NotFoundError("环节不存在")
 
+    # 核销是写路径：先补齐历史学生的进度行，再查询/更新
+    await ensure_progress_rows(db, student)
     progress = (
         await db.execute(
             select(StudentFlowProgress).where(

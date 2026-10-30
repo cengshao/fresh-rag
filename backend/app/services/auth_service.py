@@ -10,7 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthError, SchoolSuspendedError
-from app.core.security import create_token, password_version, verify_password
+from app.core.security import (
+    create_token,
+    decode_token,
+    password_version,
+    token_ttl_seconds,
+    verify_password,
+)
+from app.core.token_store import revoke
 from app.db.session import SessionFactory
 from app.models import School, Student, User
 
@@ -146,6 +153,27 @@ async def school_brief(db: AsyncSession, school_id: uuid.UUID | None) -> School 
     return (
         await db.execute(select(School).where(School.id == school_id))
     ).scalar_one_or_none()
+
+
+async def revoke_refresh_token(
+    raw: str, *, scope: str, subject: str, password_hash: str
+) -> bool:
+    """吊销属于当前账号的 refresh token。
+
+    只校验通过签名、scope、sub 与密码指纹的令牌才进入吊销表，避免拿别人的
+    refresh token 把对方踢下线（拒绝服务）。返回是否真正吊销。
+    """
+    if not raw:
+        return False
+    data = decode_token(raw, expect="refresh")
+    if not data or data.get("scope") != scope:
+        return False
+    if str(data.get("sub") or "") != subject:
+        return False
+    if data.get("pv") != password_version(password_hash):
+        return False
+    await revoke(data.get("jti"), token_ttl_seconds(data))
+    return True
 
 
 def admin_tokens(user: User, school: School | None = None) -> dict:

@@ -19,6 +19,33 @@ async def test_student_login_and_me(client, student_headers):
     assert res.json()["student_no"] == "2026010101"
 
 
+async def test_student_logout_revokes_refresh_token(client, demo_school):
+    login = await client.post(
+        "/api/v1/student/auth/login",
+        json={
+            "school_id": str(demo_school["id"]),
+            "student_no": "2026010101",
+            "password": "010101Qm",
+            "consent": True,
+        },
+    )
+    assert login.status_code == 200, login.text
+    tokens = login.json()
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    logout = await client.post(
+        "/api/v1/student/auth/logout",
+        headers=headers,
+        json={"refresh_token": tokens["refresh_token"]},
+    )
+    assert logout.status_code == 200, logout.text
+
+    replay = await client.post(
+        "/api/v1/student/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+    )
+    assert replay.status_code == 401
+
+
 async def test_admin_token_cannot_access_student_api(client, admin_headers):
     res = await client.get("/api/v1/student/home", headers=admin_headers)
     assert res.status_code == 401

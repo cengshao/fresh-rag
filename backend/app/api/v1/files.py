@@ -49,8 +49,10 @@ async def _authorize(request: Request, db: AsyncSession, material: Material) -> 
         student = await db.get(Student, material.student_id)
         if student is None or not student.is_active:
             return False
-        # 与 get_current_student 保持一致：改密/停用后旧令牌不能继续读材料
+        # 与 get_current_student 保持一致：改密/停用/登出后旧令牌不能继续读材料
         if payload.get("pv") != password_version(student.password_hash):
+            return False
+        if await is_revoked(payload.get("jti")):
             return False
         school = await db.get(School, student.school_id)
         return bool(school and school.status in ("active", "trial"))

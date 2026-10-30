@@ -81,5 +81,9 @@ async def activate_student(
     student.activated_at = now
     student.consent_at = student.consent_at or now
     student.consent_version = CONSENT_VERSION
+    # 激活是写路径：此时物化进度行，后续首页/流程 GET 才能保持只读
+    from app.services.flow_service import ensure_progress_rows
+
+    await ensure_progress_rows(db, student)
     await db.flush()
     return student

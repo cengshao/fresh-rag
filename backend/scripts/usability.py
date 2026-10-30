@@ -53,13 +53,11 @@ def make_sheet(path: Path, count: int = 10) -> None:
         print(f"  {key}: {label}")
 
 
-def score(path: Path) -> None:
+def score(path: Path) -> str:
     rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
     if not rows:
-        print("记录表为空")
-        return
+        return "记录表为空"
 
-    total_task = len(TASKS)
     done_total = 0
     done_slots = 0
     durations: dict[str, list[float]] = {k: [] for k, _ in TASKS}
@@ -88,30 +86,43 @@ def score(path: Path) -> None:
             raw = sum(v - 1 if i % 2 == 0 else 5 - v for i, v in enumerate(vals))
             sus_scores.append(raw * 2.5)
 
-    print(f"测试人数        : {len(rows)}")
-    print(f"任务完成率      : {done_total}/{done_slots} = {done_total / max(done_slots, 1):.1%}")
-    print("各任务平均耗时（秒）：")
+    lines = [
+        f"测试人数        : {len(rows)}",
+        f"任务完成率      : {done_total}/{done_slots} = {done_total / max(done_slots, 1):.1%}",
+        "各任务平均耗时（秒）：",
+    ]
     for key, label in TASKS:
         vals = durations[key]
         avg = sum(vals) / len(vals) if vals else 0
-        print(f"  {key} {label:<16} {avg:6.1f}")
+        lines.append(f"  {key} {label:<16} {avg:6.1f}")
     if sus_scores:
-        print(f"SUS 平均分      : {sum(sus_scores) / len(sus_scores):.1f}（基准 68，优秀 ≥80）")
+        lines.append(
+            f"SUS 平均分      : {sum(sus_scores) / len(sus_scores):.1f}（基准 68，优秀 ≥80）"
+        )
     else:
-        print("SUS 未填写完整，无法计分")
+        lines.append("SUS 未填写完整，无法计分")
+    text = "\n".join(lines)
+    print(text)
+    return text
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sheet", default="", help="生成空白记录表到该路径")
     parser.add_argument("--score", default="", help="对已有记录表计分")
+    parser.add_argument("--out", default="", help="把计分结果写入文本文件")
     parser.add_argument("--count", type=int, default=10)
     args = parser.parse_args()
 
     if args.sheet:
         make_sheet(Path(args.sheet), args.count)
     if args.score:
-        score(Path(args.score))
+        text = score(Path(args.score))
+        if args.out:
+            out = Path(args.out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text + "\n", encoding="utf-8")
+            print(f"已写入 {out}")
     if not args.sheet and not args.score:
         parser.print_help()
     return 0

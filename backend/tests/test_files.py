@@ -130,6 +130,20 @@ async def test_client_content_type_is_not_trusted(client, admin_headers):
     assert res.headers["content-disposition"].startswith("inline")
 
 
+async def test_student_logout_revokes_file_access(client, admin_headers):
+    """学生登出后，旧 access 不能继续下载自己的材料。"""
+    sh, material = await _new_student_with_material(client, admin_headers)
+    assert (
+        await client.get(f"/api/v1/files/material/{material['id']}", headers=sh)
+    ).status_code == 200
+
+    logout = await client.post("/api/v1/student/auth/logout", headers=sh)
+    assert logout.status_code == 200, logout.text
+
+    res = await client.get(f"/api/v1/files/material/{material['id']}", headers=sh)
+    assert res.status_code == 401, res.text
+
+
 async def test_logout_revokes_file_access(client, admin_headers):
     """登出后的 access token 不能继续下载材料。"""
     _, material = await _new_student_with_material(client, admin_headers)

@@ -15,6 +15,7 @@ def test_default_config_equals_previous_behaviour():
     assert DEFAULT_CONFIG.use_keyword is True
     assert DEFAULT_CONFIG.use_rerank is True
     assert DEFAULT_CONFIG.apply_threshold is True
+    assert DEFAULT_CONFIG.use_abstain is True
     assert DEFAULT_CONFIG.min_score is None
 
 
@@ -25,6 +26,8 @@ def test_ablation_presets_are_progressive():
     assert ABLATION_PRESETS["B3_plus_rerank"].use_rerank is True
     assert ABLATION_PRESETS["B3_plus_rerank"].apply_threshold is False
     assert ABLATION_PRESETS["B4_full"].apply_threshold is True
+    assert ABLATION_PRESETS["B4_full"].use_abstain is False
+    assert ABLATION_PRESETS["B5_plus_abstain"].use_abstain is True
 
 
 def test_config_label_reflects_threshold():
