@@ -1,0 +1,24 @@
+groups:
+  - name: fresh-rag
+    rules:
+      - alert: ApiDown
+        expr: up{job="fresh-rag-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "API 不可用"
+          description: "Prometheus 连续 2 分钟抓取不到 API 指标。"
+      - alert: Http5xx
+        expr: sum(fresh_route_responses_total{status=~"5.."}) > 5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "API 5xx 升高"
+          description: "窗口内 5xx 超过 5 次，请检查日志与依赖。"
+      - alert: SlowRequests
+        expr: max(fresh_route_latency_ms{quantile="0.95"}) > 2000
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "API P95 超过 2s"
+          description: "检查数据库慢查询、模型调用或索引任务。"

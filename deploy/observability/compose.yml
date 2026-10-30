@@ -1,0 +1,35 @@
+# 可观测性附加服务：Prometheus + Grafana
+# 前提：仓库根目录已通过 docker compose 启动，内部网络名为 fresh-rag_internal。
+# 启动：docker compose -f deploy/observability/compose.yml up -d
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./metrics-token:/etc/prometheus/metrics-token:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [fresh_internal]
+
+  grafana:
+    image: grafana/grafana:11.5.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    networks: [fresh_internal]
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  fresh_internal:
+    external: true
+    name: fresh-rag_internal
