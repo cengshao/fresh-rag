@@ -1,5 +1,5 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
-import { getToken } from '@/lib/api'
+import { getToken, restoreSession } from '@/lib/api'
 import { auth, hasPerm, loadMe } from '@/lib/auth'
 import { passwordChangeTarget } from '@/lib/guard'
 import { hasSchool, loadSchools } from '@/lib/school'
@@ -169,7 +169,7 @@ const ROUTE_PERMS: Record<string, string[]> = {
 router.beforeEach(async (to) => {
   document.title = to.meta.title ? `${to.meta.title as string} · 迎新中枢` : '迎新中枢'
   if (to.meta.public) return true
-  if (!getToken()) {
+  if (!getToken() && !(await restoreSession())) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   if (!auth.loaded) {

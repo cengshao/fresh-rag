@@ -7,6 +7,9 @@ import { parseFieldErrors } from '@shared/errors'
 export const API_BASE: string = import.meta.env.VITE_API_BASE || '/api/v1'
 const TOKEN_KEY = 'fresh_admin_token'
 const REFRESH_KEY = 'fresh_admin_refresh'
+// 开启后 access token 只放内存，刷新页面靠 HttpOnly refresh Cookie 恢复
+const COOKIE_MODE = import.meta.env.VITE_AUTH_COOKIE_MODE === '1'
+let memoryAccess = ''
 
 export interface FieldError {
   field: string
@@ -40,16 +43,23 @@ export class ApiError extends Error {
 export { parseFieldErrors }
 
 export function getToken(): string {
-  return localStorage.getItem(TOKEN_KEY) || ''
+  return memoryAccess || localStorage.getItem(TOKEN_KEY) || ''
 }
 
 export function setTokens(access: string, refresh?: string): void {
+  if (COOKIE_MODE) {
+    memoryAccess = access
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(REFRESH_KEY)
+    return
+  }
   localStorage.setItem(TOKEN_KEY, access)
   if (refresh) localStorage.setItem(REFRESH_KEY, refresh)
   else localStorage.removeItem(REFRESH_KEY)
 }
 
 export function clearTokens(): void {
+  memoryAccess = ''
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(REFRESH_KEY)
 }
@@ -117,6 +127,12 @@ async function tryRefresh(): Promise<boolean> {
       })
   }
   return refreshing
+}
+
+/** 页面刷新后恢复会话：Cookie 模式没有本地 access token，需要先静默刷新。 */
+export async function restoreSession(): Promise<boolean> {
+  if (getToken()) return true
+  return tryRefresh()
 }
 
 interface RequestOptions {
