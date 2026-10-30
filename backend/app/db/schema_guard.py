@@ -22,6 +22,8 @@ class SchemaNotReady(RuntimeError):
 
 def expected_head() -> str:
     config = Config(str(BASE_DIR / "alembic.ini"))
+    # alembic.ini 里的 script_location 是相对路径，进程 cwd 不在 backend 时会找错目录
+    config.set_main_option("script_location", str(BASE_DIR / "alembic"))
     script = ScriptDirectory.from_config(config)
     heads = script.get_heads()
     if len(heads) != 1:
