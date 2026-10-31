@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, select, text
 
 from app.core.logging import get_logger
+from app.core.timeutil import day_start_utc
 from app.db.init_db import init_db
 from app.db.session import session_scope
 from app.models import School
@@ -111,13 +112,12 @@ async def _remind_loop() -> None:
                     )
                 ).scalars().all()
                 for school in schools:
-                    start = datetime.combine(
-                        school.report_start, datetime.min.time(), tzinfo=UTC
-                    )
+                    if school.report_start is None:
+                        continue
+                    start = day_start_utc(school.report_start)
                     # 上下界都要判：报到结束一周后继续推送只会制造骚扰
                     end = (
-                        datetime.combine(school.report_end, datetime.min.time(), tzinfo=UTC)
-                        + timedelta(days=7)
+                        day_start_utc(school.report_end) + timedelta(days=7)
                         if school.report_end
                         else start + timedelta(days=30)
                     )

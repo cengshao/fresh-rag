@@ -17,6 +17,7 @@ from app.core.exceptions import (
     PermissionError_,
     SchoolSuspendedError,
 )
+from app.core.policies import USABLE_SCHOOL_STATUS
 from app.core.security import decode_token, password_version
 from app.core.token_store import is_revoked
 from app.db.session import get_db
@@ -150,7 +151,7 @@ async def get_current_student(
         raise AuthError("密码已变更，请重新登录")
     if await is_revoked(payload.get("jti")):
         raise AuthError("登录状态已失效，请重新登录")
-    if school_status not in ("active", "trial"):
+    if school_status not in USABLE_SCHOOL_STATUS:
         raise SchoolSuspendedError()
     request.state.student = student
     request.state.token_payload = payload

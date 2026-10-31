@@ -7,18 +7,20 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db_locks import lock_row
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models import (
     REQUEST_TYPES,
     ArrivalPlan,
-    Department,
     Student,
     StudentRequest,
     SupplyOrder,
     User,
 )
+from app.services.lookups import load_department_names
 from app.services.message import send
 
 
@@ -40,6 +42,7 @@ async def create_request(
     if request_type not in REQUEST_TYPES:
         raise ValidationError("不支持的申请类型")
 
+    await lock_row(db, Student, student.id)
     exists = (
         await db.execute(
             select(StudentRequest).where(
@@ -48,7 +51,7 @@ async def create_request(
                 StudentRequest.status.in_(("pending", "approved")),
             )
         )
-    ).scalar_one_or_none()
+    ).scalars().first()
     if exists is not None:
         raise ConflictError(
             "你已提交过该申请" if exists.status == "pending" else "该申请已通过，无需重复提交"
@@ -58,8 +61,13 @@ async def create_request(
         school_id=student.school_id, student_id=student.id, request_type=request_type,
         form_data=form_data, attachments=attachments or [], status="pending",
     )
-    db.add(row)
-    await db.flush()
+    try:
+        async with db.begin_nested():
+            db.add(row)
+            await db.flush()
+    except IntegrityError:
+        # 并发提交时唯一索引兜底，转成业务冲突而不是 500
+        raise ConflictError("你已提交过该申请") from None
     return row
 
 
@@ -93,13 +101,7 @@ async def list_requests(
         )
     ).all()
 
-    dept_ids = {s.department_id for _, s in rows if s.department_id}
-    dept_names: dict[uuid.UUID, str] = {}
-    if dept_ids:
-        depts = (
-            await db.execute(select(Department).where(Department.id.in_(dept_ids)))
-        ).scalars().all()
-        dept_names = {d.id: d.name for d in depts}
+    dept_names = await load_department_names(db, (s.department_id for _, s in rows))
 
     return {
         "total": total,
@@ -129,12 +131,22 @@ async def list_requests(
 async def review_request(
     db: AsyncSession, school_id: uuid.UUID, request_id: uuid.UUID,
     *, status: str, comment: str, reviewer: User,
+    department_id: uuid.UUID | None = None,
 ) -> StudentRequest:
     if status not in ("approved", "rejected"):
         raise ValidationError("审核结果只能是 approved / rejected")
     row = await db.get(StudentRequest, request_id)
     if row is None or row.school_id != school_id:
         raise NotFoundError("申请单不存在")
+    # 院系级角色只能审批本院系学生的申请
+    if department_id is not None:
+        student = await db.get(Student, row.student_id)
+        if (
+            student is None
+            or student.deleted_at is not None
+            or student.department_id != department_id
+        ):
+            raise NotFoundError("申请单不存在")
     if row.status != "pending":
         raise ConflictError("该申请已处理")
 
@@ -160,9 +172,10 @@ async def review_request(
 
 
 async def upsert_arrival(db: AsyncSession, student: Student, payload: dict) -> ArrivalPlan:
+    await lock_row(db, Student, student.id)
     row = (
         await db.execute(select(ArrivalPlan).where(ArrivalPlan.student_id == student.id))
-    ).scalar_one_or_none()
+    ).scalars().first()
     if row is None:
         row = ArrivalPlan(school_id=student.school_id, student_id=student.id)
         db.add(row)
@@ -176,7 +189,7 @@ async def upsert_arrival(db: AsyncSession, student: Student, payload: dict) -> A
     row.transport_type = payload.get("transport_type", row.transport_type or "train")
     row.transport_no = payload.get("transport_no", row.transport_no or "")
     row.station = payload.get("station", row.station or "")
-    row.companions = int(payload.get("companions") or 0)
+    row.companions = max(0, int(payload.get("companions") or 0))
     row.need_pickup = bool(payload.get("need_pickup"))
     row.note = payload.get("note", "")[:200]
     await db.flush()
@@ -231,13 +244,14 @@ async def list_arrivals(
 async def upsert_supply(
     db: AsyncSession, student: Student, *, item_type: str, size: str, qty: int
 ) -> SupplyOrder:
+    await lock_row(db, Student, student.id)
     row = (
         await db.execute(
             select(SupplyOrder).where(
                 SupplyOrder.student_id == student.id, SupplyOrder.item_type == item_type
             )
         )
-    ).scalar_one_or_none()
+    ).scalars().first()
     if row is None:
         row = SupplyOrder(school_id=student.school_id, student_id=student.id, item_type=item_type)
         db.add(row)
@@ -268,12 +282,12 @@ async def supply_stats(
         by_dept[key][order.size or "未填"] = by_dept[key].get(order.size or "未填", 0) + order.qty
 
     dept_ids = [uuid.UUID(k) for k in by_dept if k != "unassigned"]
-    names: dict[str, str] = {}
-    if dept_ids:
-        depts = (
-            await db.execute(select(Department).where(Department.id.in_(dept_ids)))
-        ).scalars().all()
-        names = {str(d.id): d.name for d in depts}
+    names = {
+        str(dept_id): name
+        for dept_id, name in (
+            await load_department_names(db, dept_ids)
+        ).items()
+    }
 
     return {
         "total_orders": len(rows),

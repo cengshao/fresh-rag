@@ -214,11 +214,11 @@ async def list_roles(
     _: User = Depends(require_perms("system:read")), db: AsyncSession = Depends(get_db)
 ):
     roles = (await db.execute(select(Role).order_by(Role.created_at))).scalars().all()
-    counts = dict(
-        (
-            await db.execute(select(User.role_id, func.count()).group_by(User.role_id))
-        ).all()
-    )
+    counts: dict[uuid.UUID | None, int] = {}
+    for role_id, count in (
+        await db.execute(select(User.role_id, func.count()).group_by(User.role_id))
+    ).all():
+        counts[role_id] = int(count)
     return [
         RoleOut.model_validate(
             {

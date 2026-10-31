@@ -1,18 +1,12 @@
-/** 学生端请求层。令牌存 localStorage，401 时跳转登录页。 */
+/** 学生端请求层。令牌存 localStorage，401 时由共享客户端触发续期并回登录页。 */
+
+import { buildUrl, createHttpClient, ApiError } from '@shared/http'
+
+export { ApiError }
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE || '/api/v1'
 const TOKEN_KEY = 'fresh_student_token'
 const REFRESH_KEY = 'fresh_student_refresh'
-
-export class ApiError extends Error {
-  code: string
-  status: number
-  constructor(message: string, code = 'ERROR', status = 0) {
-    super(message)
-    this.code = code
-    this.status = status
-  }
-}
 
 export function getToken(): string {
   return localStorage.getItem(TOKEN_KEY) || ''
@@ -33,110 +27,46 @@ export function getRefreshToken(): string {
   return localStorage.getItem(REFRESH_KEY) || ''
 }
 
-type Query = Record<string, string | number | boolean | null | undefined>
-
-function buildUrl(path: string, query?: Query): string {
-  const url = `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
-  if (!query) return url
-  const params = new URLSearchParams()
-  Object.entries(query).forEach(([k, v]) => {
-    if (v !== undefined && v !== null && v !== '') params.append(k, String(v))
-  })
-  const qs = params.toString()
-  return qs ? `${url}?${qs}` : url
-}
-
-let refreshing: Promise<boolean> | null = null
-
-async function tryRefresh(): Promise<boolean> {
-  const refresh = localStorage.getItem(REFRESH_KEY) || ''
+async function refreshTokens(): Promise<boolean> {
+  const refresh = getRefreshToken()
   if (!refresh) return false
-  if (!refreshing) {
-    refreshing = fetch(buildUrl('/student/auth/refresh'), {
+  try {
+    const res = await fetch(buildUrl(API_BASE, '/student/auth/refresh'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: refresh }),
     })
-      .then(async (res) => {
-        if (!res.ok) return false
-        const data = await res.json()
-        setTokens(data.access_token, data.refresh_token)
-        return true
-      })
-      .catch(() => false)
-      .finally(() => {
-        window.setTimeout(() => {
-          refreshing = null
-        }, 400)
-      })
+    if (!res.ok) return false
+    const data = await res.json()
+    setTokens(data.access_token, data.refresh_token)
+    return true
+  } catch {
+    return false
   }
-  return refreshing
 }
 
-interface Options {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
-  body?: unknown
-  query?: Query
-  retried?: boolean
-}
-
-async function request<T>(path: string, options: Options = {}): Promise<T> {
-  const { method = 'GET', body, query, retried = false } = options
-  const token = getToken()
-  const isForm = body instanceof FormData
-
-  let res: Response
-  try {
-    res = await fetch(buildUrl(path, query), {
-      method,
-      headers: {
-        ...(isForm ? {} : { 'Content-Type': 'application/json' }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: body === undefined || method === 'GET' ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
-    })
-  } catch (err) {
-    console.error('[api] 网络异常', path, err)
-    throw new ApiError('网络连接失败，请检查网络后重试', 'NETWORK_ERROR')
-  }
-
-  // 登录/刷新接口的 401 是「账号或密码错误」，不能当成令牌过期去续期和跳转，
-  // 否则会把真实原因（学号不对/选错学校）掩盖成「登录已过期」。
-  const isAuthPath = path.startsWith('/student/auth/login') || path.startsWith('/student/auth/refresh')
-
-  if (res.status === 401 && !retried && !isAuthPath) {
-    if (await tryRefresh()) return request<T>(path, { ...options, retried: true })
+const client = createHttpClient({
+  base: API_BASE,
+  getToken,
+  refresh: refreshTokens,
+  authPathPrefixes: ['/student/auth/login', '/student/auth/refresh'],
+  onUnauthorized: () => {
     clearTokens()
     if (!location.hash.includes('/login')) location.hash = '#/login'
-    throw new ApiError('登录已过期，请重新登录', 'UNAUTHORIZED', 401)
-  }
+  },
+  refreshCooldownMs: 400,
+  networkErrorMessage: '网络连接失败，请检查网络后重试',
+  unauthorizedMessage: '登录已过期，请重新登录',
+})
 
-  const text = await res.text()
-  let payload: unknown = null
-  if (text) {
-    try {
-      payload = JSON.parse(text)
-    } catch {
-      payload = text
-    }
-  }
-  if (!res.ok) {
-    const obj = (payload || {}) as Record<string, unknown>
-    throw new ApiError(
-      typeof obj.message === 'string' ? obj.message : `请求失败（${res.status}）`,
-      typeof obj.code === 'string' ? obj.code : 'HTTP_ERROR',
-      res.status,
-    )
-  }
-  return payload as T
-}
+type Query = Record<string, string | number | boolean | null | undefined>
 
 export const api = {
-  get: <T>(path: string, query?: Query) => request<T>(path, { query }),
-  post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body }),
-  put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body }),
-  del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
-  upload: <T>(path: string, form: FormData) => request<T>(path, { method: 'POST', body: form }),
+  get: <T>(path: string, query?: Query) => client.request<T>(path, { query }),
+  post: <T>(path: string, body?: unknown) => client.request<T>(path, { method: 'POST', body }),
+  put: <T>(path: string, body?: unknown) => client.request<T>(path, { method: 'PUT', body }),
+  del: <T>(path: string) => client.request<T>(path, { method: 'DELETE' }),
+  upload: <T>(path: string, form: FormData) => client.request<T>(path, { method: 'POST', body: form }),
 }
 
 export interface Paged<T> {
@@ -159,8 +89,8 @@ export async function streamChat(
   signal?: AbortSignal,
 ): Promise<void> {
   let res: Response
-  try {
-    res = await fetch(buildUrl('/student/chat/stream'), {
+  const doFetch = (): Promise<Response> =>
+    fetch(buildUrl(API_BASE, '/student/chat/stream'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -169,6 +99,19 @@ export async function streamChat(
       body: JSON.stringify(body),
       signal,
     })
+
+  try {
+    res = await doFetch()
+    // 流式接口也必须复用统一的续期逻辑，否则令牌过期后问答会一直失败
+    if (res.status === 401) {
+      if (!(await client.refresh())) {
+        clearTokens()
+        if (!location.hash.includes('/login')) location.hash = '#/login'
+        handlers.onError?.('登录已过期，请重新登录')
+        return
+      }
+      res = await doFetch()
+    }
   } catch (err) {
     console.error('[chat] 连接失败', err)
     handlers.onError?.('连接失败，请检查网络')

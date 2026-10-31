@@ -130,7 +130,7 @@ def build_crud_router(
             serialize(obj, data)
         return data
 
-    @router.get("", response_model=Page[out_schema], summary=f"分页查询{tag}")
+    @router.get("", response_model=Page[out_schema], summary=f"分页查询{tag}")  # type: ignore[valid-type]
     async def list_items(
         q: str | None = Query(None, description="关键字"),
         campus_id: uuid.UUID | None = Query(None),
@@ -156,7 +156,7 @@ def build_crud_router(
         rows, total = await paginate(db, stmt, PageParams(page=page, size=size))
         return Page.build([_out(r) for r in rows], total, PageParams(page=page, size=size))
 
-    @router.get("/all", response_model=list[out_schema], summary=f"查询全部{tag}（下拉用）")
+    @router.get("/all", response_model=list[out_schema], summary=f"查询全部{tag}（下拉用）")  # type: ignore[valid-type]
     async def list_all(
         campus_id: uuid.UUID | None = Query(None),
         parent_id: uuid.UUID | None = Query(None),
@@ -199,7 +199,7 @@ def build_crud_router(
         db: AsyncSession = Depends(get_db),
     ):
         tenant.ensure_writable()
-        data = payload.model_dump(exclude_unset=True)
+        data = payload.model_dump(exclude_unset=True)  # type: ignore[attr-defined]
         if campus_scoped and data.get("campus_id") is not None:
             tenant.require_campus(data["campus_id"])
         if tenant_school_field and tenant.school_id is not None:
@@ -234,7 +234,7 @@ def build_crud_router(
         ).scalar_one_or_none()
         if obj is None:
             raise NotFoundError(f"{tag}不存在")
-        data = payload.model_dump(exclude_unset=True)
+        data = payload.model_dump(exclude_unset=True)  # type: ignore[attr-defined]
         if campus_scoped and data.get("campus_id") is not None:
             tenant.require_campus(data["campus_id"])
         # 租户字段不可被改写

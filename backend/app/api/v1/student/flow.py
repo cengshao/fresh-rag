@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -215,7 +216,8 @@ async def upload_material(
     target_dir.mkdir(parents=True, exist_ok=True)
     safe = f"{material_id.hex}{suffix}"
     stored_path = target_dir / safe
-    stored_path.write_bytes(blob)
+    # 写盘是同步阻塞调用，放到线程池，避免大文件拖住事件循环
+    await asyncio.to_thread(stored_path.write_bytes, blob)
 
     material = Material(
         id=material_id,

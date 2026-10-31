@@ -106,9 +106,10 @@ async def upload_document(
     db: AsyncSession = Depends(get_db),
 ):
     tenant.ensure_writable()
-    campus_id = tenant.require_campus(campus_id)
-    if campus_id is None:
+    resolved_campus = tenant.require_campus(campus_id)
+    if resolved_campus is None:
         raise ValidationError("请先配置校区")
+    campus_id = resolved_campus
 
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in settings.allowed_doc_ext:
@@ -119,6 +120,7 @@ async def upload_document(
     target_dir = settings.upload_path / "kb" / str(campus_id)
     target = target_dir / f"{doc_id.hex}_{safe_name}"
     from app.services.file_scan import FileScanError, scan_upload
+    from app.services.files import to_relative_path
     from app.services.uploads import save_upload_limited
 
     try:
@@ -149,7 +151,7 @@ async def upload_document(
     doc = KbDocument(
         id=doc_id, school_id=tenant.school_id, campus_id=campus_id,
         title=(title or Path(safe_name).stem)[:200], category=category, file_name=safe_name,
-        file_path=str(target), file_type=suffix.lstrip("."), file_size=size,
+        file_path=to_relative_path(target), file_type=suffix.lstrip("."), file_size=size,
         checksum=checksum, status="pending", uploaded_by=user.id,
     )
     db.add(doc)

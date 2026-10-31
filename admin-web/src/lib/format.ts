@@ -1,4 +1,17 @@
-/** 展示层格式化与枚举字典。 */
+/** 管理端展示格式化：ISO 风格日期、管理端状态字典与配色。 */
+/** 通用字典（物资分类/环节类型/进度状态/字节数/截断）来自 @shared/format。 */
+
+import {
+  formatBytes,
+  maskPhone,
+  truncate,
+  NODE_TYPE,
+  POINT_CATEGORY,
+  PROGRESS_STATUS,
+  type Tone,
+} from '@shared/format'
+
+export { formatBytes, maskPhone, truncate, NODE_TYPE, POINT_CATEGORY, PROGRESS_STATUS, type Tone }
 
 export function formatDateTime(value?: string | null): string {
   if (!value) return '—'
@@ -30,18 +43,6 @@ export function relativeTime(value?: string | null): string {
   return formatDate(value)
 }
 
-export function formatBytes(bytes?: number): string {
-  if (!bytes) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let i = 0
-  let value = bytes
-  while (value >= 1024 && i < units.length - 1) {
-    value /= 1024
-    i += 1
-  }
-  return `${value.toFixed(i === 0 ? 0 : 1)} ${units[i]}`
-}
-
 export const DOC_STATUS: Record<string, { label: string; tone: Tone }> = {
   pending: { label: '待索引', tone: 'amber' },
   parsing: { label: '解析中', tone: 'blue' },
@@ -57,46 +58,11 @@ export const FLOW_STATUS: Record<string, { label: string; tone: Tone }> = {
   archived: { label: '已归档', tone: 'slate' },
 }
 
-export const NODE_TYPE: Record<string, { label: string; hint: string }> = {
-  form: { label: '信息填写', hint: '新生填写表单字段' },
-  material: { label: '材料上传', hint: '上传证件照片或 PDF' },
-  verify: { label: '现场核验', hint: '辅导员审核后通过' },
-  payment: { label: '费用缴纳', hint: '线上支付或现场登记' },
-  offline: { label: '线下办理', hint: '到指定地点领取物品' },
-  notice: { label: '提示说明', hint: '仅展示说明，不计入进度' },
-}
-
 export const CHECKIN_STATUS: Record<string, { label: string; tone: Tone }> = {
   not_started: { label: '未开始', tone: 'slate' },
   in_progress: { label: '办理中', tone: 'amber' },
   checked_in: { label: '已完成', tone: 'green' },
 }
-
-export const PROGRESS_STATUS: Record<string, { label: string; tone: Tone }> = {
-  pending: { label: '待办理', tone: 'slate' },
-  in_progress: { label: '进行中', tone: 'amber' },
-  submitted: { label: '待核验', tone: 'blue' },
-  verified: { label: '已通过', tone: 'green' },
-  completed: { label: '已完成', tone: 'green' },
-  rejected: { label: '已驳回', tone: 'red' },
-  skipped: { label: '已跳过', tone: 'slate' },
-}
-
-export const POINT_CATEGORY: Record<string, string> = {
-  gate: '校门',
-  checkin: '报到点',
-  dorm: '宿舍',
-  teaching: '教学楼',
-  canteen: '食堂',
-  library: '图书馆',
-  medical: '医疗',
-  service: '服务',
-  parking: '停车场',
-  sports: '运动场馆',
-  other: '其他',
-}
-
-export type Tone = 'slate' | 'blue' | 'green' | 'amber' | 'red' | 'teal'
 
 export const TONE_CLASS: Record<Tone, string> = {
   slate: 'bg-ink-900/[0.055] text-slateish-600',
@@ -105,9 +71,4 @@ export const TONE_CLASS: Record<Tone, string> = {
   amber: 'bg-amber-50 text-amber-700',
   red: 'bg-red-50 text-red-600',
   teal: 'bg-teal-500/10 text-teal-600',
-}
-
-export function truncate(text: string, len = 80): string {
-  if (!text) return ''
-  return text.length > len ? `${text.slice(0, len)}…` : text
 }

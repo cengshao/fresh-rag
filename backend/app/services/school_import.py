@@ -16,6 +16,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.csv_export import csv_bytes
 from app.core.logging import get_logger
 from app.core.security import hash_password
 from app.db.session import session_scope
@@ -426,17 +427,11 @@ async def _import_students(
         stat.skipped = 1
         return stat
 
-    import csv
-    import io
-
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-    writer.writerow(["学号", "姓名", "性别", "院系", "专业", "班级", "手机号", "宿舍楼", "身份证"])
-    for s in pack.students:
-        writer.writerow([
-            s.student_no, s.name, s.gender, s.department, s.major,
-            s.class_name, s.phone, s.dorm_building, s.id_card,
-        ])
+    header = ["学号", "姓名", "性别", "院系", "专业", "班级", "手机号", "宿舍楼", "身份证"]
+    rows = [
+        [s.student_no, s.name, s.gender, s.department, s.major, s.class_name, s.phone, s.dorm_building, s.id_card]
+        for s in pack.students
+    ]
 
     template = (
         await db.execute(
@@ -451,7 +446,7 @@ async def _import_students(
         school_id=school.id,
         campus_id=campus.id,
         filename="students.csv",
-        blob=buf.getvalue().encode("utf-8"),
+        blob=csv_bytes([header, *rows], bom=False),
         template_id=template.id if template else None,
     )
     stat.created = int(res.get("created", 0))

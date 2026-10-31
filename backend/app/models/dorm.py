@@ -8,10 +8,12 @@ from datetime import datetime
 from sqlalchemy import (
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
     Uuid,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -47,7 +49,17 @@ class DormRoom(UUIDMixin, TimestampMixin, Base):
 
 class DormBed(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "dorm_beds"
-    __table_args__ = (UniqueConstraint("room_id", "bed_no", name="uq_bed_per_room"),)
+    __table_args__ = (
+        UniqueConstraint("room_id", "bed_no", name="uq_bed_per_room"),
+        # 一名学生最多占用一张床；释放后 student_id 置空不受影响
+        Index(
+            "uq_dorm_bed_student",
+            "student_id",
+            unique=True,
+            postgresql_where=text("student_id IS NOT NULL"),
+            sqlite_where=text("student_id IS NOT NULL"),
+        ),
+    )
 
     school_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True

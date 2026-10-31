@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Body, Depends, Request
@@ -16,14 +15,12 @@ from app.core.limiter import allow
 from app.core.netutil import resolve_client_ip
 from app.core.policies import CONSENT_VERSION
 from app.core.security import (
-    decode_token,
     hash_password,
     password_strength_error,
-    password_version,
     token_ttl_seconds,
     verify_password,
 )
-from app.core.token_store import is_revoked, revoke
+from app.core.token_store import revoke
 from app.db.session import get_db
 from app.models import School, Student
 from app.schemas.auth import (
@@ -40,6 +37,7 @@ from app.services.audit import log_action
 from app.services.auth_service import (
     authenticate_student,
     revoke_refresh_token,
+    rotate_refresh_token,
     school_brief,
     student_tokens,
 )
@@ -137,19 +135,9 @@ async def activate(
 
 @router.post("/refresh", response_model=TokenResponse, summary="刷新令牌")
 async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
-    data = decode_token(payload.refresh_token, expect="refresh")
-    if not data or data.get("scope") != "student":
-        raise AuthError("刷新令牌无效，请重新登录")
-    student = (
-        await db.execute(select(Student).where(Student.id == uuid.UUID(str(data["sub"]))))
-    ).scalar_one_or_none()
-    if student is None or not student.is_active:
-        raise AuthError("账号不存在或已停用")
-    if data.get("pv") != password_version(student.password_hash):
-        raise AuthError("密码已变更，请重新登录")
-    if await is_revoked(data.get("jti")):
-        raise AuthError("刷新令牌已失效，请重新登录")
-    await revoke(data.get("jti"), token_ttl_seconds(data))
+    _, student = await rotate_refresh_token(
+        db, payload.refresh_token, scope="student", model=Student
+    )
     school = await school_brief(db, student.school_id)
     return TokenResponse(**student_tokens(student, school))
 

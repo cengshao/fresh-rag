@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.public import public_faqs, public_notice_detail, public_notices
@@ -28,12 +28,13 @@ async def notices(
 
 @router.get("/{notice_id}", summary="公告详情")
 async def notice_detail(
+    request: Request,
     notice_id: uuid.UUID,
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ):
     return await public_notice_detail(
-        notice_id=notice_id, school_id=student.school_id, db=db
+        request=request, notice_id=notice_id, school_id=student.school_id, db=db
     )
 
 

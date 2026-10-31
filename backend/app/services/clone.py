@@ -115,17 +115,17 @@ async def clone_school_config(
     src_map_points = (
         await db.execute(select(MapPoint).where(MapPoint.school_id == source_school_id))
     ).scalars().all()
-    for p in src_map_points:
+    for mp in src_map_points:
         new_id = uuid.uuid4()
-        map_point_map[p.id] = new_id
+        map_point_map[mp.id] = new_id
         db.add(MapPoint(
-            id=new_id, school_id=target_school_id, campus_id=target_campus_id, name=p.name,
-            category=p.category, longitude=p.longitude, latitude=p.latitude,
-            address=p.address, icon=p.icon, color=p.color, description=p.description,
-            open_time=p.open_time, phone=p.phone, images=list(p.images or []),
-            tags=list(p.tags or []),
-            checkin_point_id=point_map.get(p.checkin_point_id) if p.checkin_point_id else None,
-            is_public=p.is_public, is_key_point=p.is_key_point, sort_order=p.sort_order,
+            id=new_id, school_id=target_school_id, campus_id=target_campus_id, name=mp.name,
+            category=mp.category, longitude=mp.longitude, latitude=mp.latitude,
+            address=mp.address, icon=mp.icon, color=mp.color, description=mp.description,
+            open_time=mp.open_time, phone=mp.phone, images=list(mp.images or []),
+            tags=list(mp.tags or []),
+            checkin_point_id=point_map.get(mp.checkin_point_id) if mp.checkin_point_id else None,
+            is_public=mp.is_public, is_key_point=mp.is_key_point, sort_order=mp.sort_order,
         ))
     await db.flush()
     stats["map_points"] = len(map_point_map)
@@ -226,11 +226,12 @@ async def clone_school_config(
     src_notices = (
         await db.execute(select(Notice).where(Notice.school_id == source_school_id))
     ).scalars().all()
-    for n in src_notices:
+    for notice in src_notices:
         db.add(Notice(
-            school_id=target_school_id, campus_id=target_campus_id, title=n.title,
-            summary=n.summary, content=n.content, notice_type=n.notice_type,
-            audience=n.audience, is_top=False, status="draft", author_name=n.author_name,
+            school_id=target_school_id, campus_id=target_campus_id, title=notice.title,
+            summary=notice.summary, content=notice.content, notice_type=notice.notice_type,
+            audience=notice.audience, is_top=False, status="draft",
+            author_name=notice.author_name,
         ))
         stats["notices"] += 1
 

@@ -29,7 +29,7 @@ def id_card_ok(value: str) -> bool:
         return False
     if not value[:17].isdigit():
         return False
-    total = sum(int(ch) * weight for ch, weight in zip(value[:17], WEIGHTS))
+    total = sum(int(ch) * weight for ch, weight in zip(value[:17], WEIGHTS, strict=False))
     return CHECK_CODES[total % 11] == value[17].upper()
 
 

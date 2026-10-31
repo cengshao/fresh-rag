@@ -63,8 +63,7 @@ class FlowTemplateUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=120)
     description: str | None = None
     audience: str | None = None
-    status: Literal["draft", "published", "archived"] | None = None
-    is_active: bool | None = None
+    # 发布状态与生效状态只能走 /publish、/activate 专用端点，避免绕过 DAG 校验
     nodes: list[FlowNodeIn] | None = None
 
 

@@ -76,6 +76,44 @@ async def _point_after_update(
         await recalc_routes_for_point(db, obj)
 
 
+async def _points_belong_to_campus(
+    db: AsyncSession, campus_id: uuid.UUID | None, *point_ids: uuid.UUID | None
+) -> None:
+    if campus_id is None:
+        return
+    ids = {pid for pid in point_ids if pid is not None}
+    if not ids:
+        return
+    found = set(
+        (
+            await db.execute(
+                select(MapPoint.id).where(
+                    MapPoint.id.in_(ids), MapPoint.campus_id == campus_id
+                )
+            )
+        ).scalars().all()
+    )
+    if found != ids:
+        raise ValidationError("起点或终点必须属于本校当前校区")
+
+
+async def _validate_route(db: AsyncSession, data: dict[str, Any]) -> None:
+    await _points_belong_to_campus(
+        db, data.get("campus_id"), data.get("from_point_id"), data.get("to_point_id")
+    )
+
+
+async def _validate_route_update(
+    db: AsyncSession, obj: MapRoute, data: dict[str, Any]
+) -> None:
+    await _points_belong_to_campus(
+        db,
+        data.get("campus_id", obj.campus_id),
+        data.get("from_point_id", obj.from_point_id),
+        data.get("to_point_id", obj.to_point_id),
+    )
+
+
 router.include_router(
     build_crud_router(
         model=MapPoint, out_schema=MapPointOut, create_schema=MapPointCreate,
@@ -92,7 +130,7 @@ router.include_router(
         update_schema=MapRouteUpdate, prefix="/routes", tag="推荐路线", module="map",
         perm_read="map:read", perm_write="map:write", search_fields=("name", "description"),
         has_status=False, order_by=("sort_order", "asc"), serialize=_route_serializer,
-        recycle=True,
+        before_save=_validate_route, before_update=_validate_route_update, recycle=True,
     )
 )
 
@@ -197,7 +235,9 @@ async def estimate_route_distance(
     points = (
         await db.execute(
             select(MapPoint).where(
-                MapPoint.id.in_([route.from_point_id, route.to_point_id])
+                MapPoint.id.in_([route.from_point_id, route.to_point_id]),
+                MapPoint.school_id == tenant.school_id,
+                MapPoint.campus_id == route.campus_id,
             )
         )
     ).scalars().all()

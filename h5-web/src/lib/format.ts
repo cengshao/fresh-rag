@@ -1,6 +1,15 @@
-/** 展示格式化与状态字典。 */
+/** H5 展示格式化：中文友好日期、移动端文案与配色。 */
+/** 通用字典（物资分类/环节类型/进度状态）来自 @shared/format。 */
 
-export type Tone = 'slate' | 'blue' | 'green' | 'amber' | 'red' | 'teal'
+import {
+  NODE_TYPE as NODE_TYPE_META,
+  POINT_CATEGORY,
+  PROGRESS_STATUS,
+  truncate as truncateText,
+  type Tone,
+} from '@shared/format'
+
+export { POINT_CATEGORY, type Tone }
 
 export const TONE: Record<Tone, string> = {
   slate: 'bg-ink-900/[0.055] text-muted-500',
@@ -11,38 +20,12 @@ export const TONE: Record<Tone, string> = {
   teal: 'bg-teal-500/10 text-teal-600',
 }
 
-export const PROGRESS: Record<string, { label: string; tone: Tone }> = {
-  pending: { label: '待办理', tone: 'slate' },
-  in_progress: { label: '进行中', tone: 'amber' },
-  submitted: { label: '待核验', tone: 'blue' },
-  verified: { label: '已通过', tone: 'green' },
-  completed: { label: '已完成', tone: 'green' },
-  rejected: { label: '已驳回', tone: 'red' },
-  skipped: { label: '已跳过', tone: 'slate' },
-}
+/** H5 只展示中文标签，不展示环节说明 */
+export const NODE_TYPE: Record<string, string> = Object.fromEntries(
+  Object.entries(NODE_TYPE_META).map(([key, meta]) => [key, meta.label]),
+)
 
-export const NODE_TYPE: Record<string, string> = {
-  form: '信息填写',
-  material: '材料上传',
-  verify: '现场核验',
-  payment: '费用缴纳',
-  offline: '线下办理',
-  notice: '提示说明',
-}
-
-export const POINT_CATEGORY: Record<string, string> = {
-  gate: '校门',
-  checkin: '报到点',
-  dorm: '宿舍',
-  teaching: '教学楼',
-  canteen: '食堂',
-  library: '图书馆',
-  medical: '医疗',
-  service: '服务',
-  parking: '停车场',
-  sports: '运动场馆',
-  other: '其他',
-}
+export const PROGRESS = PROGRESS_STATUS
 
 export const CAT_COLOR: Record<string, string> = {
   gate: '#0E379F',
@@ -86,8 +69,7 @@ export function relativeTime(value?: string | null): string {
 }
 
 export function truncate(text: string, len = 60): string {
-  if (!text) return ''
-  return text.length > len ? `${text.slice(0, len)}…` : text
+  return truncateText(text, len)
 }
 
 /** 高德导航 URI（H5 唤起 App / 网页导航） */

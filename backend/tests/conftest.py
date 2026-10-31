@@ -27,7 +27,6 @@ os.environ["LOG_DIR"] = str(_TMP / "logs")
 os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789abcdef"
 
 import httpx  # noqa: E402
-import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
 
 from app.main import app  # noqa: E402

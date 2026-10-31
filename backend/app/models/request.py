@@ -14,10 +14,12 @@ from sqlalchemy import (
     JSON,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     Uuid,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,6 +37,17 @@ REQUEST_STATUS = ("pending", "approved", "rejected", "cancelled")
 
 class StudentRequest(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "student_requests"
+    __table_args__ = (
+        # 同一学生同一类型只允许一张在途申请；rejected 后可重新提交
+        Index(
+            "uq_student_request_pending",
+            "student_id",
+            "request_type",
+            unique=True,
+            postgresql_where=text("status IN ('pending', 'approved')"),
+            sqlite_where=text("status IN ('pending', 'approved')"),
+        ),
+    )
 
     school_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True
@@ -74,6 +87,10 @@ class ArrivalPlan(UUIDMixin, TimestampMixin, Base):
 
 class SupplyOrder(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "supply_orders"
+    __table_args__ = (
+        # 同一学生同一物资只保留一条登记，并发 upsert 由数据库兜底
+        Index("uq_supply_order_type", "student_id", "item_type", unique=True),
+    )
 
     school_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True

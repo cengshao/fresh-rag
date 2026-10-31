@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
-
 from fastapi import APIRouter, Body, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,14 +12,12 @@ from app.core.exceptions import AuthError, RateLimitError
 from app.core.limiter import allow
 from app.core.security import (
     create_token,
-    decode_token,
     hash_password,
     password_strength_error,
-    password_version,
     token_ttl_seconds,
     verify_password,
 )
-from app.core.token_store import is_revoked, revoke
+from app.core.token_store import revoke
 from app.db.session import get_db
 from app.models import User
 from app.schemas.auth import (
@@ -38,6 +34,7 @@ from app.services.auth_service import (
     admin_tokens,
     authenticate_admin,
     revoke_refresh_token,
+    rotate_refresh_token,
     school_brief,
 )
 
@@ -98,21 +95,9 @@ async def refresh(
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     raw_token = payload.refresh_token or request.cookies.get(REFRESH_COOKIE, "")
-    data = decode_token(raw_token, expect="refresh")
-    if not data or data.get("scope") != "admin":
-        raise AuthError("刷新令牌无效，请重新登录")
-    user = (
-        await db.execute(select(User).where(User.id == uuid.UUID(str(data["sub"]))))
-    ).scalar_one_or_none()
-    if user is None or not user.is_active:
-        raise AuthError("账号不存在或已停用")
-    # 改密后旧刷新令牌必须失效，否则「改密踢下线」可被绕过
-    if data.get("pv") != password_version(user.password_hash):
-        raise AuthError("密码已变更，请重新登录")
-    if await is_revoked(data.get("jti")):
-        raise AuthError("刷新令牌已失效，请重新登录")
-    # 轮换：旧 jti 立即作废，重放同一刷新令牌会被拒绝
-    await revoke(data.get("jti"), token_ttl_seconds(data))
+    _, user = await rotate_refresh_token(
+        db, raw_token, scope="admin", model=User
+    )
     school = await school_brief(db, user.school_id)
     tokens = TokenResponse(**admin_tokens(user, school))
     if _cookie_mode() and tokens.refresh_token:

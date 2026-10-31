@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, datetime
 
@@ -76,7 +77,7 @@ async def activate_student(
         raise ValidationError(err)
 
     now = datetime.now(UTC)
-    student.password_hash = hash_password(password)
+    student.password_hash = await asyncio.to_thread(hash_password, password)
     student.must_change_password = False
     student.activated_at = now
     student.consent_at = student.consent_at or now

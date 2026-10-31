@@ -10,6 +10,7 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.policies import USABLE_SCHOOL_STATUS
 from app.models import (
     Campus,
     Department,
@@ -106,7 +107,9 @@ async def platform_summary(db: AsyncSession) -> dict:
     active_total = int(
         (
             await db.execute(
-                select(func.count()).select_from(School).where(School.status.in_(("active", "trial")))
+                select(func.count())
+                .select_from(School)
+                .where(School.status.in_(USABLE_SCHOOL_STATUS))
             )
         ).scalar_one()
     )

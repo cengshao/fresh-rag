@@ -8,6 +8,7 @@ from datetime import date
 from sqlalchemy import JSON, Boolean, Date, Float, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.policies import USABLE_SCHOOL_STATUS
 from app.db.base import Base, TimestampMixin, UUIDMixin
 
 SCHOOL_STATUS = ("trial", "active", "suspended", "archived")
@@ -54,7 +55,7 @@ class School(UUIDMixin, TimestampMixin, Base):
     @property
     def is_active(self) -> bool:
         """兼容旧代码：仅 active / trial 视为可用。"""
-        return self.status in ("active", "trial")
+        return self.status in USABLE_SCHOOL_STATUS
 
 
 class Campus(UUIDMixin, TimestampMixin, Base):

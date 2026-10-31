@@ -7,11 +7,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.timeutil import local_today, to_local
 from app.models import (
     Department,
     FlowNode,
@@ -19,6 +20,7 @@ from app.models import (
     Student,
     StudentFlowProgress,
 )
+from app.services.lookups import load_department_names
 
 DONE = ("verified", "completed")
 
@@ -30,92 +32,116 @@ async def overview(
     campus_id: uuid.UUID | None = None,
     department_id: uuid.UUID | None = None,
 ) -> dict:
-    base = select(Student).where(Student.school_id == school_id)
+    filters = [Student.school_id == school_id, Student.deleted_at.is_(None)]
     if campus_id:
-        base = base.where(Student.campus_id == campus_id)
+        filters.append(Student.campus_id == campus_id)
     # 院系管理员只能看本院系，报表口径必须与列表一致
     if department_id:
-        base = base.where(Student.department_id == department_id)
-    rows = (await db.execute(base)).scalars().all()
+        filters.append(Student.department_id == department_id)
 
-    total = len(rows)
-    checked_in = sum(1 for s in rows if s.checkin_status == "checked_in")
-    in_progress = sum(1 for s in rows if s.checkin_status == "in_progress")
-    not_started = total - checked_in - in_progress
-    avg_percent = round(sum(s.progress_percent or 0 for s in rows) / total, 1) if total else 0
-
-    dept_ids = {s.department_id for s in rows if s.department_id}
-    dept_names: dict[uuid.UUID, str] = {}
-    if dept_ids:
-        depts = (
-            await db.execute(select(Department).where(Department.id.in_(dept_ids)))
-        ).scalars().all()
-        dept_names = {d.id: d.name for d in depts}
-
-    by_dept: dict[str, dict] = {}
-    for student in rows:
-        key = str(student.department_id or "unassigned")
-        bucket = by_dept.setdefault(
-            key,
-            {
-                "department": dept_names.get(student.department_id, "未分配") if student.department_id else "未分配",
-                "total": 0, "checked_in": 0, "in_progress": 0, "not_started": 0,
-                "percent_sum": 0.0,
-            },
+    totals = (
+        await db.execute(
+            select(
+                func.count().label("total"),
+                func.coalesce(
+                    func.sum(case((Student.checkin_status == "checked_in", 1), else_=0)), 0
+                ).label("checked_in"),
+                func.coalesce(
+                    func.sum(case((Student.checkin_status == "in_progress", 1), else_=0)), 0
+                ).label("in_progress"),
+                func.coalesce(func.avg(Student.progress_percent), 0).label("avg_percent"),
+            )
+            .select_from(Student)
+            .where(*filters)
         )
-        bucket["total"] += 1
-        bucket["percent_sum"] += student.progress_percent or 0
-        if student.checkin_status == "checked_in":
-            bucket["checked_in"] += 1
-        elif student.checkin_status == "in_progress":
-            bucket["in_progress"] += 1
-        else:
-            bucket["not_started"] += 1
+    ).one()
+    total = int(totals.total or 0)
+    checked_in = int(totals.checked_in or 0)
+    in_progress = int(totals.in_progress or 0)
+    not_started = total - checked_in - in_progress
+    avg_percent = round(float(totals.avg_percent or 0), 1)
 
-    departments = []
-    for bucket in by_dept.values():
-        count = max(bucket["total"], 1)
+    dept_rows = (
+        await db.execute(
+            select(
+                Student.department_id,
+                func.count().label("total"),
+                func.coalesce(
+                    func.sum(case((Student.checkin_status == "checked_in", 1), else_=0)), 0
+                ).label("checked_in"),
+                func.coalesce(
+                    func.sum(case((Student.checkin_status == "in_progress", 1), else_=0)), 0
+                ).label("in_progress"),
+                func.coalesce(func.sum(Student.progress_percent), 0).label("percent_sum"),
+            )
+            .select_from(Student)
+            .where(*filters)
+            .group_by(Student.department_id)
+        )
+    ).all()
+
+    dept_names = await load_department_names(
+        db, (row.department_id for row in dept_rows)
+    )
+
+    departments: list[dict[str, Any]] = []
+    for row in dept_rows:
+        count = int(row.total or 0)
+        checked = int(row.checked_in or 0)
+        progress_sum = float(row.percent_sum or 0)
         departments.append(
             {
-                "department": bucket["department"],
-                "total": bucket["total"],
-                "checked_in": bucket["checked_in"],
-                "in_progress": bucket["in_progress"],
-                "not_started": bucket["not_started"],
-                "rate": round(bucket["checked_in"] / count * 100, 1),
-                "avg_percent": round(bucket["percent_sum"] / count, 1),
+                "department": (
+                    dept_names.get(row.department_id, "未分配") if row.department_id else "未分配"
+                ),
+                "total": count,
+                "checked_in": checked,
+                "in_progress": int(row.in_progress or 0),
+                "not_started": count - checked - int(row.in_progress or 0),
+                "rate": round(checked / max(count, 1) * 100, 1),
+                "avg_percent": round(progress_sum / max(count, 1), 1),
             }
         )
-    departments.sort(key=lambda d: d["rate"], reverse=True)
+    departments.sort(key=lambda d: float(d["rate"]), reverse=True)
 
-    # 环节漏斗：每个环节有多少人完成
+    # 环节漏斗：每个环节有多少人完成；按节点 ID 分组，避免不同版本的同名节点被合并
     funnel_rows = (
         await db.execute(
             select(
+                FlowNode.id,
                 FlowNode.name,
                 FlowNode.order_no,
                 func.count(StudentFlowProgress.id).label("done"),
             )
             .join(StudentFlowProgress, StudentFlowProgress.node_id == FlowNode.id)
             .join(Student, Student.id == StudentFlowProgress.student_id)
-            .where(Student.school_id == school_id, StudentFlowProgress.status.in_(DONE))
-            .group_by(FlowNode.name, FlowNode.order_no)
+            .where(
+                *filters,
+                StudentFlowProgress.status.in_(DONE),
+                # 只统计学生当前模板的进度，避免历史版本同名节点被合并
+                or_(
+                    Student.template_id.is_(None),
+                    StudentFlowProgress.template_id == Student.template_id,
+                ),
+            )
+            .group_by(FlowNode.id, FlowNode.name, FlowNode.order_no)
             .order_by(FlowNode.order_no)
         )
     ).all()
 
-    # 近 7 天报到趋势
-    trend_rows = (
+    # 报到趋势按本地自然日统计（库里存 UTC，直接 date() 会跨时区错一天）
+    checkin_times = (
         await db.execute(
-            select(
-                func.date(Student.checkin_at).label("d"),
-                func.count().label("c"),
-            )
-            .where(Student.school_id == school_id, Student.checkin_at.is_not(None))
-            .group_by(func.date(Student.checkin_at))
-            .order_by(func.date(Student.checkin_at))
+            select(Student.checkin_at).where(*filters, Student.checkin_at.is_not(None))
         )
-    ).all()
+    ).scalars().all()
+    trend_counts: dict[str, int] = {}
+    for ts in checkin_times:
+        local = to_local(ts)
+        if local is None:
+            continue
+        day = local.date().isoformat()
+        trend_counts[day] = trend_counts.get(day, 0) + 1
 
     return {
         "total": total,
@@ -126,9 +152,12 @@ async def overview(
         "avg_percent": avg_percent,
         "departments": departments,
         "funnel": [
-            {"name": r[0], "order_no": r[1], "done": int(r[2])} for r in funnel_rows
+            {"name": r[1], "order_no": r[2], "done": int(r[3])} for r in funnel_rows
         ],
-        "trend": [{"date": str(r[0]), "count": int(r[1])} for r in trend_rows[-14:]],
+        "trend": [
+            {"date": day, "count": count}
+            for day, count in sorted(trend_counts.items())[-14:]
+        ],
     }
 
 
@@ -141,6 +170,7 @@ async def at_risk(
         .outerjoin(Department, Department.id == Student.department_id)
         .where(
             Student.school_id == school_id,
+            Student.deleted_at.is_(None),
             Student.checkin_status != "checked_in",
             Student.is_active.is_(True),
         )
@@ -149,7 +179,7 @@ async def at_risk(
         stmt = stmt.where(Student.department_id == department_id)
     rows = (await db.execute(stmt.order_by(Student.progress_percent))).all()
 
-    today = datetime.now(UTC).date()
+    today = local_today()
     stage = "未开始"
     if school and school.report_start:
         start = school.report_start
@@ -203,7 +233,7 @@ async def export_rows(
 
 
 def today_str() -> str:
-    return date.today().isoformat()
+    return local_today().isoformat()
 
 
 async def checklist_progress(db: AsyncSession, school_id: uuid.UUID) -> dict:
@@ -212,7 +242,14 @@ async def checklist_progress(db: AsyncSession, school_id: uuid.UUID) -> dict:
         await db.execute(
             select(StudentFlowProgress.status, func.count())
             .join(Student, Student.id == StudentFlowProgress.student_id)
-            .where(Student.school_id == school_id)
+            .where(
+                Student.school_id == school_id,
+                Student.deleted_at.is_(None),
+                or_(
+                    Student.template_id.is_(None),
+                    StudentFlowProgress.template_id == Student.template_id,
+                ),
+            )
             .group_by(StudentFlowProgress.status)
         )
     ).all()

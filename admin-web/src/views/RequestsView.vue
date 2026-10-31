@@ -4,7 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { Check, Download, RefreshCw, Train, X } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import { api, API_BASE, getToken } from '@/lib/api'
+import { api } from '@/lib/api'
 import { reportError, toast } from '@/lib/toast'
 
 interface Req {
@@ -107,17 +107,7 @@ async function review(item: Req, status: 'approved' | 'rejected'): Promise<void>
 
 async function exportArrivals(): Promise<void> {
   try {
-    const res = await fetch(`${API_BASE}/admin/requests/arrivals/export`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
-    })
-    if (!res.ok) throw new Error(`导出失败（${res.status}）`)
-    const blob = await res.blob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'arrivals.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+    await api.download('/admin/requests/arrivals/export', undefined, 'arrivals.csv')
   } catch (err) {
     reportError(err, '导出失败')
   }

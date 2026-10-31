@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import csv
+import asyncio
 import io
 import uuid
 
@@ -11,11 +11,13 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.csv_export import csv_response
 from app.core.deps import require_perms, scoped_department_id
 from app.core.exceptions import ValidationError
 from app.core.pagination import Page, PageParams
 from app.core.security import encrypt_field, hash_password, mask_id_card
 from app.core.tenant import TenantContext, get_tenant
+from app.core.timeutil import to_local
 from app.db.session import get_db
 from app.models import (
     Department,
@@ -45,6 +47,7 @@ from app.services.import_service import (
     preview_students,
     undo_import_batch,
 )
+from app.services.lookups import load_department_names
 from app.services.student_service import (
     get_student,
     review_material,
@@ -142,13 +145,7 @@ async def student_stats(
     students = (await db.execute(stmt)).scalars().all()
 
     by_dept: dict[str, dict] = {}
-    dept_ids = [s.department_id for s in students if s.department_id]
-    names: dict[uuid.UUID, str] = {}
-    if dept_ids:
-        rows = (
-            await db.execute(select(Department).where(Department.id.in_(dept_ids)))
-        ).scalars().all()
-        names = {d.id: d.name for d in rows}
+    names = await load_department_names(db, (s.department_id for s in students))
     for s in students:
         key = names.get(s.department_id, "未分配") if s.department_id else "未分配"
         item = by_dept.setdefault(key, {"name": key, "total": 0, "checked_in": 0})
@@ -160,17 +157,25 @@ async def student_stats(
         select(func.count())
         .select_from(Material)
         .join(Student, Student.id == Material.student_id)
-        .where(Material.status == "pending", Student.school_id == tenant.school_id)
+        .where(
+            Material.status == "pending",
+            Student.school_id == tenant.school_id,
+            Student.deleted_at.is_(None),
+        )
     )
+    if campus_id:
+        pending_stmt = pending_stmt.where(Student.campus_id == campus_id)
     if dept_scope:
         pending_stmt = pending_stmt.where(Student.department_id == dept_scope)
     pending = int((await db.execute(pending_stmt)).scalar_one())
 
     trend: dict[str, int] = {}
     for s in students:
-        if s.checkin_at:
-            day = s.checkin_at.strftime("%Y-%m-%d")
-            trend[day] = trend.get(day, 0) + 1
+        local = to_local(s.checkin_at)
+        if local is None:
+            continue
+        day = local.strftime("%Y-%m-%d")
+        trend[day] = trend.get(day, 0) + 1
 
     return StudentStats(
         total=len(students),
@@ -215,9 +220,10 @@ async def preview_student_list(
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    campus_id = tenant.require_campus(campus_id)
-    if campus_id is None:
+    resolved_campus = tenant.require_campus(campus_id)
+    if resolved_campus is None:
         raise ValidationError("请先配置校区")
+    campus_id = resolved_campus
     name = file.filename or ""
     if not (name.lower().endswith(".xlsx") or name.lower().endswith(".csv")):
         raise ValidationError("仅支持 .xlsx 或 .csv 名单文件")
@@ -241,9 +247,10 @@ async def download_import_errors(
     tenant: TenantContext = Depends(get_tenant),
     db: AsyncSession = Depends(get_db),
 ):
-    campus_id = tenant.require_campus(campus_id)
-    if campus_id is None:
+    resolved_campus = tenant.require_campus(campus_id)
+    if resolved_campus is None:
         raise ValidationError("请先配置校区")
+    campus_id = resolved_campus
     name = file.filename or ""
     if not (name.lower().endswith(".xlsx") or name.lower().endswith(".csv")):
         raise ValidationError("仅支持 .xlsx 或 .csv 名单文件")
@@ -258,17 +265,10 @@ async def download_import_errors(
     except RuntimeError as exc:
         raise ValidationError(str(exc)) from exc
 
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-    writer.writerow(["行号", "学号", "问题"])
+    rows: list[list[object]] = [["行号", "学号", "问题"]]
     for item in result["errors"]:
-        writer.writerow([item.get("row", ""), item.get("student_no", ""), item.get("message", "")])
-    payload = ("\ufeff" + buf.getvalue()).encode("utf-8")
-    return StreamingResponse(
-        io.BytesIO(payload),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="import-errors.csv"'},
-    )
+        rows.append([item.get("row", ""), item.get("student_no", ""), item.get("message", "")])
+    return csv_response(rows, "import-errors.csv")
 
 
 @router.post("/import/{batch_id}/undo", summary="撤销本次导入新建的新生")
@@ -300,9 +300,10 @@ async def import_student_list(
     db: AsyncSession = Depends(get_db),
 ):
     tenant.ensure_writable()
-    campus_id = tenant.require_campus(campus_id)
-    if campus_id is None:
+    resolved_campus = tenant.require_campus(campus_id)
+    if resolved_campus is None:
         raise ValidationError("请先配置校区")
+    campus_id = resolved_campus
     name = file.filename or ""
     if not (name.lower().endswith(".xlsx") or name.lower().endswith(".csv")):
         raise ValidationError("仅支持 .xlsx 或 .csv 名单文件")
@@ -401,6 +402,8 @@ async def create_student(
         )
     ).scalar_one_or_none()
     if exists:
+        if exists.deleted_at is not None:
+            raise ValidationError("该学号存在于回收站，请先恢复或彻底删除后再新增")
         raise ValidationError("学号已存在")
     data = payload.model_dump(exclude={"id_card"})
     data["campus_id"] = campus_id
@@ -422,7 +425,9 @@ async def create_student(
         school_id=tenant.school_id,
         id_card_encrypted=encrypt_field(payload.id_card) if payload.id_card else "",
         id_card_mask=mask_id_card(payload.id_card) if payload.id_card else "",
-        password_hash=hash_password(payload.student_no[-6:] + "Qm"),
+        password_hash=await asyncio.to_thread(
+            hash_password, payload.student_no[-6:] + "Qm"
+        ),
         must_change_password=True,
     )
     db.add(student)
@@ -540,7 +545,9 @@ async def reset_student_activation(
     if student.activated_at is None:
         raise ValidationError("该账号本来就是待激活状态")
     student.activated_at = None
-    student.password_hash = hash_password(student.student_no[-6:] + "Qm")
+    student.password_hash = await asyncio.to_thread(
+        hash_password, student.student_no[-6:] + "Qm"
+    )
     student.must_change_password = True
     await log_action(
         db, action="reset_activation", module="student", target=student.student_no,
@@ -662,7 +669,11 @@ async def pending_reviews(
     stmt = (
         select(Material)
         .join(Student, Student.id == Material.student_id)
-        .where(Material.status == "pending", Student.school_id == tenant.school_id)
+        .where(
+            Material.status == "pending",
+            Student.school_id == tenant.school_id,
+            Student.deleted_at.is_(None),
+        )
     )
     if campus_id:
         stmt = stmt.where(Student.campus_id == campus_id)
@@ -677,6 +688,7 @@ async def pending_reviews(
         .where(
             StudentFlowProgress.status == "submitted",
             Student.school_id == tenant.school_id,
+            Student.deleted_at.is_(None),
         )
     )
     if campus_id:

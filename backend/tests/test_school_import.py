@@ -10,7 +10,12 @@ from sqlalchemy import func, select
 
 from app.db.session import session_scope
 from app.models import (
-    DormBed, Faq, FlowNode, MapPoint, School, Student, User,
+    DormBed,
+    Faq,
+    MapPoint,
+    School,
+    Student,
+    User,
 )
 from app.services.school_import import import_pack
 from app.services.school_pack import load_pack

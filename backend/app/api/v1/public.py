@@ -10,26 +10,68 @@ import re
 import time
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
+from app.core.policies import USABLE_SCHOOL_STATUS
 from app.db.session import get_db
 from app.models import Campus, Faq, MapPoint, MapRoute, Notice, School, SystemConfig
 from app.services.files import guess_media_type, resolve_upload_path
 
 router = APIRouter(prefix="/public", tags=["公开接口"])
 
-PUBLIC_STATUS = ("active", "trial")
+PUBLIC_STATUS = USABLE_SCHOOL_STATUS
 
 
 # 选校页是全站最高频的公开接口，报到当天会被反复刷新。
 # 30 秒进程内缓存：建校/改校后最多延迟半分钟生效，换取并发下不重复打库。
 _SCHOOLS_CACHE: dict[str, tuple[float, list[dict]]] = {}
 _SCHOOLS_TTL = 30.0
+_SCHOOLS_CACHE_MAX = 256
+
+
+def _cache_put(key: str, payload: list[dict]) -> None:
+    """有界缓存：避免公网用不同搜索词把进程内存撑大。"""
+    if len(_SCHOOLS_CACHE) >= _SCHOOLS_CACHE_MAX and key not in _SCHOOLS_CACHE:
+        oldest = min(_SCHOOLS_CACHE.items(), key=lambda kv: kv[1][0])[0]
+        _SCHOOLS_CACHE.pop(oldest, None)
+    _SCHOOLS_CACHE[key] = (time.time(), payload)
+
+
+# 公告详情是公开 GET，若每次访问都写库会被刷新放大。
+# 同一 IP 在窗口期内只计一次浏览，同时把自增改成单条原子 UPDATE。
+_VIEW_DEDUP: dict[tuple[uuid.UUID, str], float] = {}
+_VIEW_DEDUP_TTL = 600.0
+_VIEW_DEDUP_MAX = 4096
+
+
+def _count_view(notice_id: uuid.UUID, client_ip: str) -> bool:
+    """返回是否应当计数；窗口期内重复访问返回 False。"""
+    key = (notice_id, client_ip)
+    now = time.time()
+    seen = _VIEW_DEDUP.get(key)
+    if seen is not None and now - seen < _VIEW_DEDUP_TTL:
+        return False
+    if len(_VIEW_DEDUP) >= _VIEW_DEDUP_MAX:
+        for old_key, ts in list(_VIEW_DEDUP.items()):
+            if now - ts >= _VIEW_DEDUP_TTL:
+                _VIEW_DEDUP.pop(old_key, None)
+        if len(_VIEW_DEDUP) >= _VIEW_DEDUP_MAX:
+            oldest = min(_VIEW_DEDUP.items(), key=lambda kv: kv[1])[0]
+            _VIEW_DEDUP.pop(oldest, None)
+    _VIEW_DEDUP[key] = now
+    return True
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",", 1)[0].strip()[:64]
+    return (request.client.host if request.client else "") or "-"
 
 
 @router.get("/schools", summary="学校列表（H5 选校、登录页用）")
@@ -50,15 +92,15 @@ async def public_schools(
         )
     schools = (await db.execute(stmt.order_by(School.name).limit(limit))).scalars().all()
 
-    counts = dict(
-        (
-            await db.execute(
-                select(Campus.school_id, func.count())
-                .where(Campus.is_active.is_(True))
-                .group_by(Campus.school_id)
-            )
-        ).all()
-    )
+    counts: dict[uuid.UUID, int] = {}
+    for school_id, count in (
+        await db.execute(
+            select(Campus.school_id, func.count())
+            .where(Campus.is_active.is_(True))
+            .group_by(Campus.school_id)
+        )
+    ).all():
+        counts[school_id] = int(count)
     payload = [
         {
             "id": str(s.id),
@@ -72,7 +114,7 @@ async def public_schools(
         }
         for s in schools
     ]
-    _SCHOOLS_CACHE[cache_key] = (time.time(), payload)
+    _cache_put(cache_key, payload)
     return payload
 
 
@@ -220,6 +262,7 @@ async def public_notices(
 
 @router.get("/notices/{notice_id}", summary="公告详情")
 async def public_notice_detail(
+    request: Request,
     notice_id: uuid.UUID,
     school_id: uuid.UUID | None = Query(None),
     db: AsyncSession = Depends(get_db),
@@ -236,8 +279,13 @@ async def public_notice_detail(
     notice = (await db.execute(stmt)).scalar_one_or_none()
     if notice is None:
         raise NotFoundError("公告不存在")
-    notice.view_count = (notice.view_count or 0) + 1
-    await db.commit()
+    if _count_view(notice_id, _client_ip(request)):
+        await db.execute(
+            update(Notice)
+            .where(Notice.id == notice_id)
+            .values(view_count=Notice.view_count + 1)
+        )
+        await db.commit()
     return {
         "id": str(notice.id), "title": notice.title, "content": notice.content,
         "summary": notice.summary, "notice_type": notice.notice_type,

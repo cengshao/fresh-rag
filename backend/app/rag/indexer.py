@@ -17,6 +17,7 @@ from app.rag.loader import load_document
 from app.rag.provider import embed_texts
 from app.rag.splitter import split_blocks
 from app.rag.store import get_vector_store
+from app.services.files import resolve_upload_path
 
 logger = get_logger(__name__)
 
@@ -48,7 +49,10 @@ async def index_document(doc_id: uuid.UUID | str, force: bool = False) -> dict:
         await db.commit()
 
     try:
-        parsed = await asyncio.to_thread(load_document, file_path)
+        source = resolve_upload_path(file_path)
+        if source is None:
+            raise RuntimeError("文档路径不在上传目录内，可能已丢失")
+        parsed = await asyncio.to_thread(load_document, source)
         chunks = await asyncio.to_thread(
             split_blocks, parsed.blocks, settings.CHUNK_SIZE, settings.CHUNK_OVERLAP
         )

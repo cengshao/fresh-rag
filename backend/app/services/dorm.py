@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db_locks import lock_row
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models import DormBed, DormBuilding, DormRoom, Student
 
@@ -95,28 +96,31 @@ async def options(db: AsyncSession, student: Student) -> dict:
 
     result = []
     for building in allowed:
-        b_rooms = [
-            {
-                "id": str(room.id),
-                "room_no": room.room_no,
-                "floor": room.floor,
-                "room_type": room.room_type,
-                "capacity": room.capacity,
-                "free_count": sum(
-                    1 for b in by_room.get(room.id, []) if b["status"] == "free"
-                ),
-                "beds": by_room.get(room.id, []),
-            }
-            for room in rooms
-            if room.building_id == building.id
-        ]
+        b_rooms: list[dict] = []
+        free_total = 0
+        for room in rooms:
+            if room.building_id != building.id:
+                continue
+            free_count = sum(1 for bed in by_room.get(room.id, []) if bed["status"] == "free")
+            free_total += free_count
+            b_rooms.append(
+                {
+                    "id": str(room.id),
+                    "room_no": room.room_no,
+                    "floor": room.floor,
+                    "room_type": room.room_type,
+                    "capacity": room.capacity,
+                    "free_count": free_count,
+                    "beds": by_room.get(room.id, []),
+                }
+            )
         result.append(
             {
                 "id": str(building.id),
                 "name": building.name,
                 "gender": building.gender,
                 "rooms": b_rooms,
-                "free_count": sum(r["free_count"] for r in b_rooms),
+                "free_count": free_total,
             }
         )
 
@@ -139,15 +143,18 @@ async def options(db: AsyncSession, student: Student) -> dict:
 
 
 async def lock_bed(db: AsyncSession, student: Student, bed_id: uuid.UUID) -> dict:
+    await lock_row(db, Student, student.id)
     bed, room = await _bed_scope(db, bed_id, student.school_id)
     if room.gender not in ("不限", "", student.gender):
         raise ValidationError("该房间与你的性别不符")
 
     has_bed = (
         await db.execute(
-            select(DormBed).where(DormBed.student_id == student.id, DormBed.school_id == student.school_id)
+            select(DormBed).where(
+                DormBed.student_id == student.id, DormBed.school_id == student.school_id
+            )
         )
-    ).scalar_one_or_none()
+    ).scalars().first()
     if has_bed is not None:
         raise ConflictError("你已分配床位，如需调整请联系辅导员")
 
@@ -191,6 +198,7 @@ def _lock_expired(value: datetime | None) -> bool:
 
 
 async def confirm_bed(db: AsyncSession, student: Student, bed_id: uuid.UUID) -> dict:
+    await lock_row(db, Student, student.id)
     bed, room = await _bed_scope(db, bed_id, student.school_id)
     if bed.locked_by != student.id or bed.status != "locked":
         raise ValidationError("锁位已过期，请重新选择床位")
@@ -281,14 +289,19 @@ async def assign(db: AsyncSession, school_id: uuid.UUID, student_id: uuid.UUID, 
     student = await db.get(Student, student_id)
     if student is None or student.school_id != school_id:
         raise NotFoundError("新生不存在")
+    await lock_row(db, Student, student_id)
     bed, room = await _bed_scope(db, bed_id, school_id)
     if bed.status == "occupied" and bed.student_id != student_id:
         raise ConflictError("该床位已被占用")
 
     # 释放该生原有床位
     old = (
-        await db.execute(select(DormBed).where(DormBed.student_id == student_id))
-    ).scalar_one_or_none()
+        await db.execute(
+            select(DormBed).where(
+                DormBed.student_id == student_id, DormBed.school_id == school_id
+            )
+        )
+    ).scalars().first()
     if old is not None and old.id != bed_id:
         old.status = "free"
         old.student_id = None

@@ -109,14 +109,17 @@ async def readyz():
     db_ok = await check_db()
     redis_ok = True
     if settings.REDIS_REQUIRED:
+        client = None
         try:
             import redis.asyncio as aioredis
 
             client = aioredis.from_url(settings.REDIS_URL, socket_connect_timeout=2)
             await client.ping()
-            await client.aclose()
         except Exception:
             redis_ok = False
+        finally:
+            if client is not None:
+                await client.aclose()
     ok = db_ok and redis_ok
     return JSONResponse(
         status_code=200 if ok else 503,

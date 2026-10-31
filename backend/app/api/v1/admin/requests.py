@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import csv
-import io
 import uuid
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.csv_export import csv_response
 from app.core.deps import require_perms, scoped_department_id
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
@@ -63,6 +61,7 @@ async def review(
     row = await review_request(
         db, tenant.school_id, request_id,
         status=payload.status, comment=payload.comment, reviewer=user,
+        department_id=scoped_department_id(user),
     )
     await log_action(
         db, action=f"review_{row.request_type}", module="request", target=str(request_id),
@@ -93,22 +92,16 @@ async def export_arrivals(
 ):
     # 导出含手机号，必须与列表同一口径
     data = await list_arrivals(db, tenant.school_id, department_id=scoped_department_id(user))
-    buf = io.StringIO()
-    buf.write("\ufeff")  # Excel 识别 UTF-8
-    writer = csv.writer(buf)
-    writer.writerow(["姓名", "学号", "手机号", "到站时间", "交通方式", "车次/航班", "站点", "随行人数", "需要接站", "备注"])
+    rows: list[list[object]] = [
+        ["姓名", "学号", "手机号", "到站时间", "交通方式", "车次/航班", "站点", "随行人数", "需要接站", "备注"]
+    ]
     for item in data["items"]:
-        writer.writerow([
+        rows.append([
             item["student_name"], item["student_no"], item["phone"], item["arrive_at"],
             item["transport_type"], item["transport_no"], item["station"],
             item["companions"], "是" if item["need_pickup"] else "否", item["note"],
         ])
-    buf.seek(0)
-    return StreamingResponse(
-        iter([buf.getvalue()]),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="arrivals.csv"'},
-    )
+    return csv_response(rows, "arrivals.csv")
 
 
 @router.get("/supplies", summary="物资登记统计")

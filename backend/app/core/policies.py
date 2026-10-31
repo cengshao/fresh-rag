@@ -8,6 +8,9 @@
 
 from __future__ import annotations
 
+# 学校可正常提供服务的状态；suspended / archived 一律拒绝。
+USABLE_SCHOOL_STATUS = ("active", "trial")
+
 CONSENT_VERSION = "2026.09"
 CONSENT_TITLE = "个人信息处理告知"
 CONSENT_UPDATED_AT = "2026-09-01"

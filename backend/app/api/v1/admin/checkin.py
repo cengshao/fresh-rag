@@ -120,7 +120,11 @@ async def roster(
         select(Student, Department.name, DormBuilding.name)
         .outerjoin(Department, Department.id == Student.department_id)
         .outerjoin(DormBuilding, DormBuilding.id == Student.dorm_building_id)
-        .where(Student.school_id == tenant.school_id, Student.is_active.is_(True))
+        .where(
+            Student.school_id == tenant.school_id,
+            Student.is_active.is_(True),
+            Student.deleted_at.is_(None),
+        )
         .order_by(Student.student_no)
         .limit(5000)
     )

@@ -273,7 +273,7 @@ async def restore_map_bounds(
     if not image:
         raise ValidationError("当前校区还没有底图，无法还原校准")
 
-    previous = campus.map_prev_bounds
+    previous: Any = campus.map_prev_bounds
     if not isinstance(previous, dict):
         raise ValidationError("没有可还原的上一次校准记录")
     if str(previous.get("image") or "").strip() != image:

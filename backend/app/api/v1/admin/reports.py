@@ -6,14 +6,12 @@
 
 from __future__ import annotations
 
-import csv
-import io
 import uuid
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.csv_export import csv_response
 from app.core.deps import require_perms, scoped_department_id
 from app.core.tenant import TenantContext, get_tenant
 from app.db.session import get_db
@@ -58,20 +56,10 @@ async def export_api(
     rows = await export_rows(
         db, tenant.school_id, department_id=scoped_department_id(user)
     )
-    buf = io.StringIO()
-    buf.write("\ufeff")
-    writer = csv.writer(buf)
-    for row in rows:
-        writer.writerow(row)
-    buf.seek(0)
     await log_action(
         db, action="export", module="report", target="报到报表",
         detail={"count": len(rows), "department_id": str(scoped_department_id(user) or "")},
         user=user, request=request, school_id=tenant.school_id,
     )
     await db.commit()
-    return StreamingResponse(
-        iter([buf.getvalue()]),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="report.csv"'},
-    )
+    return csv_response(rows, "report.csv")

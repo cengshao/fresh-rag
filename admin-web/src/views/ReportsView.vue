@@ -5,7 +5,7 @@ import { AlertTriangle, Download, Filter, RefreshCw } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import { api, API_BASE, getToken } from '@/lib/api'
+import { api } from '@/lib/api'
 import { reportError } from '@/lib/toast'
 
 interface DeptRow {
@@ -69,17 +69,7 @@ async function load(): Promise<void> {
 
 async function exportCsv(): Promise<void> {
   try {
-    const res = await fetch(`${API_BASE}/admin/reports/export`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
-    })
-    if (!res.ok) throw new Error(`导出失败（${res.status}）`)
-    const blob = await res.blob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'report.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+    await api.download('/admin/reports/export', undefined, 'report.csv')
   } catch (err) {
     reportError(err, '导出失败')
   }

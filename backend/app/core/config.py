@@ -120,6 +120,8 @@ class Settings(BaseSettings):
     # ---------- 观测 ----------
     LOG_LEVEL: str = "INFO"
     LOG_DIR: str = str(BASE_DIR / "logs")
+    # 业务日界与展示时区；数据库仍统一存 UTC
+    LOCAL_TIMEZONE: str = "Asia/Shanghai"
     ALERT_WEBHOOK: str = ""
     METRICS_TOKEN: str = ""
     AUDIT_RETENTION_DAYS: int = 180

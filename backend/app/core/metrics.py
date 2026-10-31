@@ -69,23 +69,27 @@ class MetricsMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         start = time.perf_counter()
+        route = request.scope.get("route")
+        # 用路由模板而不是真实路径，避免 /students/{uuid} 打散成上千条
+        label = getattr(route, "path", path) if route else path
         try:
             response = await call_next(request)
-            status = response.status_code
         except Exception:
-            status = 500
-            raise
-        finally:
             elapsed = (time.perf_counter() - start) * 1000
-            # 用路由模板而不是真实路径，避免 /students/{uuid} 打散成上千条
-            route = request.scope.get("route")
-            label = getattr(route, "path", path) if route else path
-            REGISTRY.record(label, status, elapsed)
+            REGISTRY.record(label, 500, elapsed)
             if elapsed >= SLOW_MS:
                 logger.warning(
-                    "慢请求 method=%s path=%s status=%s cost=%.0fms",
-                    request.method, label, status, elapsed,
+                    "慢请求 method=%s path=%s status=500 cost=%.0fms",
+                    request.method, label, elapsed,
                 )
+            raise
+        elapsed = (time.perf_counter() - start) * 1000
+        REGISTRY.record(label, response.status_code, elapsed)
+        if elapsed >= SLOW_MS:
+            logger.warning(
+                "慢请求 method=%s path=%s status=%s cost=%.0fms",
+                request.method, label, response.status_code, elapsed,
+            )
         return response
 
 

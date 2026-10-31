@@ -64,14 +64,14 @@ async def review_material(
     department_id: uuid.UUID | None = None,
 ) -> Material:
     stmt = select(Material).where(Material.id == material_id)
+    if school_id is not None or department_id is not None:
+        stmt = stmt.join(Student, Student.id == Material.student_id).where(
+            Student.deleted_at.is_(None)
+        )
     if school_id is not None:
-        stmt = stmt.join(Student, Student.id == Material.student_id).where(
-            Student.school_id == school_id
-        )
+        stmt = stmt.where(Student.school_id == school_id)
     if department_id is not None:
-        stmt = stmt.join(Student, Student.id == Material.student_id).where(
-            Student.department_id == department_id
-        )
+        stmt = stmt.where(Student.department_id == department_id)
     material = (await db.execute(stmt)).scalar_one_or_none()
     if material is None:
         raise NotFoundError("材料不存在")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 
 from app.core.config import settings
@@ -10,8 +11,8 @@ from app.rag.provider import tokenize
 
 @dataclass
 class RankedHit:
-    chunk_id: object
-    document_id: object
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
     document_title: str
     content: str
     heading: str

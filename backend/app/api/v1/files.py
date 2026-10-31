@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthError, NotFoundError
+from app.core.policies import USABLE_SCHOOL_STATUS
 from app.core.security import decode_token, password_version
 from app.core.token_store import is_revoked
 from app.db.session import get_db
@@ -55,7 +56,7 @@ async def _authorize(request: Request, db: AsyncSession, material: Material) -> 
         if await is_revoked(payload.get("jti")):
             return False
         school = await db.get(School, student.school_id)
-        return bool(school and school.status in ("active", "trial"))
+        return bool(school and school.status in USABLE_SCHOOL_STATUS)
 
     if scope != "admin":
         return False

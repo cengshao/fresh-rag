@@ -115,16 +115,27 @@ async def restore_soft_deleted(
 ):
     if kind not in ("student", "user"):
         raise NotFoundError("不支持的恢复类型")
-    model = Student if kind == "student" else User
-    row = (
-        await db.execute(
-            select(model).where(
-                model.id == item_id,
-                model.school_id == tenant.school_id,
-                model.deleted_at.is_not(None),
+    row: Student | User | None
+    if kind == "student":
+        row = (
+            await db.execute(
+                select(Student).where(
+                    Student.id == item_id,
+                    Student.school_id == tenant.school_id,
+                    Student.deleted_at.is_not(None),
+                )
             )
-        )
-    ).scalar_one_or_none()
+        ).scalar_one_or_none()
+    else:
+        row = (
+            await db.execute(
+                select(User).where(
+                    User.id == item_id,
+                    User.school_id == tenant.school_id,
+                    User.deleted_at.is_not(None),
+                )
+            )
+        ).scalar_one_or_none()
     if row is None:
         raise NotFoundError("记录不存在或未删除")
     row.deleted_at = None

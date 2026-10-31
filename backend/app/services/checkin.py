@@ -14,11 +14,12 @@ import io
 import uuid
 from datetime import UTC, date, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.security import create_token, decode_token
+from app.core.timeutil import day_bounds_utc, local_today
 from app.models import (
     Appointment,
     CheckinScan,
@@ -32,6 +33,7 @@ from app.models import (
     User,
 )
 from app.services.flow_service import ensure_progress_rows
+from app.services.lookups import load_department_names
 
 CHECKIN_TTL = 60
 STATUS_TEXT = {
@@ -85,7 +87,11 @@ async def _pending_nodes(db: AsyncSession, student: Student) -> list[dict]:
     if not rows:
         return []
 
-    template_id = rows[0][1].template_id
+    template_id = student.template_id or rows[0][1].template_id
+    # 只取当前模板的进度行，避免历史模板同名/异名节点混进依赖图
+    rows = [row for row in rows if row[1].template_id == template_id]
+    if not rows:
+        return []
     dep_map: dict[uuid.UUID, list[str]] = {}
     dep_rows = (
         await db.execute(
@@ -137,14 +143,22 @@ async def resolve_student(
         student = (
             await db.execute(
                 select(Student).where(
-                    Student.school_id == school_id, Student.student_no == student_no.strip()
+                    Student.school_id == school_id,
+                    Student.student_no == student_no.strip(),
+                    Student.deleted_at.is_(None),
+                    Student.is_active.is_(True),
                 )
             )
         ).scalar_one_or_none()
     else:
         raise ValidationError("请扫码或输入学号")
 
-    if student is None or student.school_id != school_id:
+    if (
+        student is None
+        or student.school_id != school_id
+        or student.deleted_at is not None
+        or not student.is_active
+    ):
         raise NotFoundError("未找到该新生，请确认学校与学号")
 
     dept_name = ""
@@ -207,7 +221,12 @@ async def confirm_node(
         raise ValidationError("扫码核验必须提供有效报到码")
 
     student = await db.get(Student, student_id)
-    if student is None or student.school_id != school_id:
+    if (
+        student is None
+        or student.school_id != school_id
+        or student.deleted_at is not None
+        or not student.is_active
+    ):
         raise NotFoundError("新生不存在")
 
     node = await db.get(FlowNode, node_id)
@@ -247,18 +266,18 @@ async def confirm_node(
     # 最后一个环节通过后 checkin_status 会停在 in_progress（进度却已 100%）。
     await db.flush()
 
-    # 报到完成判定：所有必填环节通过
+    # 报到完成判定：所有必填环节通过；只统计学生当前模板的进度行
+    progress_scope = [StudentFlowProgress.student_id == student_id]
+    if student.template_id:
+        progress_scope.append(StudentFlowProgress.template_id == student.template_id)
+    node_scope = [*progress_scope, FlowNode.node_type != "notice", FlowNode.is_required.is_(True)]
     total = int(
         (
             await db.execute(
                 select(func.count())
                 .select_from(StudentFlowProgress)
                 .join(FlowNode, FlowNode.id == StudentFlowProgress.node_id)
-                .where(
-                    StudentFlowProgress.student_id == student_id,
-                    FlowNode.node_type != "notice",
-                    FlowNode.is_required.is_(True),
-                )
+                .where(*node_scope)
             )
         ).scalar_one()
     )
@@ -269,10 +288,8 @@ async def confirm_node(
                 .select_from(StudentFlowProgress)
                 .join(FlowNode, FlowNode.id == StudentFlowProgress.node_id)
                 .where(
-                    StudentFlowProgress.student_id == student_id,
+                    *node_scope,
                     StudentFlowProgress.status.in_(("verified", "completed")),
-                    FlowNode.node_type != "notice",
-                    FlowNode.is_required.is_(True),
                 )
             )
         ).scalar_one()
@@ -307,7 +324,7 @@ async def confirm_node(
 
 async def today_metrics(db: AsyncSession, school_id: uuid.UUID) -> dict:
     """现场大屏数据：优先读预聚合，当天无记录时实时计算。"""
-    today = date.today()
+    today = local_today()
     row = (
         await db.execute(
             select(MetricsDaily).where(
@@ -330,18 +347,16 @@ async def today_metrics(db: AsyncSession, school_id: uuid.UUID) -> dict:
 
 
 async def compute_metrics(db: AsyncSession, school_id: uuid.UUID, day: date | None = None) -> dict:
-    day = day or date.today()
+    day = day or local_today()
     students = (
-        await db.execute(select(Student).where(Student.school_id == school_id))
+        await db.execute(
+            select(Student).where(
+                Student.school_id == school_id, Student.deleted_at.is_(None)
+            )
+        )
     ).scalars().all()
 
-    dept_names: dict[uuid.UUID, str] = {}
-    dept_ids = {s.department_id for s in students if s.department_id}
-    if dept_ids:
-        rows = (
-            await db.execute(select(Department).where(Department.id.in_(dept_ids)))
-        ).scalars().all()
-        dept_names = {d.id: d.name for d in rows}
+    dept_names = await load_department_names(db, (s.department_id for s in students))
 
     by_dept: dict[str, dict] = {}
     for s in students:
@@ -359,7 +374,12 @@ async def compute_metrics(db: AsyncSession, school_id: uuid.UUID, day: date | No
             .join(Student, Student.id == StudentFlowProgress.student_id)
             .where(
                 Student.school_id == school_id,
+                Student.deleted_at.is_(None),
                 StudentFlowProgress.status == "submitted",
+                or_(
+                    Student.template_id.is_(None),
+                    StudentFlowProgress.template_id == Student.template_id,
+                ),
             )
             .group_by(FlowNode.name)
             .order_by(func.count().desc())
@@ -378,7 +398,12 @@ async def compute_metrics(db: AsyncSession, school_id: uuid.UUID, day: date | No
                 .join(Student, Student.id == StudentFlowProgress.student_id)
                 .where(
                     Student.school_id == school_id,
+                    Student.deleted_at.is_(None),
                     StudentFlowProgress.status == "submitted",
+                    or_(
+                        Student.template_id.is_(None),
+                        StudentFlowProgress.template_id == Student.template_id,
+                    ),
                 )
             )
         ).scalar_one()
@@ -399,16 +424,17 @@ async def compute_metrics(db: AsyncSession, school_id: uuid.UUID, day: date | No
 
 async def refresh_metrics(db: AsyncSession, school_id: uuid.UUID) -> None:
     """worker 调用：把当天指标写入预聚合表。"""
-    data = await compute_metrics(db, school_id, date.today())
+    today = local_today()
+    data = await compute_metrics(db, school_id, today)
     row = (
         await db.execute(
             select(MetricsDaily).where(
-                MetricsDaily.school_id == school_id, MetricsDaily.stat_date == date.today()
+                MetricsDaily.school_id == school_id, MetricsDaily.stat_date == today
             )
         )
     ).scalar_one_or_none()
     if row is None:
-        row = MetricsDaily(school_id=school_id, stat_date=date.today())
+        row = MetricsDaily(school_id=school_id, stat_date=today)
         db.add(row)
     row.students_total = data["students_total"]
     row.checked_in = data["checked_in"]
@@ -446,11 +472,15 @@ async def recent_scans(db: AsyncSession, school_id: uuid.UUID, limit: int = 10) 
 
 async def queue_snapshot(db: AsyncSession, school_id: uuid.UUID) -> dict:
     """预约叫号看板：当前叫号 + 今日预约量。"""
-    start = datetime.combine(date.today(), datetime.min.time(), tzinfo=UTC)
+    start, end = day_bounds_utc()
     rows = (
         await db.execute(
             select(Appointment)
-            .where(Appointment.school_id == school_id, Appointment.slot_start >= start)
+            .where(
+                Appointment.school_id == school_id,
+                Appointment.slot_start >= start,
+                Appointment.slot_start < end,
+            )
             .order_by(Appointment.queue_no)
         )
     ).scalars().all()
@@ -475,7 +505,11 @@ async def material_pending_count(db: AsyncSession, school_id: uuid.UUID) -> int:
                 select(func.count())
                 .select_from(Material)
                 .join(Student, Student.id == Material.student_id)
-                .where(Material.status == "pending", Student.school_id == school_id)
+                .where(
+                    Material.status == "pending",
+                    Student.school_id == school_id,
+                    Student.deleted_at.is_(None),
+                )
             )
         ).scalar_one()
     )

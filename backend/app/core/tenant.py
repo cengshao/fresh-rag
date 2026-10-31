@@ -27,21 +27,21 @@ from app.core.exceptions import (
     SchoolSuspendedError,
 )
 from app.core.logging import get_logger
+from app.core.policies import USABLE_SCHOOL_STATUS
 from app.db.session import get_db
 from app.models import Campus, School, User
 
 logger = get_logger(__name__)
 
 SCHOOL_HEADER = "X-School-Id"
-USABLE_STATUS = ("active", "trial")
 
 
 @dataclass(frozen=True)
 class TenantContext:
     """当前请求的租户视图。所有查询都应先按 ``school_id`` 过滤。"""
 
-    school_id: uuid.UUID | None
-    school: School | None
+    school_id: uuid.UUID
+    school: School
     is_platform_admin: bool
     campus_ids: frozenset[uuid.UUID] = frozenset()
     main_campus_id: uuid.UUID | None = None
@@ -49,12 +49,10 @@ class TenantContext:
 
     @property
     def school_name(self) -> str:
-        return self.school.name if self.school else "平台"
+        return self.school.name
 
     def require_campus(self, campus_id: uuid.UUID | None) -> uuid.UUID | None:
         """校验校区归属；传 None 时回落到主校区，非法值统一 404。"""
-        if self.school_id is None:
-            return campus_id
         if campus_id is None:
             return self.main_campus_id
         if campus_id not in self.campus_ids:
@@ -81,7 +79,7 @@ async def _load_school_context(
     ).all()
     campus_ids = frozenset(r[0] for r in rows)
     main = next((r[0] for r in rows if r[1]), rows[0][0] if rows else None)
-    usable = school.status in USABLE_STATUS
+    usable = school.status in USABLE_SCHOOL_STATUS
     return TenantContext(
         school_id=school.id,
         school=school,
@@ -135,7 +133,7 @@ async def get_tenant(
     ).scalar_one_or_none()
     if school is None:
         raise NotFoundError("学校不存在")
-    if school.status not in USABLE_STATUS:
+    if school.status not in USABLE_SCHOOL_STATUS:
         raise SchoolSuspendedError()
     return await _load_school_context(db, school, is_platform_admin=False)
 

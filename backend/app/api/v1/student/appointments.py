@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_student
+from app.core.timeutil import local_tz
 from app.db.session import get_db
 from app.models import Student
 from app.services.appointment import book, list_slots, my_appointments
@@ -28,7 +29,7 @@ async def slots(
     student: Student = Depends(get_current_student),
     db: AsyncSession = Depends(get_db),
 ):
-    return await list_slots(db, student.school_id, node_id)
+    return await list_slots(db, student, node_id)
 
 
 @router.get("", summary="我的预约")
@@ -49,7 +50,7 @@ async def create(
     await db.commit()
     return {
         "id": str(row.id),
-        "slot_label": row.slot_start.strftime("%m-%d %H:%M"),
+        "slot_label": row.slot_start.astimezone(local_tz()).strftime("%m-%d %H:%M"),
         "queue_no": row.queue_no,
         "status": row.status,
     }

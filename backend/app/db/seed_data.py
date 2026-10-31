@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 PERMISSIONS: list[tuple[str, str, str]] = [
     ("school:read", "查看学校信息", "school"),
     ("school:write", "编辑学校信息", "school"),
@@ -85,7 +87,7 @@ SCHOOL = {
     "hotline": "025-8888 0123",
 }
 
-CAMPUSES = [
+CAMPUSES: list[dict[str, Any]] = [
     {
         "name": "仙林主校区",
         "code": "XL",
@@ -160,7 +162,7 @@ CHECKIN_POINTS = [
 ]
 
 
-def flow_nodes() -> list[dict]:
+def flow_nodes() -> list[dict[str, Any]]:
     return [
         {
             "code": "info", "name": "信息确认", "order_no": 1, "node_type": "form", "icon": "user",
@@ -245,7 +247,7 @@ MAP_POINTS = [
     ("地下停车场 P2", "parking", 118.950686, 32.115328, "家长车辆由此进入，前 2 小时免费。", "24 小时", False),
 ]
 
-MAP_ROUTES = [
+MAP_ROUTES: list[dict[str, Any]] = [
     {
         "name": "南门 → 计算机学院报到点", "route_type": "walk", "from": "南门新生接待总站",
         "to": "计算机楼 A 座", "distance_m": 420, "duration_min": 6, "is_recommended": True,

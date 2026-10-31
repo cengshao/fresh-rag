@@ -204,14 +204,25 @@ async def update_template(
     tenant.ensure_writable()
     tpl = await _load(db, tenant, template_id)
     data = payload.model_dump(exclude_unset=True, exclude={"nodes"})
-    if tpl.is_active and data.get("status") == "draft":
-        raise ValidationError("启用中的流程不能回退为草稿，请先停用")
+    # 已发布/启用中/已被新生绑定的模板不能原地改节点：replace_nodes 会删除旧节点，
+    # 触发 student_flow_progress / appointments 的 ON DELETE CASCADE，造成静默丢数据。
+    if payload.nodes is not None:
+        used = int(
+            (
+                await db.execute(
+                    select(func.count()).select_from(Student).where(Student.template_id == tpl.id)
+                )
+            ).scalar_one()
+        )
+        if tpl.is_active or tpl.status == "published" or used:
+            raise ConflictError("该流程已发布或已被新生使用，不能直接修改节点；请先复制为新版本再编辑")
     for k, v in data.items():
         setattr(tpl, k, v)
     if payload.nodes is not None:
         nodes: list[FlowNodeIn] = payload.nodes
         await replace_nodes(db, tpl, nodes)
-        tpl.status = "draft" if not tpl.is_active else tpl.status
+        # 未发布且无学生的草稿才允许原地编辑，保持草稿状态
+        tpl.status = "draft"
     await log_action(
         db, action="update", module="flow", target=tpl.name,
         detail={"fields": list(data.keys()), "nodes": None if payload.nodes is None else len(payload.nodes)},
@@ -282,6 +293,16 @@ async def activate_template(
     tpl = await _load(db, tenant, template_id)
     if not tpl.nodes:
         raise ValidationError("流程为空，无法启用")
+    deps = _deps_map(tpl)
+    result = validate_nodes([
+        FlowNodeIn(
+            code=n.code, name=n.name, order_no=n.order_no, node_type=n.node_type,  # type: ignore[arg-type]
+            depends_on=deps.get(n.code, []),
+        )
+        for n in tpl.nodes
+    ])
+    if not result.valid:
+        raise ValidationError("流程配置校验未通过", detail=[e.model_dump() for e in result.errors])
     others = (
         await db.execute(
             select(FlowTemplate).where(

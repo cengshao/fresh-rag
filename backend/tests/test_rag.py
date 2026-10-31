@@ -4,14 +4,10 @@ from __future__ import annotations
 
 import math
 
-import pytest
-
 from app.rag.loader import Block, clean_text
 from app.rag.provider import MockProvider, tokenize
 from app.rag.reranker import RankedHit, above_threshold, lexical_overlap, rerank
 from app.rag.splitter import split_blocks
-
-
 
 
 def test_clean_text_removes_page_noise():

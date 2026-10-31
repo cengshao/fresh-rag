@@ -11,6 +11,8 @@
 | `第5章-量化评测.docx` | 论文第 5 章草稿，8 表 1 图，需并入学校模板 |
 | `答辩兜底包.pdf` | 7 页离线兜底：架构、数字、评测、稳定性、检查表、Q&A |
 | `演示视频-基于RAG的高校迎新系统.mp4` | 5 分 17 秒 RAG 主题演示视频，1080p，含旁白与字幕 |
+| `../video-3min/rag-demo-3min-master.mp4` | 3 分钟答辩版母版，含 BGM，真人配音待录 |
+| `../video-3min/rag-demo-3min-preview.mp4` | 3 分钟字幕预览版，用于对时 |
 | `spec.json` | PPT 结构源，便于改字/改页后重新生成 |
 | `offline-pack.html` | 兜底 PDF 的 HTML 源，可重新打印 |
 
