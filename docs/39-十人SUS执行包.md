@@ -90,7 +90,7 @@ python scripts/usability.py --score ../results/eval-20261030/sus-sheet.csv \
   --out ../results/eval-20261030/sus-score.txt
 ```
 
-4. 把 `sus-score.txt` 的“任务完成率 / 各任务平均耗时 / SUS 平均分”写回 `docs/38-量化评测章节.md` 第 5.9 节，并标注测试人数与环境。
+4. 把 `sus-score.txt` 的“任务完成率 / 各任务平均耗时 / SUS 平均分”写回 `docs/38-量化评测章节.md` 第 5.10 节，并标注测试人数与环境。
 5. 如出现同一卡点 ≥2 人遇到，按“严重/中等/轻微”记录，严重问题在下一轮前修复。
 
 ## 9. 结果模板（回填后替换）

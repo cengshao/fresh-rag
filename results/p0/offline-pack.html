@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>高校迎新多校平台 · 答辩兜底包</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #0f172a; font-family: "Microsoft YaHei", "Noto Sans SC", sans-serif; font-size: 10.5pt; line-height: 1.65; }
+  h1 { font-size: 24pt; margin: 0 0 6mm; letter-spacing: 1px; }
+  h2 { font-size: 15pt; margin: 0 0 3mm; padding-left: 3mm; border-left: 4px solid #1e5eff; }
+  h3 { font-size: 11.5pt; margin: 4mm 0 1.5mm; color: #1e5eff; }
+  p { margin: 0 0 2.5mm; }
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: center; padding: 0 8mm; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; }
+  .cover .tag { font-size: 11pt; letter-spacing: 3px; color: #93c5fd; }
+  .cover .sub { font-size: 12pt; color: #cbd5e1; margin-top: 5mm; }
+  .cover .meta { margin-top: 30mm; font-size: 9.5pt; color: #94a3b8; }
+  .page { page-break-before: always; }
+  .lead { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 3mm; padding: 3mm 4mm; margin-bottom: 4mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  th { background: #e8eef7; font-weight: 700; }
+  .num { font-weight: 700; color: #1e5eff; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .card { border: 1px solid #e2e8f0; border-radius: 3mm; padding: 3mm 4mm; background: #fbfdff; }
+  .card b { color: #1e5eff; }
+  .arch { width: 100%; border: 1px solid #d7dee8; border-radius: 2mm; }
+  .small { font-size: 8.5pt; color: #64748b; }
+  .check li { margin-bottom: 1mm; }
+  ul, ol { margin: 0 0 3mm 5mm; padding: 0; }
+  .qa { font-size: 9.5pt; }
+  .qa dt { font-weight: 700; margin-top: 2.5mm; }
+  .qa dd { margin: 0 0 0 0; color: #334155; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="tag">毕业设计答辩 · 兜底包</div>
+  <h1>高校迎新多校平台</h1>
+  <p style="font-size:14pt;color:#dbeafe;margin:0">多租户配置、现场核销与 RAG 问答的工程实现</p>
+  <div class="sub">断网 / 投影故障 / 演示环境不可用时的纸质与离线材料</div>
+  <div class="meta">版本：2026-10-31 · 代码 12ff2c6 · 数据 results/eval-20261030、results/eval-real-20261030</div>
+</section>
+
+<section class="page">
+  <h2>怎么用这份兜底包</h2>
+  <div class="lead">
+    如果现场系统打不开：先翻到第 2 页讲架构，再翻到第 3–5 页讲数字与边界；第 6 页是演示检查表，第 7 页是高频问答。
+  </div>
+  <h3>三句话开场</h3>
+  <ol>
+    <li>一套系统托管多校，学校不改代码完成迎新配置。</li>
+    <li>新生在手机里办完报到，现场只做扫码核销。</li>
+    <li>AI 只依据本校资料回答，资料没有答案时明确拒答。</li>
+  </ol>
+  <h3>不要做的事</h3>
+  <ul>
+    <li>不要把 mock 的 97.9% 说成真实模型结果；真实向量复测是 100%，但生成质量未做人工评分。</li>
+    <li>不要把 20 并发抢床说成 500 并发容量；生产规模压测未执行。</li>
+    <li>不要把模拟 SUS 数据说成真人测试；当前状态是“待回填”。</li>
+  </ul>
+  <h3>推荐讲解顺序</h3>
+  <p>问题 → 架构 → 隔离/并发 → 学生主链路 → RAG → 评测 → 局限 → 下一步。控制在 12–15 分钟，留 3 分钟问答。</p>
+</section>
+
+<section class="page">
+  <h2>一页架构图</h2>
+  <img class="arch" src="file:///D:/桌面/高校迎新/docs/assets/architecture-one-page.png" alt="总体架构">
+  <p class="small">读图：客户端 → Nginx → FastAPI → 服务/RAG → 数据；租户隔离、认证、审计、限流、可观测性贯穿每一层。</p>
+  <div class="grid">
+    <div class="card"><b>租户根是 school</b><br>显式冗余 school_id，漏一处就报错；campus_id 统一过 require_campus。</div>
+    <div class="card"><b>越权统一 404</b><br>不泄露他校资源是否存在；33 组矩阵 33/33 通过。</div>
+    <div class="card"><b>抢床用条件更新</b><br>UPDATE ... WHERE status='free'，看 rowcount；20 并发成功 1、冲突 19。</div>
+    <div class="card"><b>AI 先判可回答性</b><br>资料里没有答案就拒答，不硬编政策、金额、地点。</div>
+  </div>
+</section>
+
+<section class="page">
+  <h2>核心数字（先讲结论）</h2>
+  <table>
+    <tr><th>指标</th><th>结果</th><th>口径 / 来源</th></tr>
+    <tr><td>租户隔离矩阵</td><td class="num">33/33 通过</td><td>8 类资源 × 4 种场景；0 失败、0 未覆盖</td></tr>
+    <tr><td>抢床并发</td><td class="num">成功 1 / 冲突 19</td><td>20 人同一床位；条件更新</td></tr>
+    <tr><td>核销防重放</td><td class="num">落库 1 条</td><td>同一 jti 连续写 5 次；唯一约束</td></tr>
+    <tr><td>RAG mock 全开</td><td class="num">Recall@5 97.9%</td><td>60 条：47 可回答 / 13 应拒答；拒答 84.6%</td></tr>
+    <tr><td>真实向量复测</td><td class="num">Recall@5 100%</td><td>通义 text-embedding-v3；MRR 0.975；P95 583ms</td></tr>
+    <tr><td>后端测试</td><td class="num">279 passed</td><td>2 skipped；ruff/mypy 通过</td></tr>
+    <tr><td>主链路稳定性</td><td class="num">3 轮核销通过</td><td>每轮前复位夹具；31 项页面/H5 回归通过</td></tr>
+    <tr><td>10 人 SUS</td><td class="num">待执行</td><td>执行包与空白表已就绪，真人数据未回填</td></tr>
+  </table>
+  <p class="small">旧表 78.3% 是旧口径（分母含拒答、top_k=20），不要与新表混讲。</p>
+</section>
+
+<section class="page">
+  <h2>RAG：检索消融与真实复测</h2>
+  <table>
+    <tr><th>配置</th><th>Recall@5</th><th>MRR</th><th>拒答</th><th>P95</th></tr>
+    <tr><td>B1 纯向量</td><td>97.9%</td><td>0.954</td><td>0.0%</td><td>5 ms</td></tr>
+    <tr><td>B2 +关键词/RRF</td><td>100.0%</td><td>0.965</td><td>0.0%</td><td>47 ms</td></tr>
+    <tr><td>B3 +重排</td><td>97.9%</td><td>0.965</td><td>0.0%</td><td>51 ms</td></tr>
+    <tr><td>B4 +阈值</td><td>97.9%</td><td>0.965</td><td>0.0%</td><td>42 ms</td></tr>
+    <tr><td>B5 +可回答性</td><td>97.9%</td><td>0.965</td><td class="num">84.6%</td><td>47 ms</td></tr>
+  </table>
+  <h3>怎么读</h3>
+  <ul>
+    <li>混合检索只把 Recall 从 97.9% 提到 100%，样本只有 60 条，不能说过度显著。</li>
+    <li>重排没有提高 Recall，主要提高 MRR；在 top5、同构语料下收益有限。</li>
+    <li>可回答性把拒答从 0 提到 84.6%，代价很小；这是本版 AI 的关键设计。</li>
+    <li>真实向量复测 100%，但生成质量未做 60 条人工评分；只能说“真实检索可用”。</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>稳定性与复现</h2>
+  <table>
+    <tr><th>轮次</th><th>范围</th><th>结果</th></tr>
+    <tr><td>第 1 轮</td><td>现场核销</td><td>1 passed（25.1s）</td></tr>
+    <tr><td>第 2 轮</td><td>复位后现场核销</td><td>1 passed（16.0s）</td></tr>
+    <tr><td>第 3 轮</td><td>复位后现场核销</td><td>1 passed（15.8s）</td></tr>
+    <tr><td>页面回归</td><td>管理端 18 页 + H5 12 页 + AI</td><td>31 passed（1.2m）</td></tr>
+  </table>
+  <h3>演示前检查</h3>
+  <ul class="check">
+    <li>后端 8000、管理端 5173、H5 5174 已启动；浏览器无旧学校缓存。</li>
+    <li>演示库已 seed + 导入 QZTC；知识库已建立索引。</li>
+    <li>演示账号、学生、床位、材料、核销状态已按清单复位。</li>
+    <li>准备架构图 PNG、评测表、关键页面截图、5 分钟录屏。</li>
+    <li>不现场改配置、不现场建库、不上传真实身份证。</li>
+  </ul>
+  <p class="small">核销用例不是幂等的；连续演示前必须复位夹具，否则第二次会返回“环节已通过”422。</p>
+</section>
+
+<section class="page">
+  <h2>高频问答（简版）</h2>
+  <dl class="qa">
+    <dt>1. 为什么租户根选 school？</dt><dd>靠 campus 推导要求每处查询都 JOIN，漏一处就串校；显式冗余把遗漏变成显式错误。</dd>
+    <dt>2. 为什么越权返回 404？</dt><dd>403 会泄露资源存在性；404 让攻击者无法枚举他校资源。</dd>
+    <dt>3. 抢床为什么不用 Redis 锁？</dt><dd>单行 CAS 足够：UPDATE ... WHERE status='free' 看 rowcount；引 Redis 多一个一致性组件。</dd>
+    <dt>4. 二维码为什么 60 秒？</dt><dd>短期 JWT + jti 唯一约束，过期后必须刷新；同一码只落一条核销记录。</dd>
+    <dt>5. RAG 为什么还会拒答？</dt><dd>“检索到相关文档”不等于“文档里有答案”；先判可回答性，避免硬编。</dd>
+    <dt>6. 为什么 Recall 100% 还不能说生产可用？</dt><dd>语料只有 16 篇同构指南、60 条样本；真实手册噪声与规模未验证。</dd>
+    <dt>7. 创新点是什么？</dt><dd>多租户收口 + 条件更新并发 + RAG 可回答性拒答 + 可复现评测，不是“用了 AI”。</dd>
+    <dt>8. 最大局限？</dt><dd>真实生成质量未人工评分、生产规模未压测、写操作越权未穷举、SUS 待回填。</dd>
+  </dl>
+  <p class="small">完整 Q&A 与 15 分钟讲稿见 docs/12；评测细节见 docs/38；真实模型验收见 docs/41。</p>
+</section>
+
+</body>
+</html>

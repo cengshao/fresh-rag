@@ -59,6 +59,15 @@ async def main() -> None:
             await db.execute(select(Role).where(Role.code == "school_admin"))
         ).scalar_one_or_none()
 
+        # 平台超管：E2E 用它建立浏览器登录态，不能停在强制改密页
+        platform = (
+            await db.execute(select(User).where(User.username == "admin"))
+        ).scalar_one_or_none()
+        if platform is None:
+            raise SystemExit("admin 不存在")
+        platform.must_change_password = False
+        platform.is_active = True
+
         # 校级管理员：首次登录必须改密
         admin = (
             await db.execute(select(User).where(User.username == "ui_admin"))

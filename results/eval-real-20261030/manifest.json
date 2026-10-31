@@ -1,0 +1,28 @@
+{
+  "generated_at": "2026-10-30T15:01:02.312425+00:00",
+  "commit": "12ff2c6d8ed8e8cc950377bf8ea3a76d77e6727a",
+  "database": "D:/桌面/高校迎新/backend/data/eval-real-20261030.db",
+  "provider": "dashscope",
+  "embedding_provider": "dashscope",
+  "chat_model": "qwen-plus",
+  "embedding_model": "text-embedding-v3",
+  "embedding_dim": 1024,
+  "dataset": "D:\\桌面\\高校迎新\\backend\\tests\\rag_eval_v2.jsonl",
+  "documents": 16,
+  "chunks": 151,
+  "reindexed": 16,
+  "chat_probe": "连接正常",
+  "metrics": {
+    "total": 60,
+    "answerable_total": 47,
+    "abstain_total": 13,
+    "recall_at_k": 1.0,
+    "mrr": 0.975177304964539,
+    "keyword_hit_rate": 1.0,
+    "citation_hit_rate": 1.0,
+    "abstain_accuracy": 0.8461538461538461,
+    "avg_latency_ms": 490.3333333333333,
+    "latency_p50_ms": 474.0,
+    "latency_p95_ms": 583.0
+  }
+}

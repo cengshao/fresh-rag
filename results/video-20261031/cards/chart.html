@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #f8fafc; font-family: "Microsoft YaHei", sans-serif; color: #0f172a; }
+  .head { position: absolute; left: 130px; top: 90px; }
+  .eyebrow { font-size: 20px; letter-spacing: 4px; color: #1e5eff; font-weight: 700; }
+  h1 { font-size: 58px; margin: 16px 0 10px; letter-spacing: 1px; }
+  .note { font-size: 20px; color: #64748b; }
+  .cards { position: absolute; left: 130px; top: 300px; display: flex; gap: 28px; }
+  .card { width: 520px; height: 300px; background: #fff; border: 1px solid #e2e8f0; border-radius: 22px; padding: 38px 40px; box-shadow: 0 12px 30px rgba(15,23,42,.06); }
+  .card .k { font-size: 20px; color: #64748b; }
+  .card .v { font-size: 88px; font-weight: 800; color: #1e5eff; margin-top: 10px; letter-spacing: -2px; }
+  .card .d { font-size: 18px; color: #94a3b8; margin-top: 6px; }
+  .bars { position: absolute; left: 130px; bottom: 110px; width: 1660px; }
+  .row { display: flex; align-items: center; gap: 26px; margin-top: 22px; font-size: 22px; }
+  .row .label { width: 310px; color: #334155; }
+  .track { flex: 1; height: 26px; border-radius: 13px; background: #e8eef7; overflow: hidden; }
+  .fill { height: 100%; border-radius: 13px; background: linear-gradient(90deg, #1e5eff, #22d3ee); }
+  .row .num { width: 100px; text-align: right; font-weight: 700; color: #0f172a; }
+  .foot { position: absolute; right: 130px; bottom: 38px; font-size: 16px; color: #94a3b8; }
+</style></head>
+<body>
+  <div class="head">
+    <div class="eyebrow">RAG EVALUATION · 60 CASES</div>
+    <h1>检索与拒答：先看证据，再看结论</h1>
+    <div class="note">60 条自建评测集（47 可回答 / 13 应拒答）· 16 篇公开指南语料 · 真实向量复测</div>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="k">Recall@5</div><div class="v">100%</div><div class="d">47 条可回答样本</div></div>
+    <div class="card"><div class="k">拒答准确率</div><div class="v">84.6%</div><div class="d">13 条应拒答样本</div></div>
+    <div class="card"><div class="k">P95 检索耗时</div><div class="v">583<span style="font-size:38px">ms</span></div><div class="d">真实向量服务</div></div>
+  </div>
+  <div class="bars">
+    <div class="row"><div class="label">纯向量 Recall@5</div><div class="track"><div class="fill" style="width:97.9%"></div></div><div class="num">97.9%</div></div>
+    <div class="row"><div class="label">关键词/RRF Recall@5</div><div class="track"><div class="fill" style="width:100%"></div></div><div class="num">100%</div></div>
+    <div class="row"><div class="label">可回答性拒答</div><div class="track"><div class="fill" style="width:84.6%"></div></div><div class="num">84.6%</div></div>
+  </div>
+  <div class="foot">数据来源：results/eval-real-20261030、results/eval-20261030</div>
+</body></html>
