@@ -235,8 +235,24 @@ def validate_production_settings(cfg: Settings) -> tuple[list[str], list[str]]:
 
     if cfg.schema_mode not in ("validate", "migrate"):
         errors.append("生产环境 SCHEMA_MODE 必须是 validate 或 migrate，不能使用 dev-auto")
+    if cfg.DEBUG:
+        errors.append("生产环境必须关闭 DEBUG")
     if cfg.DOCS_ENABLED:
         errors.append("生产环境必须关闭 DOCS_ENABLED，避免 Swagger/OpenAPI 暴露")
+    if not cfg.DATABASE_URL.strip() or cfg.DATABASE_URL.strip().lower().startswith("sqlite"):
+        errors.append("生产环境必须显式配置 PostgreSQL 的 DATABASE_URL，不能使用 SQLite")
+    if not cfg.RATE_LIMIT_ENABLED:
+        errors.append(
+            "生产环境必须开启 RATE_LIMIT_ENABLED（Nginx 未配置 limit_req，应用层是唯一限流）"
+        )
+    provider = (cfg.LLM_PROVIDER or "mock").strip().lower()
+    if provider == "mock":
+        warnings.append("LLM_PROVIDER=mock：生产回答质量不可用于真实新生，请接入真实模型")
+    elif not cfg.LLM_API_KEY.strip():
+        errors.append(f"LLM_PROVIDER={provider} 但 LLM_API_KEY 为空")
+    embedding_provider = (cfg.EMBEDDING_PROVIDER or "").strip().lower()
+    if embedding_provider and embedding_provider != "mock" and not cfg.EMBEDDING_API_KEY.strip():
+        errors.append(f"EMBEDDING_PROVIDER={embedding_provider} 但 EMBEDDING_API_KEY 为空")
     if not cfg.STUDENT_REQUIRE_ACTIVATION:
         errors.append("生产环境必须开启 STUDENT_REQUIRE_ACTIVATION")
     if not cfg.ENFORCE_PASSWORD_CHANGE:
@@ -261,6 +277,12 @@ def validate_production_settings(cfg: Settings) -> tuple[list[str], list[str]]:
         )
     if cfg.REDIS_REQUIRED and not cfg.REDIS_URL:
         errors.append("REDIS_REQUIRED=true 时必须配置 REDIS_URL")
+    if not cfg.REDIS_REQUIRED:
+        warnings.append("REDIS_REQUIRED=false：多 worker 下限流与令牌吊销退化为进程内状态")
+    if not cfg.FILE_SCAN_ENABLED:
+        warnings.append("FILE_SCAN_ENABLED=false：上传材料未做病毒扫描")
+    if not cfg.METRICS_TOKEN:
+        warnings.append("METRICS_TOKEN 为空：/metrics 未鉴权，建议设置令牌或仅内网暴露")
     if not cfg.TRUSTED_PROXIES:
         warnings.append("TRUSTED_PROXIES 为空：反向代理后的客户端 IP 将全部记为同一地址")
     return errors, warnings

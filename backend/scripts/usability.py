@@ -53,10 +53,18 @@ def make_sheet(path: Path, count: int = 10) -> None:
         print(f"  {key}: {label}")
 
 
-def score(path: Path) -> str:
+def score(path: Path, min_testers: int = 10) -> tuple[str, bool]:
+    """计分并返回 (报告文本, 是否满足真人样本门槛)。
+
+    模拟数据（文件名含 simulated）或样本不足一律拒绝，避免冒充论文数据。
+    """
+    if "simulated" in path.stem.lower():
+        text = "拒绝计分：文件名包含 simulated，模拟数据不得用于论文或答辩"
+        print(text)
+        return text, False
     rows = list(csv.DictReader(path.open(encoding="utf-8-sig")))
     if not rows:
-        return "记录表为空"
+        return "记录表为空", False
 
     done_total = 0
     done_slots = 0
@@ -87,7 +95,7 @@ def score(path: Path) -> str:
             sus_scores.append(raw * 2.5)
 
     lines = [
-        f"测试人数        : {len(rows)}",
+        f"测试人数        : {len(rows)}（要求 ≥ {min_testers}）",
         f"任务完成率      : {done_total}/{done_slots} = {done_total / max(done_slots, 1):.1%}",
         "各任务平均耗时（秒）：",
     ]
@@ -101,9 +109,13 @@ def score(path: Path) -> str:
         )
     else:
         lines.append("SUS 未填写完整，无法计分")
+
+    enough = len(rows) >= min_testers
+    if not enough:
+        lines.append(f"样本不足：仅 {len(rows)} 人，未达 {min_testers} 人，结果不得写入论文或答辩材料")
     text = "\n".join(lines)
     print(text)
-    return text
+    return text, enough and bool(sus_scores)
 
 
 def main() -> int:
@@ -112,20 +124,24 @@ def main() -> int:
     parser.add_argument("--score", default="", help="对已有记录表计分")
     parser.add_argument("--out", default="", help="把计分结果写入文本文件")
     parser.add_argument("--count", type=int, default=10)
+    parser.add_argument("--min-testers", type=int, default=10, help="计分所需的真人样本下限")
     args = parser.parse_args()
 
+    status = 0
     if args.sheet:
         make_sheet(Path(args.sheet), args.count)
     if args.score:
-        text = score(Path(args.score))
+        text, ok = score(Path(args.score), args.min_testers)
         if args.out:
             out = Path(args.out)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(text + "\n", encoding="utf-8")
             print(f"已写入 {out}")
+        if not ok:
+            status = 2
     if not args.sheet and not args.score:
         parser.print_help()
-    return 0
+    return status
 
 
 if __name__ == "__main__":
