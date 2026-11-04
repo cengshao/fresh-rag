@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.deps import get_current_student
 from app.core.exceptions import NotFoundError, ValidationError
+from app.core.validators import is_mobile, normalize_mobile
 from app.db.session import get_db
 from app.models import FlowNode, Material, Student, StudentFlowProgress
 from app.schemas.common import Message
@@ -112,7 +113,7 @@ async def submit_node(
     overview = await build_progress(db, student)
     item = next(i for i in overview.items if i.node_id == node_id)
     if item.blocked_by:
-        raise ValidationError(f"请先完成前置环节：{item.blocked_by}")
+        raise ValidationError(f"请先完成前置环节：{'、'.join(item.blocked_by)}")
 
     # 必填材料校验
     required = [m for m in (node.required_materials or []) if m.get("required", True)]
@@ -129,11 +130,21 @@ async def submit_node(
         if missing:
             raise ValidationError(f"请先上传必填材料：{'、'.join(str(x) for x in missing)}")
 
-    # 表单必填校验
-    form_data = payload.form_data or {}
+    # 表单必填与格式校验
+    form_data = dict(payload.form_data or {})
     for field in node.form_fields or []:
-        if field.get("required") and not str(form_data.get(field.get("key"), "")).strip():
-            raise ValidationError(f"请填写「{field.get('label')}」")
+        key = str(field.get("key") or "")
+        if not key:
+            continue
+        label = field.get("label") or key
+        raw = str(form_data.get(key, "") or "").strip()
+        if field.get("required") and not raw:
+            raise ValidationError(f"请填写「{label}」")
+        if field.get("type") == "phone" and raw:
+            if not is_mobile(raw):
+                raise ValidationError(f"「{label}」请填写 11 位手机号")
+            # 落库前统一成纯数字，导出/短信通道都不用再清洗
+            form_data[key] = normalize_mobile(raw)
 
     progress.form_data = form_data
     progress.remark = payload.remark[:500]

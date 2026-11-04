@@ -88,7 +88,7 @@ const client = createHttpClient({
   base: API_BASE,
   getToken,
   refresh: refreshTokens,
-  headers: () => {
+  headers: (): Record<string, string> => {
     const schoolId = schoolProvider()
     return schoolId ? { 'X-School-Id': schoolId } : {}
   },

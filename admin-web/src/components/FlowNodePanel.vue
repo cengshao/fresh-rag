@@ -24,11 +24,19 @@ const typeOptions = Object.entries(NODE_TYPE).map(([value, v]) => ({ label: v.la
 
 const baseFields = computed<FieldSpec[]>(() => {
   const fields: FieldSpec[] = [
-    { key: 'name', label: '环节名称', required: true, span: 7 },
-    { key: 'code', label: '环节编号', span: 5, hint: '由系统生成，一般不用改' },
+    { key: 'name', label: '环节名称', required: true, span: 7, maxLength: 60, minLength: 2 },
+    {
+      key: 'code',
+      label: '环节编号',
+      span: 5,
+      hint: '由系统生成，一般不用改',
+      maxLength: 40,
+      pattern: '^[A-Za-z0-9][A-Za-z0-9_-]*$',
+      patternMessage: '编号只能使用字母、数字、- 和 _',
+    },
     { key: 'node_type', label: '环节类型', type: 'select', options: typeOptions, span: 7 },
-    { key: 'estimated_minutes', label: '预计耗时', type: 'number', suffix: '分钟', span: 5 },
-    { key: 'description', label: '环节说明', type: 'textarea', rows: 3, span: 12 },
+    { key: 'estimated_minutes', label: '预计耗时', type: 'number', suffix: '分钟', span: 5, min: 0, max: 480, integer: true },
+    { key: 'description', label: '环节说明', type: 'textarea', rows: 3, span: 12, maxLength: 500 },
     {
       key: 'checkin_point_id',
       label: '关联报到点',
@@ -158,6 +166,7 @@ function removeMaterial(index: number): void {
             <input
               :value="field.label"
               class="field py-1 text-[12px]"
+              maxlength="40"
               placeholder="字段名称，如 手机号"
               @input="updateFormField(idx, 'label', ($event.target as HTMLInputElement).value)"
             />
@@ -165,6 +174,7 @@ function removeMaterial(index: number): void {
               v-if="advanced"
               :value="field.key"
               class="field w-28 py-1 font-mono text-[11px]"
+              maxlength="30"
               placeholder="key"
               @input="updateFormField(idx, 'key', ($event.target as HTMLInputElement).value)"
             />
@@ -196,6 +206,7 @@ function removeMaterial(index: number): void {
             v-if="field.type === 'radio'"
             :value="(field.options || []).join('、')"
             class="field mt-2 py-1 text-[11px]"
+            maxlength="300"
             placeholder="选项，用顿号分隔"
             @input="
               updateFormField(
@@ -206,6 +217,9 @@ function removeMaterial(index: number): void {
             "
           />
         </div>
+        <p v-if="node.form_fields.some((f) => !String(f.label || '').trim())" class="text-[11px] text-red-500">
+          有字段还没填名称，新生端会显示为空白项
+        </p>
       </div>
     </section>
 
@@ -229,6 +243,7 @@ function removeMaterial(index: number): void {
           <input
             :value="mat.label"
             class="field py-1 text-[12px]"
+            maxlength="40"
             placeholder="材料名称，如 录取通知书"
             @input="updateMaterial(idx, 'label', ($event.target as HTMLInputElement).value)"
           />
@@ -236,6 +251,7 @@ function removeMaterial(index: number): void {
             v-if="advanced"
             :value="mat.key"
             class="field w-28 py-1 font-mono text-[11px]"
+            maxlength="30"
             placeholder="key"
             @input="updateMaterial(idx, 'key', ($event.target as HTMLInputElement).value)"
           />
@@ -261,6 +277,9 @@ function removeMaterial(index: number): void {
             <Trash2 class="h-3.5 w-3.5" />
           </button>
         </div>
+        <p v-if="node.required_materials.some((m) => !String(m.label || '').trim())" class="text-[11px] text-red-500">
+          有材料还没填名称，新生端会看到空材料项
+        </p>
       </div>
     </section>
 

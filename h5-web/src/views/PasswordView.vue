@@ -19,6 +19,7 @@ const error = ref('')
 const isFirst = computed(() => route.query.first === '1' || session.me?.must_change_password)
 
 const rules = computed(() => [
+  { label: '已填写当前密码', ok: Boolean(oldPassword.value) },
   { label: '至少 8 位字符', ok: newPassword.value.length >= 8 },
   { label: '同时包含字母与数字', ok: /[A-Za-z]/.test(newPassword.value) && /\d/.test(newPassword.value) },
   { label: '与原密码不同', ok: Boolean(newPassword.value) && newPassword.value !== oldPassword.value },
@@ -75,6 +76,7 @@ async function submit(): Promise<void> {
               <input
                 v-model="oldPassword"
                 :type="show ? 'text' : 'password'"
+                maxlength="64"
                 class="field pr-11"
                 placeholder="请输入当前密码"
                 autocomplete="current-password"
@@ -94,6 +96,7 @@ async function submit(): Promise<void> {
             <input
               v-model="newPassword"
               :type="show ? 'text' : 'password'"
+              maxlength="64"
               class="field"
               placeholder="8 位以上，含字母与数字"
               autocomplete="new-password"
@@ -105,6 +108,7 @@ async function submit(): Promise<void> {
             <input
               v-model="confirm"
               :type="show ? 'text' : 'password'"
+              maxlength="64"
               class="field"
               placeholder="再次输入新密码"
               autocomplete="new-password"

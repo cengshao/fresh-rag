@@ -4,6 +4,7 @@ import { Crosshair, RotateCcw } from 'lucide-vue-next'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { boundsFromAnchors, projectToPixels, type MapBounds } from '@/lib/geo'
+import { latitudeProblem, longitudeProblem } from '@shared/validation'
 
 interface Anchor {
   x: number
@@ -102,6 +103,15 @@ function apply(): void {
     error.value = '请先在底图上点击两个已知位置'
     return
   }
+  const anchors: [string, Anchor][] = [['A', anchorA.value], ['B', anchorB.value]]
+  for (const [label, anchor] of anchors) {
+    const lngErr = longitudeProblem(anchor.lng, true)
+    const latErr = latitudeProblem(anchor.lat, true)
+    if (lngErr || latErr) {
+      error.value = `参考点 ${label}：${lngErr || latErr}`
+      return
+    }
+  }
   if (!bounds.value) {
     error.value = '两个参考点的经纬度或位置无效：请填写经纬度，并让两点在图上分开一些'
     return
@@ -158,16 +168,16 @@ function apply(): void {
         <div class="rounded-lg border border-paper-line p-2.5">
           <p class="mb-1.5 text-[12px] font-medium text-ink-800">参考点 A</p>
           <div v-if="anchorA" class="flex gap-2">
-            <input v-model="anchorA.lng" class="field py-1 text-[12px]" placeholder="经度" />
-            <input v-model="anchorA.lat" class="field py-1 text-[12px]" placeholder="纬度" />
+            <input v-model="anchorA.lng" class="field py-1 text-[12px]" maxlength="12" inputmode="decimal" placeholder="经度" />
+            <input v-model="anchorA.lat" class="field py-1 text-[12px]" maxlength="12" inputmode="decimal" placeholder="纬度" />
           </div>
           <p v-else class="text-xs text-slateish-500">先在底图上点击取点</p>
         </div>
         <div class="rounded-lg border border-paper-line p-2.5">
           <p class="mb-1.5 text-[12px] font-medium text-ink-800">参考点 B</p>
           <div v-if="anchorB" class="flex gap-2">
-            <input v-model="anchorB.lng" class="field py-1 text-[12px]" placeholder="经度" />
-            <input v-model="anchorB.lat" class="field py-1 text-[12px]" placeholder="纬度" />
+            <input v-model="anchorB.lng" class="field py-1 text-[12px]" maxlength="12" inputmode="decimal" placeholder="经度" />
+            <input v-model="anchorB.lat" class="field py-1 text-[12px]" maxlength="12" inputmode="decimal" placeholder="纬度" />
           </div>
           <p v-else class="text-xs text-slateish-500">再点击第二个位置</p>
         </div>

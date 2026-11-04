@@ -58,6 +58,9 @@ async def get_current_user(
     payload = decode_token(token, expect="access")
     if not payload:
         raise AuthError("访问令牌已失效，请重新登录")
+    # 令牌按作用域隔离：学生端令牌即使能过签名校验，也不能访问管理端接口
+    if payload.get("scope") != "admin":
+        raise AuthError("登录状态无效，请重新登录")
     try:
         user_id = uuid.UUID(str(payload.get("sub")))
     except (ValueError, TypeError):

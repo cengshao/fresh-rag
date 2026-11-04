@@ -24,7 +24,7 @@ const confirmDelete = ref<FlowTemplate | null>(null)
 const acting = ref('')
 
 const createFields: FieldSpec[] = [
-  { key: 'name', label: '流程名称', required: true, placeholder: '如：2027 级新生报到流程', span: 12 },
+  { key: 'name', label: '流程名称', required: true, placeholder: '如：2027 级新生报到流程', span: 12, maxLength: 60, minLength: 2 },
   {
     key: 'code',
     label: '流程编码',
@@ -32,6 +32,9 @@ const createFields: FieldSpec[] = [
     hint: '同一校区内唯一，用于版本管理',
     placeholder: '如：freshman-2027',
     span: 12,
+    maxLength: 40,
+    pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$',
+    patternMessage: '流程编码只能用字母、数字、- 和 _，且以字母或数字开头',
   },
   {
     key: 'audience',
@@ -45,7 +48,7 @@ const createFields: FieldSpec[] = [
       { label: '研究生', value: '研究生' },
     ],
   },
-  { key: 'description', label: '流程说明', type: 'textarea', rows: 3, span: 12 },
+  { key: 'description', label: '流程说明', type: 'textarea', rows: 3, span: 12, maxLength: 500 },
 ]
 
 const published = computed(() => items.value.filter((i) => i.status === 'published'))

@@ -5,8 +5,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.core.validators import normalize_mobile_optional
 from app.schemas.common import ORMModel, Timestamped
 
 
@@ -55,6 +56,16 @@ class StudentCreate(BaseModel):
     hometown: str = ""
     remark: str = ""
 
+    @field_validator("phone")
+    @classmethod
+    def _phone_format(cls, value: str) -> str:
+        if value is None:
+            return ""
+        try:
+            return normalize_mobile_optional(value)
+        except ValueError as exc:
+            raise ValueError("请填写 11 位手机号") from exc
+
 
 class StudentUpdate(BaseModel):
     name: str | None = None
@@ -70,6 +81,16 @@ class StudentUpdate(BaseModel):
     hometown: str | None = None
     remark: str | None = None
     is_active: bool | None = None
+
+    @field_validator("phone")
+    @classmethod
+    def _phone_format(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return normalize_mobile_optional(value)
+        except ValueError as exc:
+            raise ValueError("请填写 11 位手机号") from exc
 
 
 class ImportError_(BaseModel):
@@ -103,6 +124,7 @@ class ProgressItem(BaseModel):
     checkin_point_name: str = ""
     estimated_minutes: int = 5
     blocked_by: list[str] = []
+    blocked_by_codes: list[str] = []
     can_submit: bool = False
     submitted_at: datetime | None = None
     verified_at: datetime | None = None
@@ -180,6 +202,16 @@ class ProfileUpdate(BaseModel):
     emergency_phone: str | None = None
     arrival_method: str | None = None
     arrival_time: str | None = None
+
+    @field_validator("phone", "emergency_phone")
+    @classmethod
+    def _phone_format(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return normalize_mobile_optional(value)
+        except ValueError as exc:
+            raise ValueError("请填写 11 位手机号") from exc
 
 
 class HomeBadges(BaseModel):

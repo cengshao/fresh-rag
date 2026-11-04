@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db_locks import lock_row
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models import DormBed, DormBuilding, DormRoom, Student
+from app.services.flow_service import node_unlock_state
 
 LOCK_MINUTES = 15
 
@@ -50,6 +51,11 @@ async def _bed_scope(db: AsyncSession, bed_id: uuid.UUID, school_id: uuid.UUID) 
 
 async def options(db: AsyncSession, student: Student) -> dict:
     """可选的楼栋/房间/床位。按性别与当前占用过滤。"""
+    unlocked, reason = await node_unlock_state(db, student)
+    if not unlocked:
+        # 前置环节没做完就展示床表，等于绕开流程，直接返回未解锁状态
+        return {"buildings": [], "my_bed": None, "locked": True, "lock_reason": reason}
+
     buildings = (
         await db.execute(
             select(DormBuilding)
@@ -61,7 +67,7 @@ async def options(db: AsyncSession, student: Student) -> dict:
     allowed = [b for b in buildings if b.gender in ("不限", "", student.gender)]
     allowed_ids = [b.id for b in allowed]
     if not allowed_ids:
-        return {"buildings": [], "my_bed": None}
+        return {"buildings": [], "my_bed": None, "locked": False, "lock_reason": ""}
 
     rooms = (
         await db.execute(
@@ -139,10 +145,15 @@ async def options(db: AsyncSession, student: Student) -> dict:
             else None
         ),
         "occupied_count": len(occupied),
+        "locked": False,
+        "lock_reason": "",
     }
 
 
 async def lock_bed(db: AsyncSession, student: Student, bed_id: uuid.UUID) -> dict:
+    unlocked, reason = await node_unlock_state(db, student)
+    if not unlocked:
+        raise ValidationError(reason)
     await lock_row(db, Student, student.id)
     bed, room = await _bed_scope(db, bed_id, student.school_id)
     if room.gender not in ("不限", "", student.gender):
@@ -198,6 +209,9 @@ def _lock_expired(value: datetime | None) -> bool:
 
 
 async def confirm_bed(db: AsyncSession, student: Student, bed_id: uuid.UUID) -> dict:
+    unlocked, reason = await node_unlock_state(db, student)
+    if not unlocked:
+        raise ValidationError(reason)
     await lock_row(db, Student, student.id)
     bed, room = await _bed_scope(db, bed_id, student.school_id)
     if bed.locked_by != student.id or bed.status != "locked":

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Eye, EyeOff, KeyRound, MapPin, ShieldCheck, Sparkles, User } from 'lucide-vue-next'
 import { api } from '@/lib/api'
@@ -15,6 +15,49 @@ const remember = ref(true)
 const showPassword = ref(false)
 const loading = ref(false)
 const error = ref('')
+const usernameInput = ref<HTMLInputElement | null>(null)
+const passwordInput = ref<HTMLInputElement | null>(null)
+const fieldErrors = reactive({ username: '', password: '' })
+
+/** 登录只校验长度与空白：账号体系由后端决定，前端不做更严的字符限制 */
+function checkUsername(): string {
+  const raw = username.value
+  if (!raw.trim()) return '请输入管理员账号'
+  if (/\s/.test(raw)) return '账号不能包含空格'
+  if (raw.trim().length < 2) return '账号至少 2 个字符'
+  if (raw.trim().length > 64) return '账号不能超过 64 个字符'
+  return ''
+}
+
+function checkPassword(): string {
+  if (!password.value) return '请输入登录密码'
+  if (password.value.length < 6) return '密码至少 6 位'
+  if (password.value.length > 128) return '密码不能超过 128 位'
+  return ''
+}
+
+/** 失焦只检查已填内容，不让空表单刚聚焦就报错 */
+function blurUsername(): void {
+  if (username.value.trim()) fieldErrors.username = checkUsername()
+}
+
+function blurPassword(): void {
+  if (password.value) fieldErrors.password = checkPassword()
+}
+
+function validate(): boolean {
+  fieldErrors.username = checkUsername()
+  fieldErrors.password = checkPassword()
+  if (fieldErrors.username) {
+    usernameInput.value?.focus()
+    return false
+  }
+  if (fieldErrors.password) {
+    passwordInput.value?.focus()
+    return false
+  }
+  return true
+}
 const season = new Date().getFullYear()
 const isDev = import.meta.env.DEV
 
@@ -42,16 +85,20 @@ onMounted(async () => {
   }
 })
 
+/** 登录后只允许跳回站内路径，避免 redirect 参数被当成外链 */
+function safeRedirect(raw: unknown): string {
+  const value = typeof raw === 'string' ? raw : ''
+  if (!value.startsWith('/') || value.startsWith('//')) return ''
+  return value
+}
+
 async function submit(): Promise<void> {
   error.value = ''
-  if (!username.value.trim() || !password.value) {
-    error.value = '请输入账号与密码'
-    return
-  }
+  if (!validate()) return
   loading.value = true
   try {
     const res = await login(username.value.trim(), password.value, remember.value)
-    const redirect = (route.query.redirect as string) || ''
+    const redirect = safeRedirect(route.query.redirect)
     // 未改密优先去改密页；平台超管先选校；学校管理员直接进本校
     const target = res.must_change_password
       ? '/password'
@@ -59,6 +106,9 @@ async function submit(): Promise<void> {
     await router.replace(target)
   } catch (err) {
     error.value = err instanceof Error ? err.message : '登录失败，请稍后重试'
+    // 后端明确说账号或密码错时，把焦点还给输入框，方便直接重试
+    password.value = ''
+    passwordInput.value?.focus()
   } finally {
     loading.value = false
   }
@@ -156,26 +206,37 @@ async function submit(): Promise<void> {
         <form class="login-form" @submit.prevent="submit">
           <label class="fld">
             <span class="fld-label"><i class="num">01</i> 管理员账号</span>
-            <span class="fld-box">
+            <span class="fld-box" :class="fieldErrors.username ? 'is-invalid' : ''">
               <User :size="16" :stroke-width="1.8" />
               <input
+                ref="usernameInput"
                 v-model="username"
                 type="text"
+                maxlength="64"
                 placeholder="请输入管理员账号"
                 autocomplete="username"
+                :aria-invalid="Boolean(fieldErrors.username)"
+                @input="fieldErrors.username = ''; error = ''"
+                @blur="blurUsername"
               />
             </span>
+            <span v-if="fieldErrors.username" class="fld-error">{{ fieldErrors.username }}</span>
           </label>
 
           <label class="fld">
             <span class="fld-label"><i class="num">02</i> 登录密码</span>
-            <span class="fld-box">
+            <span class="fld-box" :class="fieldErrors.password ? 'is-invalid' : ''">
               <KeyRound :size="16" :stroke-width="1.8" />
               <input
+                ref="passwordInput"
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
+                maxlength="128"
                 placeholder="请输入登录密码"
                 autocomplete="current-password"
+                :aria-invalid="Boolean(fieldErrors.password)"
+                @input="fieldErrors.password = ''; error = ''"
+                @blur="blurPassword"
               />
               <button
                 type="button"
@@ -186,6 +247,7 @@ async function submit(): Promise<void> {
                 <component :is="showPassword ? EyeOff : Eye" :size="16" />
               </button>
             </span>
+            <span v-if="fieldErrors.password" class="fld-error">{{ fieldErrors.password }}</span>
           </label>
 
           <div class="form-row">
@@ -659,6 +721,19 @@ async function submit(): Promise<void> {
 .fld-box:focus-within {
   border-color: var(--brand);
   box-shadow: 0 0 0 4px rgba(30, 94, 255, 0.09);
+}
+
+.fld-box.is-invalid {
+  border-color: #e5484d;
+  box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.08);
+}
+
+.fld-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #b42318;
 }
 
 .fld-box > svg {

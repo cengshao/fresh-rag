@@ -57,6 +57,7 @@ export interface ProgressItem {
   checkin_point_name: string
   estimated_minutes: number
   blocked_by: string[]
+  blocked_by_codes?: string[]
   can_submit: boolean
   submitted_at: string | null
   verified_at: string | null

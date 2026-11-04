@@ -24,7 +24,7 @@ const text = ref(props.modelValue)
 const pressed = ref(false)
 
 function submit(): void {
-  const value = text.value.trim()
+  const value = text.value.trim().slice(0, 100)
   if (!value) return
   pressed.value = true
   window.setTimeout(() => (pressed.value = false), 420)
@@ -42,6 +42,7 @@ function onInput(event: Event): void {
     <Search class="h-4 w-4 shrink-0 text-muted-400 i-inline" :stroke-width="2.1" />
     <input
       :value="text"
+      maxlength="100"
       :placeholder="placeholder"
       enterkeyhint="search"
       class="min-w-0 flex-1 bg-transparent text-[13px] text-ink-800 outline-none placeholder:text-muted-400"

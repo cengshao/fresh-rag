@@ -103,8 +103,19 @@ function pickFile(e: Event): void {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
+  const ext = file.name.split('.').pop()?.toLowerCase() || ''
+  if (!['pdf', 'docx', 'xlsx', 'csv', 'txt', 'md', 'html', 'htm'].includes(ext)) {
+    toast.error('文件格式不支持', '请上传 PDF、Word、Excel、CSV、TXT、Markdown 或 HTML')
+    input.value = ''
+    return
+  }
+  if (file.size > 30 * 1024 * 1024) {
+    toast.error('文件过大', '单个文档不能超过 30MB，扫描件请先做 OCR')
+    input.value = ''
+    return
+  }
   uploadFile.value = file
-  if (!uploadTitle.value) uploadTitle.value = file.name.replace(/\.[^.]+$/, '')
+  if (!uploadTitle.value) uploadTitle.value = file.name.replace(/\.[^.]+$/, '').slice(0, 80)
 }
 
 async function upload(): Promise<void> {
@@ -113,11 +124,16 @@ async function upload(): Promise<void> {
     toast.error('请选择要上传的文件')
     return
   }
+  const title = uploadTitle.value.trim() || uploadFile.value.name
+  if (title.length > 80) {
+    toast.error('标题过长', '文档标题不能超过 80 个字符')
+    return
+  }
   uploading.value = true
   try {
     const form = new FormData()
     form.append('campus_id', currentCampus.value.id)
-    form.append('title', uploadTitle.value || uploadFile.value.name)
+    form.append('title', title)
     form.append('category', uploadCategory.value)
     form.append('file', uploadFile.value)
     await api.upload('/admin/knowledge/documents', form)
@@ -177,7 +193,14 @@ async function remove(): Promise<void> {
 async function ask(preset?: string): Promise<void> {
   if (!currentCampus.value) return
   const q = (preset || question.value).trim()
-  if (!q) return
+  if (q.length < 2) {
+    toast.error('请输入问题', '至少 2 个字符，便于检索知识库')
+    return
+  }
+  if (q.length > 200) {
+    toast.error('问题过长', '请把问题控制在 200 个字符以内')
+    return
+  }
   question.value = q
   asking.value = true
   result.value = null
@@ -454,6 +477,7 @@ onMounted(load)
               <input
                 v-model="question"
                 class="field w-auto min-w-0 flex-1 py-2"
+                maxlength="200"
                 placeholder="输入新生可能提出的问题…"
                 @keyup.enter="ask()"
               />
@@ -482,7 +506,8 @@ onMounted(load)
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">文档标题</span>
-          <input v-model="uploadTitle" class="field" placeholder="如：2027 级新生报到手册" />
+          <input v-model="uploadTitle" class="field" maxlength="80" placeholder="如：2027 级新生报到手册" />
+          <span class="mt-1 block text-right text-[10.5px] text-slateish-400">{{ uploadTitle.length }}/80</span>
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">分类</span>

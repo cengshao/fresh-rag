@@ -5,8 +5,9 @@ import {
   ArrowLeft, Camera, Check, CreditCard, FileText, ImagePlus, MapPin, Navigation, Trash2,
 } from 'lucide-vue-next'
 import { api } from '@/lib/api'
-import { NODE_TYPE, PROGRESS } from '@/lib/format'
+import { NODE_TYPE, PROGRESS, toMobileDigits } from '@/lib/format'
 import { pushToast, reportError } from '@/lib/store'
+import { firstError, hasError, validateDynamicFields } from '@/lib/validate'
 import type { Material, ProgressItem } from '@/lib/types'
 
 const route = useRoute()
@@ -32,12 +33,33 @@ const missingMaterials = computed(() =>
   (item.value?.required_materials || []).filter((m) => m.required && !uploadedKeys.value.has(m.key)),
 )
 
+/** 表单字段实时校验：必填、手机号、日期、选项与长度都在这里统一处理 */
+const formErrors = computed(() =>
+  validateDynamicFields(item.value?.form_fields || [], form.value),
+)
+const touched = ref<Record<string, boolean>>({})
+const attempted = ref(false)
+
+function visibleError(key: string): string {
+  if (!attempted.value && !touched.value[key]) return ''
+  return formErrors.value[key] || ''
+}
+
+function touchField(key: string): void {
+  touched.value = { ...touched.value, [key]: true }
+}
+
+function onPhoneInput(key: string, event: Event): void {
+  const el = event.target as HTMLInputElement
+  const cleaned = toMobileDigits(el.value)
+  form.value[key] = cleaned
+  if (el.value !== cleaned) el.value = cleaned
+}
+
 const canSubmit = computed(() => {
   if (!item.value || locked.value || done.value) return false
   if (missingMaterials.value.length) return false
-  return (item.value.form_fields || [])
-    .filter((f) => f.required)
-    .every((f) => String(form.value[f.key] || '').trim())
+  return !hasError(formErrors.value)
 })
 
 async function load(): Promise<void> {
@@ -91,9 +113,17 @@ async function removeMaterial(id: string): Promise<void> {
 }
 
 async function submit(): Promise<void> {
+  attempted.value = true
+  if (hasError(formErrors.value)) {
+    pushToast('请检查填写内容', firstError(formErrors.value), 'error')
+    return
+  }
   submitting.value = true
   try {
-    await api.post(`/student/flow/${nodeId.value}/submit`, { form_data: form.value, remark: remark.value })
+    await api.post(`/student/flow/${nodeId.value}/submit`, {
+      form_data: form.value,
+      remark: remark.value.trim(),
+    })
     pushToast(
       item.value?.need_verify ? '已提交，等待辅导员核验' : '环节已完成',
       item.value?.need_verify ? '核验结果会通过消息通知你' : undefined,
@@ -252,9 +282,12 @@ onMounted(load)
               v-if="f.type === 'textarea'"
               v-model="form[f.key]"
               rows="3"
+              maxlength="1000"
               class="field resize-none"
+              :class="visibleError(f.key) ? 'field-error' : ''"
               :placeholder="f.placeholder || `请输入${f.label}`"
               :disabled="done"
+              @blur="touchField(f.key)"
             />
             <div v-else-if="f.type === 'radio'" class="flex flex-wrap gap-2">
               <button
@@ -268,19 +301,31 @@ onMounted(load)
                     : 'border-paper-line bg-white text-muted-500'
                 "
                 :disabled="done"
-                @click="form[f.key] = opt"
+                @click="form[f.key] = opt; touchField(f.key)"
               >
                 {{ opt }}
               </button>
             </div>
+            <span v-if="visibleError(f.key)" class="mt-1 block text-[11px] text-red-500">
+              {{ visibleError(f.key) }}
+            </span>
             <input
               v-else
               v-model="form[f.key]"
               :type="f.type === 'phone' ? 'tel' : f.type === 'date' ? 'date' : 'text'"
               class="field"
-              :placeholder="f.placeholder || `请输入${f.label}`"
+              :class="visibleError(f.key) ? 'field-error' : ''"
+              :aria-invalid="Boolean(visibleError(f.key))"
+              :inputmode="f.type === 'phone' ? 'numeric' : undefined"
+              :maxlength="f.type === 'phone' ? 11 : f.type === 'date' ? undefined : 200"
+              :placeholder="f.type === 'phone' ? '请输入 11 位手机号' : f.placeholder || `请输入${f.label}`"
               :disabled="done"
+              @input="f.type === 'phone' ? onPhoneInput(f.key, $event) : undefined"
+              @blur="touchField(f.key)"
             />
+            <span v-if="visibleError(f.key)" class="mt-1 block text-[11px] text-red-500">
+              {{ visibleError(f.key) }}
+            </span>
           </label>
         </div>
       </section>
@@ -308,7 +353,14 @@ onMounted(load)
       <section v-if="!done" class="mt-4 px-4">
         <label class="block">
           <span class="mb-1.5 block text-[12px] font-medium text-ink-800">备注（选填）</span>
-          <textarea v-model="remark" rows="2" class="field resize-none" placeholder="有特殊情况可在此说明" />
+          <textarea
+            v-model="remark"
+            rows="2"
+            maxlength="100"
+            class="field resize-none"
+            placeholder="有特殊情况可在此说明"
+          />
+          <span class="mt-1 block text-right text-[10.5px] text-muted-400">{{ remark.length }}/100</span>
         </label>
       </section>
 
@@ -340,6 +392,7 @@ onMounted(load)
         <template v-else-if="missingMaterials.length">
           还需上传 {{ missingMaterials.length }} 份材料
         </template>
+        <template v-else-if="hasError(formErrors)">请检查标红的填写项</template>
         <template v-else>{{ item.need_verify ? '提交并等待核验' : '确认完成' }}</template>
       </button>
     </footer>

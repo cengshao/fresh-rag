@@ -89,13 +89,23 @@ async function load(): Promise<void> {
 }
 
 async function review(item: Req, status: 'approved' | 'rejected'): Promise<void> {
-  const comment = status === 'rejected'
-    ? window.prompt('请填写退回原因（会推送给学生）', '材料不清晰，请重新上传')
-    : ''
-  if (status === 'rejected' && comment === null) return
+  let comment = ''
+  if (status === 'rejected') {
+    const raw = window.prompt('请填写退回原因（会推送给学生）', '材料不清晰，请重新上传')
+    if (raw === null) return
+    comment = raw.trim()
+    if (!comment) {
+      toast.error('请填写退回原因', '学生需要知道要改哪里')
+      return
+    }
+    if (comment.length > 200) {
+      toast.error('退回原因过长', '请控制在 200 个字符以内')
+      return
+    }
+  }
   acting.value = item.id
   try {
-    await api.post(`/admin/requests/${item.id}/review`, { status, comment: comment || '' })
+    await api.post(`/admin/requests/${item.id}/review`, { status, comment })
     toast.success(status === 'approved' ? '已通过' : '已退回')
     await load()
   } catch (err) {

@@ -161,11 +161,25 @@ async function resolve(): Promise<void> {
     error.value = '请扫描二维码或输入学号'
     return
   }
+  // 扫码枪输入的是 JWT（eyJ 开头）；手输的是学号，长度和字符都要卡住
+  const isToken = q.startsWith('eyJ')
+  if (isToken && q.length < 20) {
+    error.value = '报到码不完整，请重新扫码'
+    return
+  }
+  if (!isToken && (q.length < 4 || q.length > 40)) {
+    error.value = '学号应为 4-40 位，请核对后重新输入'
+    return
+  }
+  if (!isToken && !/^[A-Za-z0-9_-]+$/.test(q)) {
+    error.value = '学号只能包含字母、数字和 - _'
+    return
+  }
   loading.value = true
   error.value = ''
   try {
     // 扫码枪输入的是 JWT（eyJ 开头），手输的是学号
-    const payload = q.startsWith('eyJ') ? { token: q, student_no: '' } : { token: '', student_no: q }
+    const payload = isToken ? { token: q, student_no: '' } : { token: '', student_no: q }
     result.value = await api.post<Resolved>('/admin/checkin/resolve', payload)
     toast.success(`已找到 ${result.value.student.name}`)
   } catch (err) {
@@ -356,6 +370,7 @@ onBeforeUnmount(() => {
                 <input
                   v-model="code"
                   class="field pl-9 text-[15px] tracking-wide"
+                  maxlength="2000"
                   placeholder="输入学号，或粘贴报到码"
                   autocomplete="off"
                 />

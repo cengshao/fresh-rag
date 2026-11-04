@@ -7,11 +7,12 @@ import {
 } from 'lucide-vue-next'
 import SchoolPicker from '@/components/SchoolPicker.vue'
 import { ApiError } from '@/lib/api'
-import { activationHint, normalizeIdCardLast6, validateActivateForm } from '@/lib/activate'
+import { activationHint, normalizeIdCardLast6 } from '@/lib/activate'
 import {
   activateStudent, fetchConsent, fetchSchools, lastSchoolId, rememberSchool,
   type ConsentDoc, type SchoolBrief,
 } from '@/lib/store'
+import { hasError, validateActivate, type FormErrors } from '@/lib/validate'
 
 const router = useRouter()
 
@@ -29,6 +30,14 @@ const confirm = ref('')
 const consent = ref(false)
 const loading = ref(false)
 const error = ref('')
+const fieldErrors = ref<FormErrors>({})
+
+function clearError(key: string): void {
+  if (!fieldErrors.value[key]) return
+  const next = { ...fieldErrors.value }
+  delete next[key]
+  fieldErrors.value = next
+}
 
 const themeColor = computed(() => selected.value?.theme_color || '#1E5EFF')
 const consentTitle = computed(() => consentDoc.value?.title || '个人信息处理告知')
@@ -59,7 +68,7 @@ onMounted(async () => {
 
 async function submit(): Promise<void> {
   error.value = ''
-  const problem = validateActivateForm({
+  const problems = validateActivate({
     schoolId: selected.value?.id || '',
     studentNo: studentNo.value,
     name: name.value,
@@ -68,17 +77,16 @@ async function submit(): Promise<void> {
     confirm: confirm.value,
     consent: consent.value,
   })
-  if (problem) {
-    error.value = problem
-    return
-  }
+  fieldErrors.value = problems
+  if (problems.schoolId) pickerOpen.value = true
+  if (hasError(problems)) return
 
   loading.value = true
   try {
     await activateStudent({
       schoolId: selected.value!.id,
-      studentNo: studentNo.value,
-      name: name.value,
+      studentNo: studentNo.value.trim(),
+      name: name.value.trim(),
       idCardLast6: normalizeIdCardLast6(idCard.value),
       password: password.value,
       consentVersion: consentDoc.value?.version || '',
@@ -149,13 +157,35 @@ async function submit(): Promise<void> {
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">学号</span>
             <div class="relative">
               <IdCard class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-400" />
-              <input v-model="studentNo" class="field pl-11" placeholder="录取通知书上的学号" autocomplete="username" />
+              <input
+                v-model="studentNo"
+                class="field pl-11"
+                maxlength="40"
+                placeholder="录取通知书上的学号"
+                autocomplete="username"
+                :aria-invalid="Boolean(fieldErrors.studentNo)"
+                :class="fieldErrors.studentNo ? 'field-error' : ''"
+                @input="clearError('studentNo')"
+              />
             </div>
+            <span v-if="fieldErrors.studentNo" class="mt-1 block text-[11px] text-red-500">
+              {{ fieldErrors.studentNo }}
+            </span>
           </label>
 
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">姓名</span>
-            <input v-model="name" class="field" placeholder="与录取名单一致" autocomplete="name" />
+            <input
+              v-model="name"
+              class="field"
+              maxlength="40"
+              placeholder="与录取名单一致"
+              autocomplete="name"
+              :aria-invalid="Boolean(fieldErrors.name)"
+              :class="fieldErrors.name ? 'field-error' : ''"
+              @input="clearError('name')"
+            />
+            <span v-if="fieldErrors.name" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.name }}</span>
           </label>
 
           <label class="block">
@@ -163,12 +193,18 @@ async function submit(): Promise<void> {
             <input
               v-model="idCard"
               class="field num tracking-[0.2em]"
+              :class="fieldErrors.idCardLast6 ? 'field-error' : ''"
               placeholder="末位可能是 X"
               maxlength="6"
               inputmode="numeric"
               autocomplete="off"
+              :aria-invalid="Boolean(fieldErrors.idCardLast6)"
+              @input="idCard = String(($event.target as HTMLInputElement).value).toUpperCase(); clearError('idCardLast6')"
             />
-            <span class="mt-1 block text-[11.5px] text-muted-500">
+            <span v-if="fieldErrors.idCardLast6" class="mt-1 block text-[11px] text-red-500">
+              {{ fieldErrors.idCardLast6 }}
+            </span>
+            <span v-else class="mt-1 block text-[11.5px] text-muted-500">
               只用于核对身份，不保存你输入的片段
             </span>
           </label>
@@ -177,23 +213,49 @@ async function submit(): Promise<void> {
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">设置密码</span>
             <div class="relative">
               <LockKeyhole class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-400" />
-              <input v-model="password" type="password" class="field pl-11" placeholder="至少 8 位，含字母与数字" autocomplete="new-password" />
+              <input
+                v-model="password"
+                type="password"
+                class="field pl-11"
+                maxlength="64"
+                placeholder="至少 8 位，含字母与数字"
+                autocomplete="new-password"
+                :aria-invalid="Boolean(fieldErrors.password)"
+                :class="fieldErrors.password ? 'field-error' : ''"
+                @input="clearError('password')"
+              />
             </div>
+            <span v-if="fieldErrors.password" class="mt-1 block text-[11px] text-red-500">
+              {{ fieldErrors.password }}
+            </span>
           </label>
 
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">确认密码</span>
-            <input v-model="confirm" type="password" class="field" placeholder="再输入一次" autocomplete="new-password" />
+            <input
+              v-model="confirm"
+              type="password"
+              class="field"
+              maxlength="64"
+              placeholder="再输入一次"
+              autocomplete="new-password"
+              :aria-invalid="Boolean(fieldErrors.confirm)"
+              :class="fieldErrors.confirm ? 'field-error' : ''"
+              @input="clearError('confirm')"
+            />
+            <span v-if="fieldErrors.confirm" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.confirm }}</span>
           </label>
 
           <label class="flex items-start gap-2 pt-0.5">
-            <input v-model="consent" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-line text-brand-500" />
+            <input v-model="consent" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-line text-brand-500" @change="clearError('consent')" />
             <span class="text-[11px] leading-relaxed text-muted-500">
               我已阅读并同意
               <button type="button" class="text-brand-600 underline" @click="consentOpen = true">《{{ consentTitle }}》</button>
               <span v-if="consentDoc" class="num ml-1 text-xs text-muted-500">v{{ consentDoc.version }}</span>
             </span>
           </label>
+
+          <p v-if="fieldErrors.consent" class="text-[11px] text-red-500">{{ fieldErrors.consent }}</p>
 
           <div v-if="error" class="rounded-lg bg-red-50 px-3 py-2">
             <p class="text-[12px] leading-relaxed text-red-600">{{ error }}</p>

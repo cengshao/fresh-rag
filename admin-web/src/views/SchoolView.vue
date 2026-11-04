@@ -10,6 +10,7 @@ import { ApiError, api } from '@/lib/api'
 import { loadCampuses } from '@/lib/campus'
 import { formatDate } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
+import { validateField, validateFields } from '@/lib/validation'
 import type { FieldSpec } from '@/lib/types'
 
 interface SchoolForm {
@@ -39,20 +40,45 @@ const snapshot = ref('')
 const loading = ref(true)
 const saving = ref(false)
 const serverErrors = ref<Record<string, string>>({})
+const clientErrors = ref<Record<string, string>>({})
+
+function errorOf(key: string): string | undefined {
+  return clientErrors.value[key] || serverErrors.value[key]
+}
+
+function onFieldBlur(field: FieldSpec): void {
+  if (!form.value) return
+  const problem = validateField(field, form.value[field.key])
+  const next = { ...clientErrors.value }
+  if (problem) next[field.key] = problem
+  else delete next[field.key]
+  clientErrors.value = next
+}
+
+/** 基础信息整体校验：字段规则 + 报到起止日期先后 */
+function validateBasic(): boolean {
+  if (!form.value) return false
+  const next = validateFields(basicFields, form.value)
+  const start = form.value.report_start
+  const end = form.value.report_end
+  if (start && end && end < start) next.report_end = '报到结束日期不能早于开始日期'
+  clientErrors.value = next
+  return Object.keys(next).length === 0
+}
 
 const basicFields: FieldSpec[] = [
-  { key: 'name', label: '学校全称', required: true, placeholder: '如：启明大学' },
-  { key: 'short_name', label: '学校简称', placeholder: '如：启大' },
-  { key: 'code', label: '学校代码', placeholder: '用于对接教育主管部门' },
+  { key: 'name', label: '学校全称', required: true, placeholder: '如：启明大学', maxLength: 60, minLength: 2 },
+  { key: 'short_name', label: '学校简称', placeholder: '如：启大', maxLength: 20 },
+  { key: 'code', label: '学校代码', placeholder: '用于对接教育主管部门', maxLength: 40 },
   { key: 'theme_color', label: '主题色', type: 'color', hint: '影响 H5 端顶部渐变' },
   { key: 'report_start', label: '报到开始日期', type: 'date' },
   { key: 'report_end', label: '报到结束日期', type: 'date' },
-  { key: 'phone', label: '学校总机' },
-  { key: 'hotline', label: '迎新热线', hint: '问答兜底时展示给新生' },
-  { key: 'service_hours', label: '服务时间', placeholder: '如：8:00-22:00' },
-  { key: 'email', label: '联系邮箱' },
-  { key: 'website', label: '学校官网' },
-  { key: 'address', label: '学校地址', span: 12 },
+  { key: 'phone', label: '学校总机', maxLength: 40 },
+  { key: 'hotline', label: '迎新热线', hint: '问答兜底时展示给新生', maxLength: 40 },
+  { key: 'service_hours', label: '服务时间', placeholder: '如：8:00-22:00', maxLength: 40 },
+  { key: 'email', label: '联系邮箱', format: 'email' },
+  { key: 'website', label: '学校官网', format: 'url', placeholder: 'https://www.example.edu.cn' },
+  { key: 'address', label: '学校地址', span: 12, maxLength: 120 },
   {
     key: 'logo_url',
     label: '校徽',
@@ -69,27 +95,27 @@ const basicFields: FieldSpec[] = [
     placeholder: '上传图片或填外链，建议 16:9',
     span: 6,
   },
-  { key: 'intro', label: '学校简介', type: 'textarea', rows: 4, span: 12 },
-  { key: 'welcome_text', label: '欢迎语', type: 'textarea', rows: 3, span: 12, hint: '显示在 H5 首页欢迎卡' },
+  { key: 'intro', label: '学校简介', type: 'textarea', rows: 4, span: 12, maxLength: 3000 },
+  { key: 'welcome_text', label: '欢迎语', type: 'textarea', rows: 3, span: 12, hint: '显示在 H5 首页欢迎卡', maxLength: 300 },
   { key: 'is_active', label: '启用状态', type: 'switch' },
 ]
 
 const campusFields: FieldSpec[] = [
-  { key: 'name', label: '校区名称', required: true, span: 6 },
-  { key: 'code', label: '校区代码', span: 6 },
-  { key: 'address', label: '详细地址', span: 12 },
+  { key: 'name', label: '校区名称', required: true, span: 6, maxLength: 60 },
+  { key: 'code', label: '校区代码', span: 6, format: 'code', minLength: 1 },
+  { key: 'address', label: '详细地址', span: 12, maxLength: 120 },
   {
-    key: 'longitude', label: '校区中心经度', type: 'number', step: 0.000001,
+    key: 'longitude', label: '校区中心经度', type: 'number', step: 0.000001, format: 'longitude',
     hint: '可稍后在「校园地图」把某个点位设为校区中心', span: 6, advanced: true,
   },
-  { key: 'latitude', label: '校区中心纬度', type: 'number', step: 0.000001, span: 6, advanced: true },
-  { key: 'zoom', label: '默认缩放级别', type: 'number', min: 3, max: 20, span: 6, advanced: true },
-  { key: 'sort_order', label: '排序', type: 'number', span: 6 },
+  { key: 'latitude', label: '校区中心纬度', type: 'number', step: 0.000001, format: 'latitude', span: 6, advanced: true },
+  { key: 'zoom', label: '默认缩放级别', type: 'number', min: 3, max: 20, span: 6, advanced: true, integer: true },
+  { key: 'sort_order', label: '排序', type: 'number', span: 6, min: 0, max: 9999, integer: true },
   {
     key: 'map_provider', label: '地图供应商', type: 'select',
     options: [{ label: '高德（仅无底图时兜底）', value: 'amap' }], span: 6, advanced: true,
   },
-  { key: 'map_key', label: '校区专属 Key', hint: '留空使用全局配置', span: 6, advanced: true },
+  { key: 'map_key', label: '校区专属 Key', hint: '留空使用全局配置', span: 6, advanced: true, maxLength: 200 },
   {
     key: 'base_map_image',
     label: '底图图片',
@@ -100,13 +126,13 @@ const campusFields: FieldSpec[] = [
     span: 12,
   },
   {
-    key: 'map_min_lng', label: '底图左边界经度', type: 'number', step: 0.000001,
+    key: 'map_min_lng', label: '底图左边界经度', type: 'number', step: 0.000001, format: 'longitude',
     span: 6, advanced: true, hint: '无需手填，在地图页校准后自动生成',
   },
-  { key: 'map_max_lng', label: '底图右边界经度', type: 'number', step: 0.000001, span: 6, advanced: true },
-  { key: 'map_min_lat', label: '底图下边界纬度', type: 'number', step: 0.000001, span: 6, advanced: true },
-  { key: 'map_max_lat', label: '底图上边界纬度', type: 'number', step: 0.000001, span: 6, advanced: true },
-  { key: 'guide_text', label: '到校指引', type: 'textarea', rows: 3, span: 12 },
+  { key: 'map_max_lng', label: '底图右边界经度', type: 'number', step: 0.000001, format: 'longitude', span: 6, advanced: true },
+  { key: 'map_min_lat', label: '底图下边界纬度', type: 'number', step: 0.000001, format: 'latitude', span: 6, advanced: true },
+  { key: 'map_max_lat', label: '底图上边界纬度', type: 'number', step: 0.000001, format: 'latitude', span: 6, advanced: true },
+  { key: 'guide_text', label: '到校指引', type: 'textarea', rows: 3, span: 12, maxLength: 1000 },
   { key: 'is_main', label: '设为主校区', type: 'switch', span: 6 },
   { key: 'is_active', label: '启用', type: 'switch', span: 6 },
 ]
@@ -156,6 +182,11 @@ async function save(): Promise<void> {
   if (!form.value) return
   if (!form.value.name.trim()) {
     toast.error('请填写学校全称')
+    return
+  }
+  if (!validateBasic()) {
+    const first = Object.values(clientErrors.value)[0]
+    toast.error('还有信息需要检查', first)
     return
   }
   saving.value = true
@@ -226,7 +257,8 @@ onMounted(load)
             <UiField
               v-model="form[field.key]"
               :field="field"
-              :error="serverErrors[field.key]"
+              :error="errorOf(field.key)"
+              @blur="onFieldBlur(field)"
             />
           </div>
         </div>

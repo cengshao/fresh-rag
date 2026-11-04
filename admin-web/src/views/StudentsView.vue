@@ -11,6 +11,7 @@ import UiModal from '@/components/ui/UiModal.vue'
 import { api, type Paged } from '@/lib/api'
 import { currentCampus } from '@/lib/campus'
 import { CHECKIN_STATUS, PROGRESS_STATUS, formatDateTime, truncate } from '@/lib/format'
+import { shouldShowNodeReview } from '@/lib/review'
 import { reportError, toast } from '@/lib/toast'
 import type { ColumnSpec, Department, ProgressOverview, Student } from '@/lib/types'
 
@@ -51,6 +52,16 @@ const progress = ref<ProgressOverview | null>(null)
 const materials = ref<{ id: string; label: string; file_name: string; url: string; status: string; review_comment: string; node_id: string | null }[]>([])
 const detailLoading = ref(false)
 const reviewing = ref('')
+
+/** 每个环节还有多少份材料待审：直接解释「环节为什么还是待核验」 */
+const pendingByNode = computed<Record<string, number>>(() => {
+  const map: Record<string, number> = {}
+  for (const row of materials.value) {
+    if (row.status !== 'pending' || !row.node_id) continue
+    map[row.node_id] = (map[row.node_id] || 0) + 1
+  }
+  return map
+})
 
 const columns: ColumnSpec[] = [
   { key: 'student_no', label: '学号', width: '130px', mono: true },
@@ -135,12 +146,7 @@ async function openDetail(row: Record<string, unknown>): Promise<void> {
   progress.value = null
   materials.value = []
   try {
-    const [p, m] = await Promise.all([
-      api.get<ProgressOverview>(`/admin/students/${row.id}/progress`),
-      api.get<typeof materials.value>(`/admin/students/${row.id}/materials`),
-    ])
-    progress.value = p
-    materials.value = m
+    await refreshDetail()
   } catch (err) {
     reportError(err, '加载报到详情失败')
   } finally {
@@ -148,12 +154,59 @@ async function openDetail(row: Record<string, unknown>): Promise<void> {
   }
 }
 
+/** 详情区的进度与材料必须一起刷新：材料通过会联动环节状态 */
+async function refreshDetail(): Promise<void> {
+  if (!detail.value) return
+  const [p, m] = await Promise.all([
+    api.get<ProgressOverview>(`/admin/students/${detail.value.id}/progress`),
+    api.get<typeof materials.value>(`/admin/students/${detail.value.id}/materials`),
+  ])
+  progress.value = p
+  materials.value = m
+}
+
+const pendingMaterials = computed(() => materials.value.filter((m) => m.status === 'pending'))
+const approvingAll = ref(false)
+
+async function approveAllMaterials(): Promise<void> {
+  if (!pendingMaterials.value.length || !detail.value) return
+  const targets = pendingMaterials.value.slice()
+  approvingAll.value = true
+  try {
+    for (const row of targets) {
+      await api.post(`/admin/students/materials/${row.id}/review`, {
+        status: 'approved',
+        comment: '',
+      })
+    }
+    await refreshDetail()
+    await load()
+    await loadMeta()
+    toast.success(
+      `已通过 ${targets.length} 份材料`,
+      '必填材料齐全的环节已自动核验，新生可继续下一步',
+    )
+  } catch (err) {
+    reportError(err, '批量审核材料失败')
+    await refreshDetail().catch(() => undefined)
+  } finally {
+    approvingAll.value = false
+  }
+}
+
 async function reviewNode(nodeId: string, status: 'verified' | 'rejected'): Promise<void> {
   if (!detail.value) return
   let reason = ''
   if (status === 'rejected') {
-    reason = window.prompt('请填写驳回原因，便于新生修改：') || ''
-    if (!reason.trim()) return
+    reason = (window.prompt('请填写驳回原因，便于新生修改：') || '').trim()
+    if (!reason) {
+      toast.error('请填写驳回原因', '新生需要知道要补什么')
+      return
+    }
+    if (reason.length > 200) {
+      toast.error('驳回原因过长', '请控制在 200 个字符以内')
+      return
+    }
   }
   reviewing.value = nodeId
   try {
@@ -174,17 +227,31 @@ async function reviewNode(nodeId: string, status: 'verified' | 'rejected'): Prom
 async function reviewMaterial(id: string, status: 'approved' | 'rejected'): Promise<void> {
   let comment = ''
   if (status === 'rejected') {
-    comment = window.prompt('请填写材料驳回原因：') || ''
-    if (!comment.trim()) return
+    comment = (window.prompt('请填写材料驳回原因：') || '').trim()
+    if (!comment) {
+      toast.error('请填写驳回原因')
+      return
+    }
+    if (comment.length > 200) {
+      toast.error('驳回原因过长', '请控制在 200 个字符以内')
+      return
+    }
   }
+  const nodeId = materials.value.find((m) => m.id === id)?.node_id || ''
   reviewing.value = id
   try {
     await api.post(`/admin/students/materials/${id}/review`, { status, comment })
-    toast.success(status === 'approved' ? '材料已通过' : '材料已驳回')
-    if (detail.value) {
-      materials.value = await api.get<typeof materials.value>(`/admin/students/${detail.value.id}/materials`)
-    }
+    // 必填材料全部通过时后端会自动核验环节，这里必须同时刷新流程区，
+    // 否则界面还停在「待核验」，看起来像审核没生效
+    await refreshDetail()
+    await load()
     await loadMeta()
+    const node = progress.value?.items.find((i) => i.node_id === nodeId)
+    if (status === 'approved' && node?.status === 'verified') {
+      toast.success('材料已全部通过', `「${node.name}」已自动核验通过，新生可继续下一步`)
+      return
+    }
+    toast.success(status === 'approved' ? '材料已通过' : '材料已驳回')
   } catch (err) {
     reportError(err, '材料审核失败')
   } finally {
@@ -200,10 +267,35 @@ function openImport(): void {
 }
 
 function pickImport(e: Event): void {
-  importFile.value = (e.target as HTMLInputElement).files?.[0] || null
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0] || null
   importPreview.value = null
   importResult.value = null
-  if (importFile.value) void doPreview()
+  if (!file) {
+    importFile.value = null
+    return
+  }
+  const ext = file.name.split('.').pop()?.toLowerCase() || ''
+  if (!['xlsx', 'csv'].includes(ext)) {
+    toast.error('文件格式不支持', '请上传 .xlsx 或 .csv 名单文件')
+    input.value = ''
+    importFile.value = null
+    return
+  }
+  if (!file.size) {
+    toast.error('文件是空的', '请检查导出的名单文件')
+    input.value = ''
+    importFile.value = null
+    return
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    toast.error('名单文件过大', '单个文件不能超过 20MB，请拆分后分批导入')
+    input.value = ''
+    importFile.value = null
+    return
+  }
+  importFile.value = file
+  void doPreview()
 }
 
 function importForm(): FormData | null {
@@ -338,6 +430,7 @@ onMounted(() => {
           <input
             v-model="keyword"
             class="field w-56 py-1.5 pl-8 text-[13px]"
+            maxlength="40"
             placeholder="学号 / 姓名 / 手机号"
             @input="onSearch"
           />
@@ -478,12 +571,20 @@ onMounted(() => {
                           <p v-if="item.reject_reason" class="mt-0.5 text-[11px] text-red-500">
                             驳回原因：{{ item.reject_reason }}
                           </p>
+                          <p
+                            v-else-if="pendingByNode[item.node_id]"
+                            class="mt-0.5 text-[11px] text-amber-600"
+                          >
+                            还有 {{ pendingByNode[item.node_id] }} 份材料待审核，审核通过后本环节自动核验
+                          </p>
                         </div>
                         <div class="flex shrink-0 items-center gap-1.5">
                           <UiBadge :tone="PROGRESS_STATUS[item.status]?.tone || 'slate'">
                             {{ PROGRESS_STATUS[item.status]?.label || item.status }}
                           </UiBadge>
-                          <template v-if="item.status === 'submitted' && item.need_verify">
+                          <template
+                            v-if="shouldShowNodeReview(item, pendingByNode, item.node_id)"
+                          >
                             <button
                               class="rounded p-1 text-emerald-600 hover:bg-emerald-50 disabled:opacity-40"
                               title="通过"
@@ -511,7 +612,23 @@ onMounted(() => {
                 </div>
 
                 <div class="mt-5">
-                  <p class="eyebrow mb-2">提交材料</p>
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <p class="eyebrow">提交材料</p>
+                    <div class="flex items-center gap-2">
+                      <span class="hidden text-[11px] text-slateish-400 sm:inline">
+                        必填材料全部通过后，环节自动核验
+                      </span>
+                      <UiButton
+                        v-if="pendingMaterials.length"
+                        size="sm"
+                        variant="outline"
+                        :loading="approvingAll"
+                        @click="approveAllMaterials"
+                      >
+                        全部通过（{{ pendingMaterials.length }}）
+                      </UiButton>
+                    </div>
+                  </div>
                   <div v-if="!materials.length" class="rounded-lg border border-dashed border-paper-line px-3 py-4 text-center text-xs text-slateish-500">
                     该新生尚未上传材料
                   </div>
@@ -539,10 +656,18 @@ onMounted(() => {
                           {{ m.status === 'approved' ? '已通过' : m.status === 'rejected' ? '已驳回' : '待审核' }}
                         </UiBadge>
                         <template v-if="m.status === 'pending'">
-                          <button class="rounded p-1 text-emerald-600 hover:bg-emerald-50" @click="reviewMaterial(m.id, 'approved')">
+                          <button
+                            class="rounded p-1 text-emerald-600 hover:bg-emerald-50 disabled:opacity-40"
+                            :disabled="approvingAll"
+                            @click="reviewMaterial(m.id, 'approved')"
+                          >
                             <CircleCheck class="h-3.5 w-3.5" />
                           </button>
-                          <button class="rounded p-1 text-red-500 hover:bg-red-50" @click="reviewMaterial(m.id, 'rejected')">
+                          <button
+                            class="rounded p-1 text-red-500 hover:bg-red-50 disabled:opacity-40"
+                            :disabled="approvingAll"
+                            @click="reviewMaterial(m.id, 'rejected')"
+                          >
                             <CircleX class="h-3.5 w-3.5" />
                           </button>
                         </template>

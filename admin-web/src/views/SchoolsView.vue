@@ -15,6 +15,7 @@ import {
   type SchoolOption,
 } from '@/lib/school'
 import { reportError, toast } from '@/lib/toast'
+import { passwordProblem, usernameProblem } from '@shared/validation'
 
 const router = useRouter()
 const wizardOpen = ref(false)
@@ -75,6 +76,13 @@ async function changeStatus(school: SchoolOption, status: string): Promise<void>
 
 async function confirmDialog(): Promise<void> {
   if (!dialog.school) return
+  if (dialog.type === 'admin') {
+    const problem = usernameProblem(dialog.username, '管理员账号') || passwordProblem(dialog.password)
+    if (problem) {
+      toast.error('请检查填写内容', problem)
+      return
+    }
+  }
   acting.value = true
   try {
     if (dialog.type === 'clone') {
@@ -88,9 +96,9 @@ async function confirmDialog(): Promise<void> {
       toast.success('配置克隆完成', `共复制 ${total} 条配置记录`)
     } else if (dialog.type === 'admin') {
       await api.post(`/admin/schools/${dialog.school.id}/admins`, {
-        username: dialog.username,
+        username: dialog.username.trim(),
         password: dialog.password,
-        name: dialog.name || `${dialog.school.short_name}管理员`,
+        name: dialog.name.trim() || `${dialog.school.short_name}管理员`,
       })
       toast.success('管理员已创建', '初始密码仅显示一次，请及时转交')
     }
@@ -300,15 +308,15 @@ onMounted(load)
         <div v-else class="mt-4 space-y-3">
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">账号</span>
-            <input v-model="dialog.username" class="field num" placeholder="例如 ljut_admin" />
+            <input v-model="dialog.username" class="field num" maxlength="64" placeholder="例如 ljut_admin" />
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">初始密码</span>
-            <input v-model="dialog.password" class="field" placeholder="至少 8 位字母与数字" />
+            <input v-model="dialog.password" class="field" maxlength="64" autocomplete="new-password" placeholder="至少 8 位字母与数字" />
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">姓名</span>
-            <input v-model="dialog.name" class="field" placeholder="留空则自动生成" />
+            <input v-model="dialog.name" class="field" maxlength="40" placeholder="留空则自动生成" />
           </label>
         </div>
 

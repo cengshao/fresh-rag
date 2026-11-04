@@ -14,7 +14,7 @@ const faqCount = ref(0)
 const noticeCount = ref(0)
 
 const noticeFields: FieldSpec[] = [
-  { key: 'title', label: '公告标题', required: true, span: 12 },
+  { key: 'title', label: '公告标题', required: true, span: 12, maxLength: 80, minLength: 4 },
   {
     key: 'notice_type',
     label: '公告类型',
@@ -36,14 +36,14 @@ const noticeFields: FieldSpec[] = [
       { label: '保存草稿', value: 'draft' },
     ],
   },
-  { key: 'summary', label: '摘要', span: 12, placeholder: '一句话说明，显示在列表中' },
-  { key: 'content', label: '正文', type: 'textarea', rows: 8, span: 12 },
+  { key: 'summary', label: '摘要', span: 12, placeholder: '一句话说明，显示在列表中', maxLength: 120 },
+  { key: 'content', label: '正文', type: 'textarea', rows: 8, span: 12, maxLength: 10000 },
   { key: 'is_top', label: '置顶显示', type: 'switch', span: 6 },
 ]
 
 const faqFields: FieldSpec[] = [
-  { key: 'question', label: '问题', required: true, span: 12 },
-  { key: 'answer', label: '答案', type: 'textarea', rows: 5, required: true, span: 12 },
+  { key: 'question', label: '问题', required: true, span: 12, maxLength: 200, minLength: 4 },
+  { key: 'answer', label: '答案', type: 'textarea', rows: 5, required: true, span: 12, maxLength: 3000, minLength: 4 },
   {
     key: 'category',
     label: '分类',
@@ -51,8 +51,8 @@ const faqFields: FieldSpec[] = [
     span: 6,
     options: ['报到', '缴费', '宿舍', '交通', '资助', '户籍', '校园卡', 'general'].map((v) => ({ label: v, value: v })),
   },
-  { key: 'sort_order', label: '排序', type: 'number', span: 6 },
-  { key: 'keywords', label: '关键词', span: 12, hint: '问答未命中时用于匹配，逗号分隔' },
+  { key: 'sort_order', label: '排序', type: 'number', span: 6, min: 0, max: 9999, integer: true },
+  { key: 'keywords', label: '关键词', span: 12, hint: '问答未命中时用于匹配，逗号分隔', maxLength: 200 },
   { key: 'is_hot', label: '设为热门', type: 'switch', span: 6 },
   { key: 'is_active', label: '启用', type: 'switch', span: 6 },
 ]

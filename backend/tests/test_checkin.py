@@ -50,7 +50,11 @@ async def _student_with_submitted_node(client, admin_headers) -> tuple[dict, dic
 
     flow = (await client.get("/api/v1/student/flow", headers=sh)).json()["items"]
     node = next(i for i in flow if i["node_type"] == "form")
-    form = {f["key"]: "测试" for f in node["form_fields"] if f.get("required")}
+    form = {
+        f["key"]: ("13800138000" if f.get("type") == "phone" else "测试")
+        for f in node["form_fields"]
+        if f.get("required")
+    }
     res = await client.post(
         f"/api/v1/student/flow/{node['node_id']}/submit", headers=sh, json={"form_data": form}
     )

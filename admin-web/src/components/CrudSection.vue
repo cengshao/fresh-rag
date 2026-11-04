@@ -164,6 +164,7 @@ defineExpose({ load })
           <input
             v-model="keyword"
             class="field w-52 py-1.5 pl-8 text-[13px]"
+            maxlength="40"
             :placeholder="`搜索${entityName}`"
             @input="onSearch"
           />

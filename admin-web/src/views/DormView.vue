@@ -134,7 +134,7 @@ onMounted(load)
       >
         {{ b }}
       </button>
-      <input v-model="keyword" class="field ml-auto w-40 py-1.5 text-[12px]" placeholder="搜索房间号" />
+      <input v-model="keyword" class="field ml-auto w-40 py-1.5 text-[12px]" maxlength="20" placeholder="搜索房间号" />
     </div>
 
     <div v-if="!rooms.length" class="card mt-4 px-6 py-14 text-center">

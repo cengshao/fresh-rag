@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import ORMModel
 
@@ -15,6 +15,25 @@ class AdminLoginRequest(BaseModel):
     password: str = Field(min_length=6, max_length=128, examples=["Admin@12345"])
     remember: bool = False
 
+    @field_validator("username")
+    @classmethod
+    def _clean_username(cls, value: str) -> str:
+        """账号去掉首尾空白；中间出现空白直接拒绝，避免「admin 」这类难以排查的登录失败。"""
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("请输入管理员账号")
+        if any(ch.isspace() for ch in cleaned):
+            raise ValueError("管理员账号不能包含空格")
+        return cleaned
+
+    @field_validator("password")
+    @classmethod
+    def _reject_blank_password(cls, value: str) -> str:
+        # 密码允许包含空格，但全空白显然是误触
+        if not value.strip():
+            raise ValueError("请输入登录密码")
+        return value
+
 
 class StudentLoginRequest(BaseModel):
     school_id: uuid.UUID | None = Field(default=None, description="所属学校；多校平台必填")
@@ -22,6 +41,16 @@ class StudentLoginRequest(BaseModel):
     password: str = Field(min_length=6, max_length=64)
     consent: bool = False
     consent_version: str = Field(default="", description="已阅读并同意的告知版本号")
+
+    @field_validator("student_no")
+    @classmethod
+    def _clean_student_no(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("请输入学号")
+        if any(ch.isspace() for ch in cleaned):
+            raise ValueError("学号不能包含空格")
+        return cleaned
 
 
 class StudentActivateRequest(BaseModel):

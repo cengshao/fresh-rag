@@ -4,7 +4,9 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, CheckCircle2, Clock3, XCircle } from 'lucide-vue-next'
 import { api } from '@/lib/api'
+import { toMobileDigits } from '@/lib/format'
 import { pushToast, reportError } from '@/lib/store'
+import { firstError, hasError, validateGreenChannel, type FormErrors } from '@/lib/validate'
 
 interface Req {
   id: string
@@ -30,6 +32,15 @@ const form = reactive({
 
 const DIFFICULTIES = ['低保家庭', '建档立卡', '孤儿/事实无人抚养', '残疾学生', '突发变故', '其他']
 
+const fieldErrors = ref<FormErrors>({})
+
+function clearError(key: string): void {
+  if (!fieldErrors.value[key]) return
+  const next = { ...fieldErrors.value }
+  delete next[key]
+  fieldErrors.value = next
+}
+
 const STATUS_META: Record<string, { label: string; tone: string; icon: typeof Clock3 }> = {
   pending: { label: '待审批', tone: 'bg-amber-50 text-amber-700', icon: Clock3 },
   approved: { label: '已通过', tone: 'bg-teal-50 text-teal-700', icon: CheckCircle2 },
@@ -47,8 +58,15 @@ async function load(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-  if (form.reason.trim().length < 4) {
-    pushToast('请说明家庭情况', '便于资助中心审核', 'error')
+  const problems = validateGreenChannel({
+    reason: form.reason,
+    amount: form.amount,
+    contact: form.contact,
+    note: form.note,
+  })
+  fieldErrors.value = problems
+  if (hasError(problems)) {
+    pushToast(firstError(problems), '请检查标红的输入项', 'error')
     return
   }
   saving.value = true
@@ -60,12 +78,14 @@ async function submit(): Promise<void> {
         情况说明: form.reason.trim(),
         缓交金额: form.amount || '未填写',
         联系电话: form.contact,
-        备注: form.note,
+        备注: form.note.trim(),
       },
     })
     pushToast('申请已提交', '资助中心会在 1-2 个工作日内处理', 'success')
     form.reason = ''
     form.amount = ''
+    form.note = ''
+    fieldErrors.value = {}
     await load()
   } catch (err) {
     reportError(err, '提交失败')
@@ -123,23 +143,59 @@ onMounted(load)
           <textarea
             v-model="form.reason"
             rows="3"
+            maxlength="500"
             class="field resize-none"
-            placeholder="简要说明家庭经济状况，例如主要收入来源、劳动力情况"
+            :class="fieldErrors.reason ? 'field-error' : ''"
+            :aria-invalid="Boolean(fieldErrors.reason)"
+            placeholder="简要说明家庭经济状况，例如主要收入来源、劳动力情况（至少 10 个字）"
+            @input="clearError('reason')"
           />
+          <span class="mt-1 flex items-start justify-between text-[10.5px]">
+            <span v-if="fieldErrors.reason" class="text-red-500">{{ fieldErrors.reason }}</span>
+            <span v-else class="text-muted-400">至少 10 个字，最多 500 字</span>
+            <span class="num shrink-0 text-muted-400">{{ form.reason.length }}/500</span>
+          </span>
         </label>
         <div class="grid grid-cols-2 gap-3">
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">缓交金额（元）</span>
-            <input v-model="form.amount" inputmode="numeric" class="field num" placeholder="如 6800" />
+            <input
+              v-model="form.amount"
+              inputmode="decimal"
+              maxlength="10"
+              class="field num"
+              :class="fieldErrors.amount ? 'field-error' : ''"
+              placeholder="如 6800"
+              @input="clearError('amount')"
+            />
+            <span v-if="fieldErrors.amount" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.amount }}</span>
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">联系电话</span>
-            <input v-model="form.contact" inputmode="tel" class="field num" placeholder="本人手机号" />
+            <input
+              v-model="form.contact"
+              inputmode="tel"
+              maxlength="11"
+              class="field num"
+              :class="fieldErrors.contact ? 'field-error' : ''"
+              :aria-invalid="Boolean(fieldErrors.contact)"
+              placeholder="本人 11 位手机号"
+              @input="form.contact = toMobileDigits(($event.target as HTMLInputElement).value); clearError('contact')"
+            />
+            <span v-if="fieldErrors.contact" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.contact }}</span>
           </label>
         </div>
         <label class="block">
           <span class="mb-1.5 block text-[12px] font-medium text-ink-800">备注</span>
-          <input v-model="form.note" class="field" placeholder="已办理助学贷款等补充说明" />
+          <input
+            v-model="form.note"
+            class="field"
+            maxlength="100"
+            :class="fieldErrors.note ? 'field-error' : ''"
+            placeholder="已办理助学贷款等补充说明"
+            @input="clearError('note')"
+          />
+          <span v-if="fieldErrors.note" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.note }}</span>
         </label>
 
         <button class="btn-primary" :disabled="saving" @click="submit">

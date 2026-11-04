@@ -6,6 +6,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { api } from '@/lib/api'
 import { reportError, toast } from '@/lib/toast'
+import { lengthProblem } from '@shared/validation'
 
 interface SentItem {
   id: string
@@ -30,6 +31,18 @@ const form = reactive({
   audience: 'all',
   department_id: '',
 })
+
+const errors = reactive({ title: '', body: '', department_id: '' })
+
+function validate(): boolean {
+  errors.title = form.title.trim()
+    ? lengthProblem(form.title, 4, 60, '消息标题')
+    : '请填写消息标题'
+  errors.body = form.body.trim() ? lengthProblem(form.body, 4, 2000, '正文') : '请填写正文'
+  errors.department_id =
+    form.audience === 'dept' && !form.department_id ? '请选择要发送的院系' : ''
+  return !errors.title && !errors.body && !errors.department_id
+}
 
 const CATEGORY_LABEL: Record<string, string> = {
   notice: '公告',
@@ -59,8 +72,8 @@ async function loadDepartments(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-  if (form.title.trim().length < 2) {
-    toast.error('请输入标题')
+  if (!validate()) {
+    toast.error('请检查填写内容', errors.title || errors.body || errors.department_id)
     return
   }
   sending.value = true
@@ -121,11 +134,29 @@ onMounted(() => {
         <div class="mt-4 space-y-3">
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">标题</span>
-            <input v-model="form.title" class="field" placeholder="例如：报到当天请携带录取通知书" />
+            <input
+              v-model="form.title"
+              class="field"
+              maxlength="60"
+              :class="errors.title ? 'field-error' : ''"
+              placeholder="例如：报到当天请携带录取通知书"
+              @blur="errors.title = form.title.trim() ? lengthProblem(form.title, 4, 60, '消息标题') : '请填写消息标题'"
+            />
+            <span v-if="errors.title" class="mt-1 block text-[11px] text-red-500">{{ errors.title }}</span>
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">正文</span>
-            <textarea v-model="form.body" rows="4" class="field resize-none" placeholder="说明时间、地点与注意事项" />
+            <textarea
+              v-model="form.body"
+              rows="4"
+              maxlength="2000"
+              class="field resize-none"
+              :class="errors.body ? 'field-error' : ''"
+              placeholder="说明时间、地点与注意事项"
+              @blur="errors.body = form.body.trim() ? lengthProblem(form.body, 4, 2000, '正文') : '请填写正文'"
+            />
+            <span v-if="errors.body" class="mt-1 block text-[11px] text-red-500">{{ errors.body }}</span>
+            <span class="mt-1 block text-right text-[10.5px] text-slateish-400">{{ form.body.length }}/2000</span>
           </label>
           <div class="grid grid-cols-2 gap-3">
             <label class="block">
@@ -147,10 +178,17 @@ onMounted(() => {
           </div>
           <label v-if="form.audience === 'dept'" class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">院系</span>
-            <select v-model="form.department_id" class="field">
+            <select
+              v-model="form.department_id"
+              class="field"
+              :class="errors.department_id ? 'field-error' : ''"
+            >
               <option value="">请选择</option>
               <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
             </select>
+            <span v-if="errors.department_id" class="mt-1 block text-[11px] text-red-500">
+              {{ errors.department_id }}
+            </span>
           </label>
           <UiButton block :loading="sending" @click="submit">
             <template #icon><Send class="h-3.5 w-3.5" /></template>

@@ -9,6 +9,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import { api } from '@/lib/api'
 import { schoolState, setSchool } from '@/lib/school'
 import { toast } from '@/lib/toast'
+import { passwordProblem, usernameProblem } from '@shared/validation'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'created'): void }>()
@@ -79,8 +80,33 @@ function validCoord(value: number | string, min: number, max: number): boolean {
   return Number.isFinite(num) && num >= min && num <= max
 }
 
+/** 首任管理员可以留空跳过；一旦填了账号，账号与密码都要合规 */
+function adminProblem(): string {
+  const username = form.admin_username.trim()
+  if (!username && !form.admin_password) return ''
+  if (!username) return '请填写管理员账号，或把密码一并留空以跳过创建'
+  const usernameErr = usernameProblem(username, '管理员账号')
+  if (usernameErr) return usernameErr
+  if (!form.admin_password) return '请设置管理员初始密码，或把账号留空以跳过创建'
+  return passwordProblem(form.admin_password)
+}
+
+/** 报到日期可以留空，但结束不能早于开始 */
+function dateProblem(): string {
+  if (form.report_start && form.report_end && form.report_end < form.report_start) {
+    return '报到结束日期不能早于开始日期'
+  }
+  return ''
+}
+
 const canNext = computed(() => {
-  if (step.value === 0) return form.name.trim().length >= 2 && /^[A-Za-z0-9-]{2,}$/.test(form.code.trim())
+  if (step.value === 0) {
+    return (
+      form.name.trim().length >= 2 &&
+      /^[A-Za-z0-9-]{2,}$/.test(form.code.trim()) &&
+      !dateProblem()
+    )
+  }
   if (step.value === 1) {
     return (
       form.campus_name.trim().length > 0 &&
@@ -89,7 +115,7 @@ const canNext = computed(() => {
     )
   }
   if (step.value === 2) return form.init_mode !== 'clone' || Boolean(form.clone_from_school_id)
-  return true
+  return !adminProblem()
 })
 
 const previewColor = computed(() => form.theme_color || '#1E5EFF')
@@ -108,10 +134,15 @@ watch(
 function next(): void {
   error.value = ''
   if (!canNext.value) {
-    error.value =
-      step.value === 1
-        ? '请填写校区名称与有效的中心经纬度（中国范围内，可在地图软件查询）'
-        : '请先补全当前步骤的必填项'
+    if (step.value === 0) {
+      error.value = dateProblem() || '请填写学校全称（至少 2 字）与学校代码（字母、数字或短横线）'
+    } else if (step.value === 1) {
+      error.value = '请填写校区名称与有效的中心经纬度（中国范围内，可在地图软件查询）'
+    } else if (step.value === 3) {
+      error.value = adminProblem() || '请先补全当前步骤的必填项'
+    } else {
+      error.value = '请先补全当前步骤的必填项'
+    }
     return
   }
   if (step.value < STEPS.length - 1) step.value += 1
@@ -123,6 +154,11 @@ function back(): void {
 }
 
 async function submit(): Promise<void> {
+  const problem = adminProblem()
+  if (problem) {
+    error.value = problem
+    return
+  }
   submitting.value = true
   error.value = ''
   try {
@@ -257,26 +293,26 @@ async function copyPassword(): Promise<void> {
             <div v-if="step === 0" class="grid gap-4 sm:grid-cols-2">
               <label class="block sm:col-span-2">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">学校全称 *</span>
-                <input v-model="form.name" class="field" placeholder="例如：临江理工大学" />
+                <input v-model="form.name" class="field" maxlength="60" placeholder="例如：临江理工大学" />
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">简称</span>
-                <input v-model="form.short_name" class="field" placeholder="例如：临理工" />
+                <input v-model="form.short_name" class="field" maxlength="20" placeholder="例如：临理工" />
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">学校代码 *</span>
-                <input v-model="form.code" class="field num uppercase" placeholder="LJUT" />
+                <input v-model="form.code" class="field num uppercase" maxlength="40" placeholder="LJUT" />
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">主题色</span>
                 <div class="flex items-center gap-2">
                   <input v-model="form.theme_color" type="color" class="h-9 w-12 cursor-pointer rounded-lg border border-paper-line bg-white p-1" />
-                  <input v-model="form.theme_color" class="field num" />
+                  <input v-model="form.theme_color" class="field num" maxlength="9" />
                 </div>
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">迎新热线</span>
-                <input v-model="form.hotline" class="field" placeholder="025-8888 0000" />
+                <input v-model="form.hotline" class="field" maxlength="40" placeholder="025-8888 0000" />
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">报到开始日期</span>
@@ -291,11 +327,11 @@ async function copyPassword(): Promise<void> {
             <div v-else-if="step === 1" class="grid gap-4 sm:grid-cols-2">
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区名称 *</span>
-                <input v-model="form.campus_name" class="field" />
+                <input v-model="form.campus_name" class="field" maxlength="60" />
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区地址</span>
-                <input v-model="form.campus_address" class="field" placeholder="江苏省南京市江宁区…" />
+                <input v-model="form.campus_address" class="field" maxlength="120" placeholder="江苏省南京市江宁区…" />
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区中心经度 *</span>
@@ -355,16 +391,23 @@ async function copyPassword(): Promise<void> {
             <div v-else class="grid gap-4 sm:grid-cols-2">
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">管理员账号</span>
-                <input v-model="form.admin_username" class="field num" placeholder="例如 ljut_admin" />
+                <input v-model="form.admin_username" class="field num" maxlength="64" placeholder="例如 ljut_admin" />
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">初始密码</span>
-                <input v-model="form.admin_password" class="field" placeholder="至少 8 位字母与数字" />
+                <input v-model="form.admin_password" class="field" maxlength="64" placeholder="至少 8 位字母与数字" />
               </label>
               <label class="block sm:col-span-2">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">管理员姓名</span>
-                <input v-model="form.admin_name" class="field" placeholder="例如：临理工迎新管理员" />
+                <input v-model="form.admin_name" class="field" maxlength="40" placeholder="例如：临理工迎新管理员" />
               </label>
+              <p
+                v-if="form.admin_username || form.admin_password"
+                class="text-xs leading-relaxed sm:col-span-2"
+                :class="adminProblem() ? 'text-red-500' : 'text-teal-600'"
+              >
+                {{ adminProblem() || '账号与密码校验通过，创建后密码只显示一次' }}
+              </p>
               <p class="text-xs text-slateish-500 sm:col-span-2">
                 该账号仅能管理本校数据；平台超管后续可在「学校管理」中重置密码或新增账号。
               </p>

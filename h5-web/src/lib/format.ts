@@ -72,6 +72,39 @@ export function truncate(text: string, len = 60): string {
   return truncateText(text, len)
 }
 
+/** 电话号规范化：去掉空格/短横线等，只保留数字与开头的 +，供 tel: 使用。 */
+export function normalizeTel(raw?: string | null): string {
+  const text = String(raw ?? '').trim()
+  if (!text) return ''
+  const digits = text.replace(/[^\d+]/g, '')
+  return digits.replace(/(?!^)\+/g, '')
+}
+
+/** 生成可点击拨号的 tel: 链接；号码非法时返回空串，避免跳转到一个打不开的地址。 */
+export function telHref(raw?: string | null): string {
+  const tel = normalizeTel(raw)
+  return tel.replace(/\D/g, '').length >= 5 ? `tel:${tel}` : ''
+}
+
+/** 手机号打码展示：138****8000。 */
+export function maskPhone(raw?: string | null): string {
+  const tel = normalizeTel(raw)
+  if (tel.length !== 11) return raw || ''
+  return `${tel.slice(0, 3)}****${tel.slice(-4)}`
+}
+
+/** 取手机号数字（去掉 +86 前缀，最多 11 位），用于输入框实时收敛。 */
+export function toMobileDigits(raw?: string | null): string {
+  let digits = normalizeTel(raw).replace(/\D/g, '')
+  if (digits.length >= 13 && digits.startsWith('86')) digits = digits.slice(2)
+  return digits.slice(0, 11)
+}
+
+/** 中国大陆手机号：11 位、1 开头、第二位 3-9。 */
+export function isMobile(raw?: string | null): boolean {
+  return /^1[3-9]\d{9}$/.test(toMobileDigits(raw))
+}
+
 /** 高德导航 URI（H5 唤起 App / 网页导航） */
 export function amapNavUrl(point: { longitude: number; latitude: number; name: string }, mode = 'walk'): string {
   return `https://uri.amap.com/navigation?to=${point.longitude},${point.latitude},${encodeURIComponent(

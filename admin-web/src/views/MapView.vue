@@ -58,20 +58,20 @@ const dragOrigins = new Map<string, { longitude: number; latitude: number }>()
 const categoryOptions = Object.entries(POINT_CATEGORY).map(([value, label]) => ({ label, value }))
 
 const pointFields: FieldSpec[] = [
-  { key: 'name', label: '点位名称', required: true, span: 8 },
+  { key: 'name', label: '点位名称', required: true, span: 8, maxLength: 60 },
   { key: 'category', label: '分类', type: 'select', options: categoryOptions, span: 4 },
-  { key: 'longitude', label: '经度', type: 'number', step: 0.000001, span: 6, required: true },
-  { key: 'latitude', label: '纬度', type: 'number', step: 0.000001, span: 6, required: true },
-  { key: 'address', label: '位置描述', span: 12 },
-  { key: 'open_time', label: '开放时间', span: 6 },
-  { key: 'phone', label: '联系电话', span: 6 },
-  { key: 'description', label: '图文说明', type: 'textarea', rows: 3, span: 12 },
+  { key: 'longitude', label: '经度', type: 'number', step: 0.000001, span: 6, required: true, format: 'longitude' },
+  { key: 'latitude', label: '纬度', type: 'number', step: 0.000001, span: 6, required: true, format: 'latitude' },
+  { key: 'address', label: '位置描述', span: 12, maxLength: 120 },
+  { key: 'open_time', label: '开放时间', span: 6, maxLength: 60 },
+  { key: 'phone', label: '联系电话', span: 6, format: 'mobile' },
+  { key: 'description', label: '图文说明', type: 'textarea', rows: 3, span: 12, maxLength: 1000 },
   { key: 'is_key_point', label: '重点标注', type: 'switch', span: 6 },
   { key: 'is_public', label: '对新生可见', type: 'switch', span: 6 },
 ]
 
 const routeFields = computed<FieldSpec[]>(() => [
-  { key: 'name', label: '路线名称', required: true, span: 12 },
+  { key: 'name', label: '路线名称', required: true, span: 12, maxLength: 60 },
   {
     key: 'route_type',
     label: '通行方式',
@@ -84,7 +84,7 @@ const routeFields = computed<FieldSpec[]>(() => [
       { label: '驾车', value: 'drive' },
     ],
   },
-  { key: 'sort_order', label: '排序', type: 'number', span: 6 },
+  { key: 'sort_order', label: '排序', type: 'number', span: 6, min: 0, max: 9999, integer: true },
   {
     key: 'from_point_id',
     label: '起点',
@@ -101,13 +101,20 @@ const routeFields = computed<FieldSpec[]>(() => [
     span: 6,
     options: points.value.map((p) => ({ label: p.name, value: p.id })),
   },
-  { key: 'description', label: '路线说明', type: 'textarea', rows: 2, span: 12 },
+  { key: 'description', label: '路线说明', type: 'textarea', rows: 2, span: 12, maxLength: 500 },
   { key: 'is_recommended', label: '设为推荐路线', type: 'switch', span: 6 },
   { key: 'is_active', label: '启用', type: 'switch', span: 6 },
 ])
 
-const filteredPoints = computed(() => {
-  const k = keyword.value.trim()
+/** 同一条路线的起终点不能相同，否则后端会算出 0 距离 */
+function validateRoute(form: Record<string, unknown>): Record<string, string> {
+  if (form.from_point_id && form.from_point_id === form.to_point_id) {
+    return { to_point_id: '终点不能与起点相同' }
+  }
+  return {}
+}
+
+const filteredPoints = computed(() => {  const k = keyword.value.trim()
   if (!k) return points.value
   return points.value.filter((p) => p.name.includes(k) || (p.address || '').includes(k))
 })
@@ -670,6 +677,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       :initial="routeDraft"
       :submitting="submitting"
       :server-errors="routeErrors"
+      :cross-validate="validateRoute"
       @submit="saveRoute"
     />
 
@@ -680,15 +688,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </p>
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">地图服务 Key（JS API）</span>
-          <input v-model="keyDraft.js_key" class="field font-mono text-[12px]" placeholder="由信息中心提供" />
+          <input v-model="keyDraft.js_key" class="field font-mono text-[12px]" maxlength="120" placeholder="由信息中心提供" />
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">安全密钥</span>
-          <input v-model="keyDraft.security_code" class="field font-mono text-[12px]" placeholder="与 Key 配套，由信息中心提供" />
+          <input v-model="keyDraft.security_code" class="field font-mono text-[12px]" maxlength="120" placeholder="与 Key 配套，由信息中心提供" />
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">路线计算 Key（可选）</span>
-          <input v-model="keyDraft.web_key" class="field font-mono text-[12px]" placeholder="留空则由系统本地估算距离" />
+          <input v-model="keyDraft.web_key" class="field font-mono text-[12px]" maxlength="120" placeholder="留空则由系统本地估算距离" />
         </label>
         <p class="rounded-lg bg-paper-soft px-3 py-2 text-[12px] leading-relaxed text-slateish-500">
           未配置时系统使用等比投影示意图，仍可完成点位录入与路线校对；配置后自动切换为高德真实地图。

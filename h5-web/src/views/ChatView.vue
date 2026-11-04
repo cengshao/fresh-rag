@@ -66,6 +66,10 @@ function rememberRecent(question: string): void {
 async function send(text?: string): Promise<void> {
   const question = (text ?? input.value).trim()
   if (!question || sending.value) return
+  if (question.length > 500) {
+    pushToast('问题太长了', '单次提问请控制在 500 字以内', 'error')
+    return
+  }
   input.value = ''
   sending.value = true
   rememberRecent(question)
@@ -360,6 +364,7 @@ onBeforeUnmount(() => {
       <form class="pill items-end" @submit.prevent="send()">
         <input
           v-model="input"
+          maxlength="500"
           placeholder="输入你的问题，例如：学费怎么交"
           enterkeyhint="send"
           class="min-w-0 flex-1 bg-transparent py-1.5 text-[13px] text-ink-800 outline-none placeholder:text-muted-400"

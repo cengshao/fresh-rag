@@ -10,6 +10,7 @@ import {
   fetchConsent, fetchSchools, lastSchoolId, loginStudent, rememberSchool, reportError,
   type ConsentDoc, type SchoolBrief,
 } from '@/lib/store'
+import { validateStudentLogin, type FormErrors } from '@/lib/validate'
 
 const router = useRouter()
 const route = useRoute()
@@ -23,6 +24,14 @@ const consent = ref(true)
 const showPwd = ref(false)
 const loading = ref(false)
 const error = ref('')
+const fieldErrors = ref<FormErrors>({})
+
+function clearError(key: string): void {
+  if (!fieldErrors.value[key]) return
+  const next = { ...fieldErrors.value }
+  delete next[key]
+  fieldErrors.value = next
+}
 
 const themeColor = computed(() => selected.value?.theme_color || '#1E5EFF')
 const profile = ref<{ welcome_text: string; report_start: string; hotline: string } | null>(null)
@@ -80,25 +89,32 @@ onMounted(async () => {
   }
 })
 
+/** 只接受站内相对路径，避免 redirect 参数把新生带到站外 */
+function safeRedirect(raw: unknown): string {
+  const value = typeof raw === 'string' ? raw : ''
+  if (!value.startsWith('/') || value.startsWith('//')) return ''
+  return value
+}
+
 async function submit(): Promise<void> {
   error.value = ''
-  if (!selected.value) {
-    error.value = '请先选择你就读的学校'
+  const problems = validateStudentLogin({
+    schoolId: selected.value?.id || '',
+    studentNo: studentNo.value,
+    password: password.value,
+    consent: consent.value,
+  })
+  fieldErrors.value = problems
+  if (problems.schoolId) {
+    error.value = problems.schoolId
     pickerOpen.value = true
     return
   }
-  if (!studentNo.value.trim() || !password.value) {
-    error.value = '请输入学号与密码'
-    return
-  }
-  if (!consent.value) {
-    error.value = '请先阅读并同意个人信息处理告知'
-    return
-  }
+  if (problems.studentNo || problems.password || problems.consent) return
   loading.value = true
   try {
     const { mustChangePassword } = await loginStudent(
-      selected.value.id,
+      selected.value!.id,
       studentNo.value.trim(),
       password.value,
       consentDoc.value?.version || '',
@@ -107,7 +123,7 @@ async function submit(): Promise<void> {
       await router.replace({ path: '/password', query: { first: '1' } })
       return
     }
-    await router.replace((route.query.redirect as string) || '/')
+    await router.replace(safeRedirect(route.query.redirect) || '/')
   } catch (err) {
     error.value = err instanceof Error ? err.message : '登录失败'
     reportError(err, '登录失败')
@@ -193,12 +209,18 @@ async function submit(): Promise<void> {
               <input
                 v-model="studentNo"
                 type="text"
-                inputmode="numeric"
+                maxlength="40"
                 class="field pl-11"
+                :class="fieldErrors.studentNo ? 'field-error' : ''"
                 placeholder="请输入录取通知书上的学号"
                 autocomplete="username"
+                :aria-invalid="Boolean(fieldErrors.studentNo)"
+                @input="clearError('studentNo')"
               />
             </div>
+            <span v-if="fieldErrors.studentNo" class="mt-1 block text-[11px] text-red-500">
+              {{ fieldErrors.studentNo }}
+            </span>
           </label>
 
           <label class="block">
@@ -208,9 +230,13 @@ async function submit(): Promise<void> {
               <input
                 v-model="password"
                 :type="showPwd ? 'text' : 'password'"
+                maxlength="64"
                 class="field pl-11 pr-11"
+                :class="fieldErrors.password ? 'field-error' : ''"
                 placeholder="请输入登录密码"
                 autocomplete="current-password"
+                :aria-invalid="Boolean(fieldErrors.password)"
+                @input="clearError('password')"
               />
               <button
                 type="button"
@@ -220,10 +246,13 @@ async function submit(): Promise<void> {
                 <component :is="showPwd ? EyeOff : Eye" class="h-[18px] w-[18px]" />
               </button>
             </div>
+            <span v-if="fieldErrors.password" class="mt-1 block text-[11px] text-red-500">
+              {{ fieldErrors.password }}
+            </span>
           </label>
 
           <label class="flex items-start gap-2 pt-0.5">
-            <input v-model="consent" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-line text-brand-500" />
+            <input v-model="consent" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-line text-brand-500" @change="clearError('consent')" />
             <span class="text-[11px] leading-relaxed text-muted-500">
               我已阅读并同意
               <button type="button" class="text-brand-600 underline" @click="consentOpen = true">
@@ -233,6 +262,7 @@ async function submit(): Promise<void> {
               ，同意学校为办理报到采集身份证号、联系方式等必要信息。
             </span>
           </label>
+          <p v-if="fieldErrors.consent" class="-mt-1 text-[11px] text-red-500">{{ fieldErrors.consent }}</p>
 
           <div v-if="error" class="rounded-lg bg-red-50 px-3 py-2">
             <p class="text-[12px] leading-relaxed text-red-600">{{ error }}</p>

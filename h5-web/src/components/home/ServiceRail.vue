@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 生活服务横滑卡：食堂、校医院、热线、地图导航。 */
+/** 生活服务横滑卡：食堂、校医院、热线、缴费说明。 */
 import type { Component } from 'vue'
 
 export interface RailItem {
@@ -8,15 +8,12 @@ export interface RailItem {
   hint: string
   icon: Component
   hue: string
+  /** 有站内路由时直接跳转；没有则回抛 select 由父组件处理（如弹层） */
   to?: string
-  href?: string
 }
 
 defineProps<{ items: RailItem[] }>()
-
-function open(item: RailItem): void {
-  if (item.href) window.location.href = item.href
-}
+const emit = defineEmits<{ (e: 'select', item: RailItem): void }>()
 </script>
 
 <template>
@@ -28,36 +25,36 @@ function open(item: RailItem): void {
       </div>
 
       <div class="no-scrollbar -mx-1 mt-2.5 flex gap-1 overflow-x-auto px-1">
-        <RouterLink
-          v-for="item in items.filter((i) => i.to)"
-          :key="item.key"
-          :to="item.to!"
-          class="tap flex w-[68px] shrink-0 flex-col items-center gap-1 py-1"
-        >
-          <span
-            class="grid h-10 w-10 place-items-center rounded-full text-white"
-            :style="{ background: `linear-gradient(145deg, ${item.hue}, ${item.hue}b3)` }"
+        <template v-for="item in items" :key="item.key">
+          <RouterLink
+            v-if="item.to"
+            :to="item.to"
+            class="tap flex w-[68px] shrink-0 flex-col items-center gap-1 py-1"
           >
-            <component :is="item.icon" class="h-[17px] w-[17px]" :stroke-width="2" />
-          </span>
-          <span class="text-[10.5px] text-ink-800">{{ item.label }}</span>
-        </RouterLink>
+            <span
+              class="grid h-10 w-10 place-items-center rounded-full text-white"
+              :style="{ background: `linear-gradient(145deg, ${item.hue}, ${item.hue}b3)` }"
+            >
+              <component :is="item.icon" class="h-[17px] w-[17px]" :stroke-width="2" />
+            </span>
+            <span class="text-[10.5px] text-ink-800">{{ item.label }}</span>
+          </RouterLink>
 
-        <a
-          v-for="item in items.filter((i) => i.href)"
-          :key="item.key"
-          :href="item.href"
-          class="tap flex w-[68px] shrink-0 flex-col items-center gap-1 py-1"
-          @click.prevent="open(item)"
-        >
-          <span
-            class="grid h-10 w-10 place-items-center rounded-full text-white"
-            :style="{ background: `linear-gradient(145deg, ${item.hue}, ${item.hue}b3)` }"
+          <button
+            v-else
+            type="button"
+            class="tap flex w-[68px] shrink-0 flex-col items-center gap-1 py-1"
+            @click="emit('select', item)"
           >
-            <component :is="item.icon" class="h-[17px] w-[17px]" :stroke-width="2" />
-          </span>
-          <span class="text-[10.5px] text-ink-800">{{ item.label }}</span>
-        </a>
+            <span
+              class="grid h-10 w-10 place-items-center rounded-full text-white"
+              :style="{ background: `linear-gradient(145deg, ${item.hue}, ${item.hue}b3)` }"
+            >
+              <component :is="item.icon" class="h-[17px] w-[17px]" :stroke-width="2" />
+            </span>
+            <span class="text-[10.5px] text-ink-800">{{ item.label }}</span>
+          </button>
+        </template>
       </div>
     </div>
   </section>

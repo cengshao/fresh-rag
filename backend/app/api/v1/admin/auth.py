@@ -72,7 +72,21 @@ async def login(
         f"login:{account_key}", settings.LOGIN_RATE_LIMIT_PER_MINUTE
     ):
         raise RateLimitError("登录尝试过于频繁，请稍后再试")
-    user = await authenticate_admin(db, payload.username, payload.password)
+    try:
+        user = await authenticate_admin(db, payload.username, payload.password)
+    except AuthError as exc:
+        # 失败登录也要留痕：暴力破解与误操作排查都依赖这条记录
+        await log_action(
+            db,
+            action="login_failed",
+            module="auth",
+            target=payload.username,
+            detail={"reason": exc.message},
+            request=request,
+            success=False,
+        )
+        await db.commit()
+        raise
     user.last_login_ip = client_ip(request)
     school = await school_brief(db, user.school_id)
     await log_action(

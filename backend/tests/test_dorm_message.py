@@ -40,6 +40,23 @@ async def _new_student(client, admin_headers, gender: str = "女") -> tuple[dict
     return {"Authorization": f"Bearer {login.json()['access_token']}"}, res.json()
 
 
+async def _complete_info_step(client, headers: dict) -> None:
+    """选床位受前置环节约束，测试里先把「信息确认」走完。"""
+    flow = (await client.get("/api/v1/student/flow", headers=headers)).json()["items"]
+    node = next(i for i in flow if i["node_type"] == "form")
+    form = {
+        f["key"]: ("13800138000" if f.get("type") == "phone" else "测试")
+        for f in node["form_fields"]
+        if f.get("required")
+    }
+    res = await client.post(
+        f"/api/v1/student/flow/{node['node_id']}/submit",
+        headers=headers,
+        json={"form_data": form},
+    )
+    assert res.status_code == 200, res.text
+
+
 async def test_seed_and_list_beds(client, admin_headers):
     seeded = await client.post("/api/v1/admin/dorm/seed", headers=admin_headers)
     assert seeded.status_code == 200
@@ -49,6 +66,7 @@ async def test_seed_and_list_beds(client, admin_headers):
 
 async def test_student_lock_and_confirm(client, admin_headers):
     sh, _ = await _new_student(client, admin_headers, "女")
+    await _complete_info_step(client, sh)
     opts = (await client.get("/api/v1/student/dorm/options", headers=sh)).json()
     assert opts["buildings"], "应至少有一栋可选宿舍楼"
 
@@ -67,6 +85,7 @@ async def test_student_lock_and_confirm(client, admin_headers):
 
     # 锁位后同一床位不能被第二个人选
     sh2, _ = await _new_student(client, admin_headers, "女")
+    await _complete_info_step(client, sh2)
     again = await client.post(f"/api/v1/student/dorm/beds/{free_bed['id']}/lock", headers=sh2)
     assert again.status_code == 409
 

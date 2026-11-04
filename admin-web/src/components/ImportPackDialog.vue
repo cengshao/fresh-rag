@@ -10,6 +10,7 @@ import {
   validationHint, type PackImportResponse, type PackResult,
 } from '@/lib/pack'
 import { reportError, toast } from '@/lib/toast'
+import { passwordProblem } from '@shared/validation'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{
@@ -64,6 +65,14 @@ function applyFile(picked: File | null): void {
     toast.error('只支持 .zip 数据包')
     return
   }
+  if (picked.size > 200 * 1024 * 1024) {
+    toast.error('数据包过大', '单个 zip 不能超过 200MB')
+    return
+  }
+  if (!picked.size) {
+    toast.error('文件是空的', '请重新导出数据包')
+    return
+  }
   file.value = picked
   phase.value = 'pick'
   response.value = null
@@ -89,6 +98,13 @@ async function run(dryRun: boolean): Promise<void> {
   if (!file.value) {
     toast.error('请先选择 zip 数据包')
     return
+  }
+  if (adminPassword.value.trim()) {
+    const problem = passwordProblem(adminPassword.value)
+    if (problem) {
+      toast.error('管理员初始密码不合规', problem)
+      return
+    }
   }
   const form = new FormData()
   form.append('file', file.value)
@@ -172,6 +188,7 @@ function rowTone(item: PackResult): string {
           <input
             v-model="adminPassword"
             class="field py-1 text-[12px]"
+            maxlength="64"
             placeholder="留空则随机生成"
             autocomplete="new-password"
           />

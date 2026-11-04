@@ -1,5 +1,7 @@
 /** 前端通用类型：表单字段与表格列描述。 */
 
+import type { FieldFormat } from '@shared/validation'
+
 export type FieldType =
   | 'text'
   | 'textarea'
@@ -33,6 +35,17 @@ export interface FieldSpec {
   step?: number
   suffix?: string
   disabled?: boolean
+  /** 语义格式：手机号、邮箱、账号、编码等，校验与输入法提示一并生效 */
+  format?: FieldFormat
+  /** 文本最大长度；未声明时按控件类型取默认上限 */
+  maxLength?: number
+  minLength?: number
+  /** 正则（字符串形式，便于在 spec 里声明），与 patternMessage 配套 */
+  pattern?: string
+  patternMessage?: string
+  /** number 类型专用：是否必须为整数 */
+  integer?: boolean
+  inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'decimal' | 'url'
   /** 技术参数，默认折叠在“高级设置”里，避免非技术用户误填 */
   advanced?: boolean
   /** type=image 时传给后端的上传用途：logo | cover | base_map */

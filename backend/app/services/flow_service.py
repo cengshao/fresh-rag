@@ -193,6 +193,7 @@ async def build_progress(db: AsyncSession, student: Student) -> ProgressOverview
 
     deps: dict[uuid.UUID, list[str]] = {}
     code_by_id = {n.id: n.code for n in nodes}
+    name_by_code = {n.code: n.name for n in nodes}
     dep_rows = (
         await db.execute(
             select(FlowNodeDependency).where(
@@ -201,7 +202,11 @@ async def build_progress(db: AsyncSession, student: Student) -> ProgressOverview
         )
     ).scalars().all()
     for d in dep_rows:
-        deps.setdefault(d.node_id, []).append(code_by_id.get(d.depends_on_node_id, ""))
+        code = code_by_id.get(d.depends_on_node_id)
+        # 依赖指向的节点已不在当前模板（历史版本遗留的孤儿依赖）时直接忽略，
+        # 否则 status_by_code.get("") 永远不是已完成，该环节会被永久锁死。
+        if code:
+            deps.setdefault(d.node_id, []).append(code)
 
     point_ids = [n.checkin_point_id for n in nodes if n.checkin_point_id]
     point_names: dict[uuid.UUID, str] = {}
@@ -228,6 +233,8 @@ async def build_progress(db: AsyncSession, student: Student) -> ProgressOverview
             for code in deps.get(node.id, [])
             if status_by_code.get(code) not in DONE_STATUSES
         ]
+        # blocked_by 面向展示，返回中文环节名；blocked_by_codes 供逻辑判断
+        blocked_names = [name_by_code.get(code, code) for code in blocked]
         can_submit = (
             not blocked
             and status in ("pending", "in_progress", "rejected")
@@ -255,7 +262,8 @@ async def build_progress(db: AsyncSession, student: Student) -> ProgressOverview
                 checkin_point_id=node.checkin_point_id,
                 checkin_point_name=point_names.get(node.checkin_point_id, "") if node.checkin_point_id else "",
                 estimated_minutes=node.estimated_minutes,
-                blocked_by=blocked,
+                blocked_by=blocked_names,
+                blocked_by_codes=blocked,
                 can_submit=can_submit,
                 submitted_at=prog.submitted_at if prog else None,
                 verified_at=prog.verified_at if prog else None,
@@ -277,6 +285,31 @@ async def build_progress(db: AsyncSession, student: Student) -> ProgressOverview
         current_node_id=current_node_id,
         items=items,
     )
+
+
+DORM_NODE_CODES = ("dorm", "dorm_confirm", "dormitory", "dormitory_confirm", "bed")
+
+
+async def node_unlock_state(
+    db: AsyncSession,
+    student: Student,
+    node_codes: tuple[str, ...] = DORM_NODE_CODES,
+    keyword: str = "宿舍",
+) -> tuple[bool, str]:
+    """判断流程之外的业务入口（如线上选床）是否已解锁。
+
+    返回 ``(是否解锁, 未解锁原因)``。模板中没有对应环节时视为不限制，
+    避免学校关闭该环节后新生反而无法选床。
+    """
+    overview = await build_progress(db, student)
+    item = next((i for i in overview.items if i.code in node_codes), None)
+    if item is None and keyword:
+        item = next((i for i in overview.items if keyword in (i.name or "")), None)
+    if item is None:
+        return True, ""
+    if item.blocked_by:
+        return False, f"请先完成「{'」「'.join(item.blocked_by)}」，再来选择宿舍床位"
+    return True, ""
 
 
 async def refresh_student_percent(db: AsyncSession, student: Student) -> int:

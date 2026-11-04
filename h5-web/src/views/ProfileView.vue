@@ -7,6 +7,7 @@ import {
 } from 'lucide-vue-next'
 import { api } from '@/lib/api'
 import { loadMe, logoutStudent, pushToast, reportError, session } from '@/lib/store'
+import { firstError, hasError, validatePasswordChange, type FormErrors } from '@/lib/validate'
 
 interface ProfileData {
   id: string
@@ -36,7 +37,16 @@ const loading = ref(true)
 const pwdOpen = ref(false)
 const oldPwd = ref('')
 const newPwd = ref('')
+const confirmPwd = ref('')
 const saving = ref(false)
+const pwdErrors = ref<FormErrors>({})
+
+function clearPwdError(key: string): void {
+  if (!pwdErrors.value[key]) return
+  const next = { ...pwdErrors.value }
+  delete next[key]
+  pwdErrors.value = next
+}
 
 const me = computed(() => session.me)
 
@@ -63,8 +73,10 @@ async function load(): Promise<void> {
 }
 
 async function changePassword(): Promise<void> {
-  if (newPwd.value.length < 8) {
-    pushToast('新密码至少 8 位', undefined, 'error')
+  const problems = validatePasswordChange(oldPwd.value, newPwd.value, confirmPwd.value)
+  pwdErrors.value = problems
+  if (hasError(problems)) {
+    pushToast(firstError(problems), undefined, 'error')
     return
   }
   saving.value = true
@@ -77,6 +89,8 @@ async function changePassword(): Promise<void> {
     pwdOpen.value = false
     oldPwd.value = ''
     newPwd.value = ''
+    confirmPwd.value = ''
+    pwdErrors.value = {}
   } catch (err) {
     reportError(err, '修改密码失败')
   } finally {
@@ -190,7 +204,7 @@ onMounted(load)
     <!-- 操作 -->
     <section class="mt-4 px-4">
       <div class="card divide-y divide-paper-line/70">
-        <button class="flex w-full items-center gap-3 px-4 py-3.5" @click="pwdOpen = true">
+        <button class="flex w-full items-center gap-3 px-4 py-3.5" @click="pwdOpen = true; pwdErrors = {}">
           <KeyRound class="h-4 w-4 text-muted-400" />
           <span class="flex-1 text-left text-[12.5px] text-ink-800">修改登录密码</span>
           <ChevronRight class="h-4 w-4 text-muted-300" />
@@ -246,8 +260,45 @@ onMounted(load)
               </button>
             </div>
             <div class="space-y-3">
-              <input v-model="oldPwd" type="password" class="field" placeholder="当前密码" />
-              <input v-model="newPwd" type="password" class="field" placeholder="新密码（至少 8 位，含字母与数字）" />
+              <div>
+                <input
+                  v-model="oldPwd"
+                  type="password"
+                  maxlength="64"
+                  class="field"
+                  :class="pwdErrors.oldPassword ? 'field-error' : ''"
+                  placeholder="当前密码"
+                  autocomplete="current-password"
+                  @input="clearPwdError('oldPassword')"
+                />
+                <span v-if="pwdErrors.oldPassword" class="mt-1 block text-[11px] text-red-500">{{ pwdErrors.oldPassword }}</span>
+              </div>
+              <div>
+                <input
+                  v-model="newPwd"
+                  type="password"
+                  maxlength="64"
+                  class="field"
+                  :class="pwdErrors.newPassword ? 'field-error' : ''"
+                  placeholder="新密码（至少 8 位，含字母与数字）"
+                  autocomplete="new-password"
+                  @input="clearPwdError('newPassword')"
+                />
+                <span v-if="pwdErrors.newPassword" class="mt-1 block text-[11px] text-red-500">{{ pwdErrors.newPassword }}</span>
+              </div>
+              <div>
+                <input
+                  v-model="confirmPwd"
+                  type="password"
+                  maxlength="64"
+                  class="field"
+                  :class="pwdErrors.confirm ? 'field-error' : ''"
+                  placeholder="再次输入新密码"
+                  autocomplete="new-password"
+                  @input="clearPwdError('confirm')"
+                />
+                <span v-if="pwdErrors.confirm" class="mt-1 block text-[11px] text-red-500">{{ pwdErrors.confirm }}</span>
+              </div>
             </div>
             <button class="btn-primary mt-4" :disabled="saving" @click="changePassword">
               {{ saving ? '提交中…' : '确认修改' }}

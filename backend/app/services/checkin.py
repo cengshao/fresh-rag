@@ -93,15 +93,17 @@ async def _pending_nodes(db: AsyncSession, student: Student) -> list[dict]:
     if not rows:
         return []
     dep_map: dict[uuid.UUID, list[str]] = {}
+    dep_names: dict[str, str] = {}
     dep_rows = (
         await db.execute(
-            select(FlowNodeDependency.node_id, FlowNode.code)
+            select(FlowNodeDependency.node_id, FlowNode.code, FlowNode.name)
             .join(FlowNode, FlowNode.id == FlowNodeDependency.depends_on_node_id)
             .where(FlowNode.template_id == template_id)
         )
     ).all()
-    for node_id, dep_code in dep_rows:
+    for node_id, dep_code, dep_name in dep_rows:
         dep_map.setdefault(node_id, []).append(dep_code)
+        dep_names[dep_code] = dep_name
 
     done_codes = {node.code for prog, node in rows if prog.status in ("verified", "completed")}
     items: list[dict] = []
@@ -119,7 +121,9 @@ async def _pending_nodes(db: AsyncSession, student: Student) -> list[dict]:
                 "can_confirm": node.need_verify and not blocked and (
                     prog.status == "submitted" or node.node_type in ("verify", "offline")
                 ),
-                "blocked_by": blocked,
+                # 前端直接展示中文环节名，blocked_by_codes 仅保留给需要的逻辑判断
+                "blocked_by": [dep_names.get(c, c) for c in blocked],
+                "blocked_by_codes": blocked,
             }
         )
     return items

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { api } from '@/lib/api'
 import { reportError, toast } from '@/lib/toast'
+import { fieldMaxLength } from '@/lib/validation'
 import type { FieldSpec } from '@/lib/types'
 
 const props = defineProps<{
@@ -10,9 +11,31 @@ const props = defineProps<{
   error?: string
 }>()
 
-const emit = defineEmits<{ 'update:modelValue': [value: unknown] }>()
+const emit = defineEmits<{
+  'update:modelValue': [value: unknown]
+  blur: []
+}>()
 
 const type = computed(() => props.field.type || 'text')
+const maxLength = computed(() => fieldMaxLength(props.field))
+const inputMode = computed(() => {
+  if (props.field.inputMode) return props.field.inputMode
+  switch (props.field.format) {
+    case 'mobile':
+      return 'tel'
+    case 'email':
+      return 'email'
+    case 'url':
+      return 'url'
+    case 'longitude':
+    case 'latitude':
+      return 'decimal'
+    case 'studentNo':
+      return 'text'
+    default:
+      return type.value === 'number' ? 'decimal' : undefined
+  }
+})
 const tagText = computed({
   get: () => (Array.isArray(props.modelValue) ? (props.modelValue as string[]).join('、') : ''),
   set: (v: string) =>
@@ -79,10 +102,13 @@ async function onImagePicked(event: Event): Promise<void> {
       v-if="type === 'textarea'"
       :value="(modelValue as string) ?? ''"
       :rows="field.rows || 4"
+      :maxlength="maxLength"
       :placeholder="field.placeholder || `请输入${field.label}`"
       class="field resize-y leading-relaxed"
       :class="error ? 'field-error' : ''"
+      :aria-invalid="Boolean(error)"
       @input="update(($event.target as HTMLTextAreaElement).value)"
+      @blur="emit('blur')"
     />
 
     <select
@@ -90,7 +116,9 @@ async function onImagePicked(event: Event): Promise<void> {
       :value="(modelValue as string) ?? ''"
       class="field cursor-pointer appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2364748B%22 stroke-width=%222%22><path d=%22M6 9l6 6 6-6%22/></svg>')] bg-[right_0.75rem_center] bg-no-repeat pr-9"
       :class="error ? 'field-error' : ''"
+      :aria-invalid="Boolean(error)"
       @change="update(($event.target as HTMLSelectElement).value)"
+      @blur="emit('blur')"
     >
       <option value="" disabled>{{ field.placeholder || `请选择${field.label}` }}</option>
       <option v-for="opt in field.options || []" :key="String(opt.value)" :value="opt.value">
@@ -121,8 +149,11 @@ async function onImagePicked(event: Event): Promise<void> {
         v-model="tagText"
         type="text"
         class="field pr-12"
+        :maxlength="maxLength"
         :placeholder="field.placeholder || '多个值用顿号分隔'"
         :class="error ? 'field-error' : ''"
+        :aria-invalid="Boolean(error)"
+        @blur="emit('blur')"
       />
       <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slateish-500">
         {{ Array.isArray(modelValue) ? (modelValue as string[]).length : 0 }} 项
@@ -139,7 +170,10 @@ async function onImagePicked(event: Event): Promise<void> {
       <input
         :value="(modelValue as string) || '#1E5EFF'"
         class="field"
+        maxlength="9"
+        :aria-invalid="Boolean(error)"
         @input="update(($event.target as HTMLInputElement).value)"
+        @blur="emit('blur')"
       />
     </div>
 
@@ -149,8 +183,11 @@ async function onImagePicked(event: Event): Promise<void> {
           :value="(modelValue as string) ?? ''"
           class="field"
           :class="error ? 'field-error' : ''"
+          maxlength="500"
           :placeholder="field.placeholder || 'https://... 或点击右侧上传'"
+          :aria-invalid="Boolean(error)"
           @input="update(($event.target as HTMLInputElement).value)"
+          @blur="emit('blur')"
         />
         <button
           type="button"
@@ -183,8 +220,11 @@ async function onImagePicked(event: Event): Promise<void> {
         :min="field.min"
         :max="field.max"
         :step="field.step"
+        :maxlength="type === 'number' || type === 'date' ? undefined : maxLength"
+        :inputmode="inputMode"
         :placeholder="field.placeholder || `请输入${field.label}`"
         :disabled="field.disabled"
+        :aria-invalid="Boolean(error)"
         class="field"
         :class="[error ? 'field-error' : '', field.suffix ? 'pr-14' : '']"
         @input="
@@ -196,6 +236,7 @@ async function onImagePicked(event: Event): Promise<void> {
               : ($event.target as HTMLInputElement).value,
           )
         "
+        @blur="emit('blur')"
       />
       <span
         v-if="field.suffix"

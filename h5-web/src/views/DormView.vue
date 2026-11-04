@@ -32,6 +32,9 @@ interface Building {
 interface Options {
   buildings: Building[]
   my_bed: { bed_id: string; building_name: string; room_no: string; bed_no: string } | null
+  /** 前置环节未完成时后端返回 locked，选床入口需要先回到流程 */
+  locked?: boolean
+  lock_reason?: string
 }
 
 const router = useRouter()
@@ -96,8 +99,20 @@ onMounted(load)
     </header>
 
     <div class="px-4 pt-3">
+      <!-- 前置环节未完成：先回去办流程，不给床表 -->
+      <section v-if="data?.locked" class="card mt-1 p-6 text-center">
+        <span class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-amber-50 text-amber-600">
+          <Lock class="h-5 w-5" />
+        </span>
+        <p class="mt-3 text-[14px] font-semibold text-ink-900">还没到选床位的时候</p>
+        <p class="mt-1.5 text-[11.5px] leading-relaxed text-muted-600">
+          {{ data.lock_reason || '请先完成报到流程中的前置环节，再来选择宿舍床位。' }}
+        </p>
+        <button class="btn-primary mt-4" @click="router.push('/flow')">去完成前置环节</button>
+      </section>
+
       <!-- 已分配 -->
-      <section v-if="data?.my_bed" class="card flex items-center gap-3 p-4">
+      <section v-if="!data?.locked && data?.my_bed" class="card flex items-center gap-3 p-4">
         <span class="grid h-11 w-11 place-items-center rounded-xl bg-teal-50 text-teal-600">
           <BedDouble class="h-5 w-5" />
         </span>
@@ -110,7 +125,10 @@ onMounted(load)
         <span class="tag ml-auto bg-teal-50 text-teal-700">已入住</span>
       </section>
 
-      <p v-else class="rounded-xl bg-amber-50 px-3 py-2.5 text-[11.5px] leading-relaxed text-amber-700">
+      <p
+        v-else-if="!data?.locked"
+        class="rounded-xl bg-amber-50 px-3 py-2.5 text-[11.5px] leading-relaxed text-amber-700"
+      >
         床位先到先得，选中后为你锁定 15 分钟，超时自动释放。分配后可联系辅导员调整。
       </p>
 
@@ -178,7 +196,7 @@ onMounted(load)
       </section>
 
       <p v-if="loading" class="mt-6 text-center text-[12px] text-muted-400">加载中…</p>
-      <p v-else-if="!data?.buildings.length" class="mt-8 text-center text-[12px] text-muted-400">
+      <p v-else-if="!data?.buildings.length && !data?.locked" class="mt-8 text-center text-[12px] text-muted-400">
         学校暂未开放线上选床，请到报到点由老师分配
       </p>
     </div>

@@ -5,9 +5,18 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Train } from 'lucide-vue-next'
 import { api } from '@/lib/api'
 import { pushToast, reportError } from '@/lib/store'
+import { firstError, hasError, validateArrival, type FormErrors } from '@/lib/validate'
 
 const router = useRouter()
 const saving = ref(false)
+const fieldErrors = ref<FormErrors>({})
+
+function clearError(key: string): void {
+  if (!fieldErrors.value[key]) return
+  const next = { ...fieldErrors.value }
+  delete next[key]
+  fieldErrors.value = next
+}
 const form = reactive({
   arrive_at: '',
   transport_type: 'train',
@@ -40,14 +49,25 @@ async function load(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-  if (!form.arrive_at) {
-    pushToast('请选择到站时间', '接站安排需要准确时间', 'error')
+  const problems = validateArrival({
+    arriveAt: form.arrive_at,
+    transportNo: form.transport_no,
+    station: form.station,
+    companions: form.companions,
+    note: form.note,
+  })
+  fieldErrors.value = problems
+  if (hasError(problems)) {
+    pushToast(firstError(problems), '请检查标红的输入项', 'error')
     return
   }
   saving.value = true
   try {
     await api.post('/student/requests/arrival', {
       ...form,
+      transport_no: form.transport_no.trim(),
+      station: form.station.trim(),
+      note: form.note.trim(),
       arrive_at: form.arrive_at ? new Date(form.arrive_at).toISOString() : '',
     })
     pushToast('行程已保存', form.need_pickup ? '志愿者会按车次到站迎接' : '可随时修改', 'success')
@@ -78,8 +98,16 @@ onMounted(load)
 
       <div class="card mt-3 space-y-3.5 p-4">
         <label class="block">
-          <span class="mb-1.5 block text-[12px] font-medium text-ink-800">到站时间</span>
-          <input v-model="form.arrive_at" type="datetime-local" class="field" />
+          <span class="mb-1.5 block text-[12px] font-medium text-ink-800">到站时间 <span class="text-red-500">*</span></span>
+          <input
+            v-model="form.arrive_at"
+            type="datetime-local"
+            class="field"
+            :class="fieldErrors.arriveAt ? 'field-error' : ''"
+            :aria-invalid="Boolean(fieldErrors.arriveAt)"
+            @input="clearError('arriveAt')"
+          />
+          <span v-if="fieldErrors.arriveAt" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.arriveAt }}</span>
         </label>
 
         <div class="grid grid-cols-2 gap-3">
@@ -95,13 +123,29 @@ onMounted(load)
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">车次 / 航班号</span>
-            <input v-model="form.transport_no" class="field num" placeholder="G7022" />
+            <input
+              v-model="form.transport_no"
+              class="field num"
+              maxlength="20"
+              placeholder="G7022"
+              :class="fieldErrors.transportNo ? 'field-error' : ''"
+              @input="clearError('transportNo')"
+            />
+            <span v-if="fieldErrors.transportNo" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.transportNo }}</span>
           </label>
         </div>
 
         <label class="block">
           <span class="mb-1.5 block text-[12px] font-medium text-ink-800">到达站点</span>
-          <input v-model="form.station" class="field" placeholder="南京南站" />
+          <input
+            v-model="form.station"
+            class="field"
+            maxlength="40"
+            placeholder="南京南站"
+            :class="fieldErrors.station ? 'field-error' : ''"
+            @input="clearError('station')"
+          />
+          <span v-if="fieldErrors.station" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.station }}</span>
         </label>
 
         <div class="flex items-center gap-3">
@@ -133,7 +177,15 @@ onMounted(load)
 
         <label class="block">
           <span class="mb-1.5 block text-[12px] font-medium text-ink-800">备注</span>
-          <input v-model="form.note" class="field" placeholder="如行李较多、老人同行" />
+          <input
+            v-model="form.note"
+            class="field"
+            maxlength="100"
+            placeholder="如行李较多、老人同行"
+            :class="fieldErrors.note ? 'field-error' : ''"
+            @input="clearError('note')"
+          />
+          <span v-if="fieldErrors.note" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.note }}</span>
         </label>
 
         <button class="btn-primary" :disabled="saving" @click="submit">

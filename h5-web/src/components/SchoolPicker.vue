@@ -92,6 +92,7 @@ function pick(school: SchoolBrief): void {
             <input
               ref="searchInput"
               v-model="keyword"
+              maxlength="40"
               class="field pl-10"
               placeholder="搜索学校名称、简称或代码"
               @input="onInput"

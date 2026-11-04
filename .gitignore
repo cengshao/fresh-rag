@@ -87,3 +87,7 @@ results/verify-*.png
 
 results/run-logs/*.pid
 results/deployed-*.png
+
+# 本地助手数据与验收截图
+.workbuddy/
+.screenshots/

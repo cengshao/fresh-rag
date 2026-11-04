@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { KeyRound, ShieldCheck } from 'lucide-vue-next'
 import UiButton from '@/components/ui/UiButton.vue'
 import { api, clearTokens } from '@/lib/api'
 import { toast } from '@/lib/toast'
+import { passwordProblem } from '@shared/validation'
 
 const router = useRouter()
 
@@ -13,6 +14,7 @@ const newPassword = ref('')
 const confirmPassword = ref('')
 const loading = ref(false)
 const error = ref('')
+const errors = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 
 const hint = computed(() => {
   if (!newPassword.value) return ''
@@ -26,16 +28,42 @@ const hint = computed(() => {
   return ''
 })
 
+function checkOld(): string {
+  if (!oldPassword.value) return '请输入当前密码'
+  if (oldPassword.value.length < 6) return '当前密码至少 6 位'
+  return ''
+}
+
+function checkNew(): string {
+  if (!newPassword.value) return '请设置新密码'
+  const problem = passwordProblem(newPassword.value)
+  if (problem) return problem
+  if (newPassword.value === oldPassword.value) return '新密码不能与当前密码相同'
+  return ''
+}
+
+function checkConfirm(): string {
+  if (!confirmPassword.value) return '请再次输入新密码'
+  if (confirmPassword.value !== newPassword.value) return '两次输入的密码不一致'
+  return ''
+}
+
 const canSubmit = computed(
   () =>
     Boolean(oldPassword.value && newPassword.value && confirmPassword.value) &&
-    !hint.value &&
+    !checkOld() &&
+    !checkNew() &&
+    !checkConfirm() &&
     !loading.value,
 )
 
 async function submit(): Promise<void> {
-  if (!canSubmit.value) return
+  errors.oldPassword = checkOld()
+  errors.newPassword = checkNew()
+  errors.confirmPassword = checkConfirm()
   error.value = ''
+  if (errors.oldPassword || errors.newPassword || errors.confirmPassword) return
+  if (!canSubmit.value) return
   loading.value = true
   try {
     await api.post('/admin/auth/change-password', {
@@ -74,18 +102,51 @@ async function submit(): Promise<void> {
       <form class="space-y-4" @submit.prevent="submit">
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">当前密码</span>
-          <input v-model="oldPassword" type="password" class="field" autocomplete="current-password" />
+          <input
+            v-model="oldPassword"
+            type="password"
+            maxlength="128"
+            class="field"
+            :class="errors.oldPassword ? 'field-error' : ''"
+            autocomplete="current-password"
+            @blur="errors.oldPassword = checkOld()"
+          />
+          <span v-if="errors.oldPassword" class="mt-1 block text-[11px] text-red-500">
+            {{ errors.oldPassword }}
+          </span>
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">新密码</span>
-          <input v-model="newPassword" type="password" class="field" autocomplete="new-password" />
+          <input
+            v-model="newPassword"
+            type="password"
+            maxlength="64"
+            class="field"
+            :class="errors.newPassword ? 'field-error' : ''"
+            autocomplete="new-password"
+            @blur="errors.newPassword = checkNew()"
+          />
+          <span v-if="errors.newPassword" class="mt-1 block text-[11px] text-red-500">
+            {{ errors.newPassword }}
+          </span>
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[13px] font-medium text-ink-800">确认新密码</span>
-          <input v-model="confirmPassword" type="password" class="field" autocomplete="new-password" />
+          <input
+            v-model="confirmPassword"
+            type="password"
+            maxlength="64"
+            class="field"
+            :class="errors.confirmPassword ? 'field-error' : ''"
+            autocomplete="new-password"
+            @blur="errors.confirmPassword = checkConfirm()"
+          />
+          <span v-if="errors.confirmPassword" class="mt-1 block text-[11px] text-red-500">
+            {{ errors.confirmPassword }}
+          </span>
         </label>
 
-        <p v-if="hint" class="text-[11px] text-amber-600">{{ hint }}</p>
+        <p v-if="hint && !errors.newPassword" class="text-[11px] text-amber-600">{{ hint }}</p>
         <p v-if="error" class="text-[12px] text-red-500">{{ error }}</p>
 
         <UiButton type="submit" block size="lg" :loading="loading" :disabled="!canSubmit">

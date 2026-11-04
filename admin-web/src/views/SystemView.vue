@@ -12,6 +12,7 @@ import { auth } from '@/lib/auth'
 import { campusState } from '@/lib/campus'
 import { formatDateTime, relativeTime } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
+import { passwordProblem } from '@shared/validation'
 import type { ColumnSpec, FieldSpec } from '@/lib/types'
 
 interface AdminUser {
@@ -63,6 +64,7 @@ const editingUser = ref<AdminUser | null>(null)
 const submitting = ref(false)
 const resetTarget = ref<AdminUser | null>(null)
 const newPassword = ref('')
+const resetError = ref('')
 const confirmDelete = ref<AdminUser | null>(null)
 
 const logs = ref<AuditLog[]>([])
@@ -206,8 +208,10 @@ const userFields = computed<FieldSpec[]>(() => {
       disabled: Boolean(editingUser.value),
       span: 6,
       placeholder: '字母数字，3-64 位',
+      format: 'username',
+      maxLength: 64,
     },
-    { key: 'name', label: '姓名', span: 6 },
+    { key: 'name', label: '姓名', span: 6, maxLength: 40 },
     {
       key: 'role_id',
       label: '角色',
@@ -216,8 +220,8 @@ const userFields = computed<FieldSpec[]>(() => {
       span: 6,
       options: roles.value.map((r) => ({ label: r.name, value: r.id })),
     },
-    { key: 'phone', label: '手机号', span: 6 },
-    { key: 'email', label: '邮箱', span: 6 },
+    { key: 'phone', label: '手机号', span: 6, format: 'mobile' },
+    { key: 'email', label: '邮箱', span: 6, format: 'email' },
     {
       key: 'campus_id',
       label: '所属校区',
@@ -235,6 +239,8 @@ const userFields = computed<FieldSpec[]>(() => {
       required: true,
       span: 6,
       hint: '至少 8 位且含字母与数字',
+      format: 'password',
+      maxLength: 64,
     })
   }
   return base
@@ -327,10 +333,12 @@ async function submitUser(payload: Record<string, unknown>): Promise<void> {
 
 async function resetPassword(): Promise<void> {
   if (!resetTarget.value) return
-  if (newPassword.value.length < 8) {
-    toast.error('密码至少 8 位')
+  const problem = passwordProblem(newPassword.value)
+  if (problem) {
+    resetError.value = problem
     return
   }
+  resetError.value = ''
   submitting.value = true
   try {
     await api.post(`/admin/users/${resetTarget.value.id}/reset-password`, { new_password: newPassword.value })
@@ -444,7 +452,7 @@ onMounted(async () => {
             <button
               class="rounded p-1.5 text-slateish-400 hover:bg-amber-50 hover:text-amber-600"
               title="重置密码"
-              @click="resetTarget = row as unknown as AdminUser"
+              @click="resetTarget = row as unknown as AdminUser; newPassword = ''; resetError = ''"
             >
               <KeyRound class="h-3.5 w-3.5" />
             </button>
@@ -569,7 +577,18 @@ onMounted(async () => {
       width="sm"
       @update:model-value="resetTarget = null"
     >
-      <input v-model="newPassword" type="text" class="field" placeholder="至少 8 位，含字母与数字" />
+      <input
+        v-model="newPassword"
+        type="text"
+        maxlength="64"
+        class="field"
+        :class="resetError ? 'field-error' : ''"
+        placeholder="至少 8 位，含字母与数字"
+        autocomplete="new-password"
+        @input="resetError = ''"
+        @blur="resetError = newPassword ? passwordProblem(newPassword) : ''"
+      />
+      <p v-if="resetError" class="mt-1 text-[11px] text-red-500">{{ resetError }}</p>
       <p class="mt-2 text-xs text-slateish-500">重置后该账号首次登录会被要求修改密码。</p>
       <template #footer>
         <UiButton variant="ghost" @click="resetTarget = null">取消</UiButton>

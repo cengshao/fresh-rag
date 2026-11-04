@@ -89,6 +89,7 @@ watch(open, (value) => {
             ref="searchInput"
             v-model="keyword"
             class="field py-1.5 pl-8 text-[13px]"
+            maxlength="40"
             placeholder="搜索学校名称或代码"
           />
         </div>
