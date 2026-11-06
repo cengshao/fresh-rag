@@ -9,9 +9,11 @@ Python 后端复用同一份 chunk 表，把向量序列化在 embedding_json �
 
 from __future__ import annotations
 
+import asyncio
 import json
 import threading
 import uuid
+from collections import OrderedDict
 from collections.abc import Sequence
 from typing import Protocol
 
@@ -60,6 +62,17 @@ class VectorStore(Protocol):
 
 def _to_pg_vector(vec: Sequence[float]) -> str:
     return "[" + ",".join(f"{float(x):.6f}" for x in vec) + "]"
+
+
+def _ef_search_value(top_k: int) -> int:
+    """ef_search 必须 >= 实际取的 k，否则 HNSW 会静默召回不足。
+
+    原实现写死 40，一旦有人把 RETRIEVE_VECTOR_TOP_K 调到 40 以上就会漏召回。
+    """
+    value = max(int(top_k) * 2, 40)
+    if settings.RAG_HNSW_EF_SEARCH > 0:
+        value = max(value, int(settings.RAG_HNSW_EF_SEARCH))
+    return min(value, 1000)
 
 
 class PgVectorStore:
@@ -171,7 +184,9 @@ class PgVectorStore:
         if chunk_ids:
             filter_sql += " AND chunk_id = ANY(:ids)"
             params["ids"] = [str(c) for c in chunk_ids]
-        await db.execute(text("SET LOCAL hnsw.ef_search = 40"))
+        ef_search = _ef_search_value(top_k)
+        # SET 不接受绑定参数，只能拼字符串；值已经过 int() 与上下界夹取
+        await db.execute(text(f"SET LOCAL hnsw.ef_search = {ef_search}"))
         rows = await db.execute(
             text(
                 f"""
@@ -195,7 +210,8 @@ class PythonVectorStore:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._cache: dict[str, tuple[list[uuid.UUID], np.ndarray]] = {}
+        # 按 school:campus 缓存整校向量矩阵；无上限时校/校区一多就只增不减
+        self._cache: OrderedDict[str, tuple[list[uuid.UUID], np.ndarray]] = OrderedDict()
 
     async def init_schema(self, conn) -> None:
         return None
@@ -215,9 +231,11 @@ class PythonVectorStore:
 
     async def _load(self, db: AsyncSession, school_id: uuid.UUID, campus_id: uuid.UUID | None):
         key = f"{school_id}:{campus_id or '*'}"
-        cached = self._cache.get(key)
-        if cached is not None:
-            return cached
+        with self._lock:
+            cached = self._cache.get(key)
+            if cached is not None:
+                self._cache.move_to_end(key)
+                return cached
         from app.models import KbChunk, KbDocument
 
         stmt = (
@@ -251,10 +269,20 @@ class PythonVectorStore:
         norms = np.linalg.norm(matrix, axis=1, keepdims=True) if len(matrix) else None
         if norms is not None:
             matrix = matrix / np.clip(norms, 1e-8, None)
-        with self._lock:
-            self._cache[key] = (ids, matrix)
+        self._remember(key, ids, matrix)
         logger.info("载入向量缓存 school=%s chunks=%s", school_id, len(ids))
         return ids, matrix
+
+    def _remember(
+        self, key: str, ids: list[uuid.UUID], matrix: np.ndarray
+    ) -> None:
+        """写入缓存并按容量淘汰最久未用的条目。"""
+        with self._lock:
+            self._cache[key] = (ids, matrix)
+            self._cache.move_to_end(key)
+            limit = max(1, int(settings.RAG_VECTOR_CACHE_ENTRIES))
+            while len(self._cache) > limit:
+                self._cache.popitem(last=False)
 
     async def search(self, db, embedding, top_k, *, school_id, campus_id=None, chunk_ids=None):
         ids, matrix = await self._load(db, school_id, campus_id)
@@ -262,15 +290,10 @@ class PythonVectorStore:
             return []
         q = np.asarray(embedding, dtype=np.float32)
         q = q / max(float(np.linalg.norm(q)), 1e-8)
-        scores = matrix @ q
-        if chunk_ids:
-            allowed = {str(c) for c in chunk_ids}
-            mask = np.array([str(i) in allowed for i in ids])
-            scores = np.where(mask, scores, -1.0)
         k = min(top_k, len(ids))
-        idx = np.argpartition(-scores, k - 1)[:k]
-        idx = idx[np.argsort(-scores[idx])]
-        return [(ids[int(i)], float(scores[int(i)])) for i in idx]
+        allowed = {str(c) for c in chunk_ids} if chunk_ids else None
+        # 矩阵乘是同步 CPU 运算，直接跑会阻塞事件循环；矩阵只读，放线程里安全
+        return await asyncio.to_thread(_top_k_scores, ids, matrix, q, k, allowed)
 
     def invalidate(self, school_id=None) -> None:
         """缓存 key 形如 `{school_id}:{campus}`，单校失效必须按前缀清理。
@@ -285,6 +308,23 @@ class PythonVectorStore:
                 prefix = f"{school_id}:"
                 for key in [k for k in self._cache if k.startswith(prefix)]:
                     self._cache.pop(key, None)
+
+
+def _top_k_scores(
+    ids: list[uuid.UUID],
+    matrix: np.ndarray,
+    q: np.ndarray,
+    k: int,
+    allowed: set[str] | None,
+) -> list[tuple[uuid.UUID, float]]:
+    """余弦相似度 top-k。放在线程里跑，避免阻塞事件循环。"""
+    scores = matrix @ q
+    if allowed is not None:
+        mask = np.array([str(i) in allowed for i in ids])
+        scores = np.where(mask, scores, -1.0)
+    idx = np.argpartition(-scores, k - 1)[:k]
+    idx = idx[np.argsort(-scores[idx])]
+    return [(ids[int(i)], float(scores[int(i)])) for i in idx]
 
 
 _store: VectorStore | None = None

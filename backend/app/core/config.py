@@ -96,6 +96,13 @@ class Settings(BaseSettings):
     VECTOR_BACKEND: str = "auto"  # auto | pgvector | python
     RETRIEVE_VECTOR_TOP_K: int = 30
     RETRIEVE_KEYWORD_TOP_K: int = 30
+    # 关键词召回的候选池。原先固定 300 且「先 limit 再打分」，语料超过 300 条后
+    # 取到的是物理顺序的前 300 条，与查询相关性无关。
+    RETRIEVE_KEYWORD_CANDIDATES: int = 1000
+    # pgvector HNSW 的 ef_search 下限；0 表示按 top_k*2 自动推导（不低于 40）
+    RAG_HNSW_EF_SEARCH: int = 0
+    # python 向量后端的进程内缓存条数（school:campus 维度），默认覆盖 2-3 校 × 2 校区
+    RAG_VECTOR_CACHE_ENTRIES: int = 16
     RERANK_TOP_N: int = 8
     SCORE_THRESHOLD: float = 0.18
     # 可回答性判定：检索到「相关但没有答案」的片段时拒答，而不是硬拼一段回答

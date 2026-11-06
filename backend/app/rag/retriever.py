@@ -6,7 +6,7 @@ import time
 import uuid
 from collections import Counter
 
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -15,13 +15,12 @@ from app.models import KbChunk, KbDocument, School
 from app.rag.answerability import judge_answerability
 from app.rag.config import RetrievalConfig
 from app.rag.provider import embed_texts, tokenize
-from app.rag.reranker import RankedHit, above_threshold, lexical_overlap, rerank
+from app.rag.reranker import RankedHit, above_threshold, rerank
 from app.rag.store import get_vector_store
 
 logger = get_logger(__name__)
 
 RRF_K = 60
-MAX_KEYWORD_CANDIDATES = 300
 
 
 async def _school_name(db: AsyncSession, school_id: uuid.UUID) -> str:
@@ -52,6 +51,11 @@ def _query_terms(query: str, limit: int = 8) -> list[str]:
     return [t for t, _ in counter.most_common(limit)]
 
 
+def _escape_like(term: str) -> str:
+    """把用户输入里的 LIKE 通配符转义掉，避免 `%` 变成「匹配一切」。"""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 async def _keyword_recall(
     db: AsyncSession,
     school_id: uuid.UUID,
@@ -72,14 +76,34 @@ async def _keyword_recall(
     )
     if campus_id is not None:
         stmt = stmt.where(KbChunk.campus_id == campus_id)
-    if terms:
-        stmt = stmt.where(or_(*[KbChunk.content.ilike(f"%{t}%") for t in terms]))
-    rows = (await db.execute(stmt.limit(MAX_KEYWORD_CANDIDATES))).all()
 
+    if terms:
+        conds = [
+            KbChunk.content.ilike(f"%{_escape_like(t)}%", escape="\\") for t in terms
+        ]
+        stmt = stmt.where(or_(*conds))
+        # 命中词数多的优先：必须在 SQL 里先排序再截断，否则取到的是物理顺序的前 N 条，
+        # 语料一多，真正相关的片段根本进不了候选池。
+        stmt = stmt.order_by(
+            sum(case((cond, 1), else_=0) for cond in conds).desc(),
+            KbChunk.created_at.desc(),
+            KbChunk.id,
+        )
+    else:
+        stmt = stmt.order_by(KbChunk.created_at.desc(), KbChunk.id)
+
+    rows = (
+        await db.execute(stmt.limit(max(1, settings.RETRIEVE_KEYWORD_CANDIDATES)))
+    ).all()
+
+    # query 只分词一次：候选池放宽到 1000 后，逐条重算 query tokens 会放大 CPU
+    q_tokens = set(tokenize(query))
     scored: list[tuple[uuid.UUID, float]] = []
     for chunk_id, content, heading in rows:
+        body = f"{heading} {content}"
+        tokens = set(tokenize(body))
+        coverage = len(q_tokens & tokens) / len(q_tokens) if q_tokens else 0.0
         # 词面覆盖率 + 词频密度，近似 BM25 的排序效果
-        coverage = lexical_overlap(query, f"{heading} {content}")
         density = sum(content.count(t) for t in terms) / max(len(content) / 200, 1)
         score = coverage * 0.75 + min(density / 10, 0.25)
         if score > 0:
