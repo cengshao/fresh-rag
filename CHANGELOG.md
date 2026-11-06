@@ -1,5 +1,57 @@
 # 变更日志
 
+## 2026-11-06（第二轮：代码审查修复）
+
+本轮按「数据正确性 → 容量 → 边界加固」三档推进，7 个阶段各自独立提交、
+独立可回退。用例 318 → 349，覆盖率 78.57% → 79.22%。
+
+### 修复（P0 · 数据正确性）
+- **未读数算错**：`unread_count` 由「可见总数 − 该生全部已读记录数」改为
+  「可见且未被本人读过」的单条 SQL。原减法不校验已读记录对应消息是否还可见，
+  过期消息、换院系后不再命中受众的消息会把未读数压低甚至夹成 0，学生漏看待办。
+- **`expires_at` 从未生效**：该字段全库没有任何 WHERE 使用，过期消息一直可见
+  且计入未读，现已纳入统一可见性条件。
+- **列表与角标两套口径**：`list_for_student` 的 `unread` 原是「当前页 20 条里的
+  未读数」，与顶栏角标对不上，现与 `unread_count` 同源。
+- **SSE 断连丢回答**：客户端断开时 Starlette 取消请求任务，assistant 消息
+  （原来在生成器末尾才落库）永久丢失，会话里只剩孤立的 user 消息。现生成与落库
+  跑在独立 task，断连不影响落库。
+
+### 修复（P1 · 容量）
+- **关键词召回「先截断后排序」**：`ILIKE ... LIMIT 300` 没有 ORDER BY，取到的是
+  物理顺序前 300 条。改为 SQL 层按命中词数排序后截断，候选池 300 → 1000（可配置）。
+- **前端请求无超时**：`request()` 直接 `await fetch`，后端卡住时页面永远转圈。
+  现内置 AbortController + 默认 15s 超时，取消与超时分别报 `ABORTED` / `TIMEOUT`。
+- **向量缓存无上限**：`PythonVectorStore._cache` 只增不减；改 OrderedDict + LRU（默认 16）。
+  矩阵运算搬进 `asyncio.to_thread`，不再阻塞事件循环。
+- **messages 缺复合索引**：补 `(school_id, created_at)`（迁移 `aa11bb22cc33`）。
+
+### 修复（P2 · 边界）
+- `hnsw.ef_search` 写死 40 与 `RETRIEVE_VECTOR_TOP_K` 脱钩，改为 `max(top_k*2, 40)`。
+- `mark_read` 只校验 `school_id` 不校验受众（同校别院系消息也能标已读），
+  且先查后插在并发下会撞唯一约束返回 500；现统一 404 + SAVEPOINT 幂等。
+- `message_count` 由读-改-写改为 `UPDATE ... +1`，并发提问不再丢计数。
+- `push_reminder` 的去重检查不是原子的，worker 与手动催办并发会重复下发；
+  新增 `core/locks.py`（PG 事务级 advisory lock / SQLite 进程内锁）。
+- `chat_stats` 四次全表 count 合并为一次 `case` 聚合。
+
+### 加固（P3）
+- 知识库上传校验文件头（`sniff_document_kind`），挡住改名为 `.pdf` 的可执行文件。
+- SSE 心跳帧（`: ping`，默认 15s），避免 nginx `proxy_read_timeout` 断开长回答。
+- `roles` 增加 `school_id` 校域（迁移 `bb22cc33dd44`）：同 code 可跨校共存，
+  跨校挂角色不授予权限。存量角色 `school_id` 为 NULL，语义与改动前一致，无需回填。
+
+### 测试
+- 新增 `test_message_unread`、`test_chat_stream_resilience`、`test_retriever_keyword_order`、
+  `test_vector_cache_lru`、`test_upload_magic`、`test_role_school_scope`、
+  `h5-web/src/lib/http.spec.ts`（共享请求层此前零覆盖）。
+- `test_remind_batch` 增加「锁被占时跳过本轮」用例。
+
+### 文档
+- README 的 RAG 基线更正为 2026-11-06 实测：Recall 100% / MRR 0.975（原记的
+  78.33% 是更早版本、之后未同步的过期数字）。并注明评测校只有 80 个 chunk，
+  小于关键词截断阈值，该类规模性问题由单测覆盖而非端到端评测。
+
 ## 2026-11-06
 
 ### 安全
