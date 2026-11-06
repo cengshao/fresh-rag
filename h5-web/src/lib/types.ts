@@ -82,6 +82,24 @@ export interface PayOrder {
   created_at: string
 }
 
+export interface FeeItemBrief {
+  id: string
+  name: string
+  amount_fen: number
+  amount_yuan: string
+  major_id: string | null
+  room_type: string
+  exempt_for_aid: boolean
+}
+
+export interface FeeQuote {
+  node_id: string
+  amount_fen: number
+  amount_yuan: string
+  exempted: boolean
+  items: FeeItemBrief[]
+}
+
 export interface ProgressOverview {
   template_id: string | null
   template_name: string

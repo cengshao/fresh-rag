@@ -22,7 +22,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.logging import get_logger
-from app.models import FlowNode, PaymentOrder, Student, StudentFlowProgress
+from app.models import (
+    DormBed,
+    DormRoom,
+    FeeItem,
+    FlowNode,
+    PaymentOrder,
+    Student,
+    StudentFlowProgress,
+    StudentRequest,
+)
 from app.services.flow_service import ensure_progress_rows, refresh_student_percent
 from app.services.payment_gateway import NotifyResult, get_gateway
 
@@ -58,13 +67,86 @@ def node_amount_fen(node: FlowNode) -> int:
         return 0
 
 
+async def _student_room_type(db: AsyncSession, student: Student) -> str:
+    """学生已选床位的房间类型；没选床返回空串（只匹配不限宿舍类型的规则）。"""
+    value = (
+        await db.execute(
+            select(DormRoom.room_type)
+            .join(DormBed, DormBed.room_id == DormRoom.id)
+            .where(DormBed.student_id == student.id)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return value or ""
+
+
+async def _is_aid_student(db: AsyncSession, student: Student) -> bool:
+    """绿色通道申请已通过的学生可免缴标记了 exempt_for_aid 的收费项。"""
+    row = (
+        await db.execute(
+            select(StudentRequest.id)
+            .where(
+                StudentRequest.student_id == student.id,
+                StudentRequest.request_type == "green_channel",
+                StudentRequest.status == "approved",
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return row is not None
+
+
+async def resolve_fees(
+    db: AsyncSession, student: Student, node: FlowNode
+) -> tuple[int, list[FeeItem]]:
+    """按学生属性匹配收费项并求和。返回 (应缴总额分, 命中的收费项)。
+
+    一条规则都没配时回退到节点上的 `config.amount`，兼容旧流程。
+    """
+    items = (
+        await db.execute(
+            select(FeeItem)
+            .where(FeeItem.node_id == node.id, FeeItem.is_active.is_(True))
+            .order_by(FeeItem.sort_order, FeeItem.created_at)
+        )
+    ).scalars().all()
+    if not items:
+        return node_amount_fen(node), []
+
+    room_type = ""
+    aid: bool | None = None
+    matched: list[FeeItem] = []
+    for item in items:
+        if item.major_id is not None and item.major_id != student.major_id:
+            continue
+        if item.room_type:
+            if not room_type:
+                room_type = await _student_room_type(db, student)
+            if item.room_type != room_type:
+                continue
+        matched.append(item)
+
+    if not matched:
+        return 0, []
+
+    total = 0
+    for item in matched:
+        if item.exempt_for_aid:
+            if aid is None:
+                aid = await _is_aid_student(db, student)
+            if aid:
+                continue
+        total += max(0, item.amount_fen)
+    return total, matched
+
+
 async def create_order(
     db: AsyncSession, student: Student, node_id: uuid.UUID
-) -> tuple[PaymentOrder, bool]:
-    """创建或复用待支付单。
+) -> tuple[PaymentOrder | None, bool]:
+    """创建或复用待支付单。返回 (订单, 是否复用)。
 
-    复用是必须的：学生点两次「去支付」不应该产生两张单，否则回调只能销一张，
-    另一张永久挂在 pending。
+    订单为 None 表示应缴金额为 0（全额减免），调用方应提示「无需支付」，
+    节点已经在这里直接完成。
     """
     node = (
         await db.execute(
@@ -76,8 +158,12 @@ async def create_order(
     if node is None:
         raise NotFoundError("缴费环节不存在")
 
-    amount = node_amount_fen(node)
+    amount, fee_items = await resolve_fees(db, student, node)
     if amount <= 0:
+        if fee_items:
+            # 命中规则但被全额减免：直接把节点办完，不产生支付单
+            await _complete_node(db, student.id, node_id)
+            return None, False
         raise ValidationError("该缴费环节未配置金额，请按学校通知办理")
 
     existing = (
@@ -95,6 +181,10 @@ async def create_order(
     if existing is not None and existing.amount_fen == amount:
         return existing, True
 
+    subject = node.name
+    detail = "、".join(i.name for i in fee_items if i.name)
+    if detail:
+        subject = f"{node.name}（{detail}）"
     order = PaymentOrder(
         school_id=student.school_id,
         student_id=student.id,
@@ -103,7 +193,7 @@ async def create_order(
         amount_fen=amount,
         channel=settings.PAYMENT_PROVIDER,
         status="pending",
-        subject=node.name[:120],
+        subject=subject[:120],
     )
     db.add(order)
     await db.flush()
@@ -142,8 +232,8 @@ async def apply_paid(
 ) -> bool:
     """把订单置为已支付并推进流程节点。返回是否首次入账。
 
-    幂等实现：用带条件的 UPDATE 抢占状态，影响行数为 0 说明已被处理过
-    （重复回调、主动查单与回调并发），直接返回 False。
+    `closed` 状态也允许入账：超时关单之后钱仍然到账的情况是真实存在的
+    （支付页没关、网关延迟），当成重复回调忽略等于钱收了系统不知道。
     """
     if amount_fen != order.amount_fen:
         logger.error(
@@ -152,14 +242,31 @@ async def apply_paid(
         )
         raise ValidationError("支付金额与订单不一致")
 
+    if order.status == "paid":
+        logger.info("支付回调重复 out_trade_no=%s", order.out_trade_no)
+        return False
+    if order.status == "refunded":
+        # 已退款的单又收到支付成功：可能退错了，必须让人看见
+        logger.error(
+            "已退款订单收到支付回调，需人工核实 out_trade_no=%s txn=%s",
+            order.out_trade_no, transaction_id,
+        )
+        return False
+
+    late = order.status == "closed"
     result = await db.execute(
         update(PaymentOrder)
-        .where(PaymentOrder.id == order.id, PaymentOrder.status == "pending")
+        .where(
+            PaymentOrder.id == order.id,
+            PaymentOrder.status.in_(("pending", "closed")),
+        )
         .values(
             status="paid",
             transaction_id=transaction_id,
             paid_at=_now(),
+            closed_at=None,
             raw_notify=raw or {},
+            remark="超时关闭后到账，已自动认账" if late else order.remark,
         )
     )
     if result.rowcount == 0:
@@ -168,9 +275,30 @@ async def apply_paid(
 
     order.status = "paid"
     order.transaction_id = transaction_id
+    if late:
+        logger.warning(
+            "超时关单后到账，已重新入账 out_trade_no=%s txn=%s",
+            order.out_trade_no, transaction_id,
+        )
     if order.node_id is not None:
         await _complete_node(db, order.student_id, order.node_id)
     return True
+
+
+async def refund(
+    db: AsyncSession, order: PaymentOrder, *, reason: str = ""
+) -> None:
+    """退款并把缴费节点退回未办理，避免「钱退了但流程还是已完成」。"""
+    if order.status != "paid":
+        raise ValidationError("只有已支付的缴费单可以退款")
+    if not get_gateway().refund(order.out_trade_no, order.amount_fen, reason):
+        raise ValidationError("退款失败，请稍后重试或联系支付渠道")
+
+    order.status = "refunded"
+    order.remark = (f"已退款：{reason}" if reason else "已退款")[:255]
+    if order.node_id is not None:
+        await _reopen_node(db, order.student_id, order.node_id)
+    logger.info("退款完成 out_trade_no=%s", order.out_trade_no)
 
 
 async def _complete_node(
@@ -195,6 +323,29 @@ async def _complete_node(
         return
     progress.status = "completed"
     progress.submitted_at = progress.submitted_at or _now()
+    await refresh_student_percent(db, student)
+
+
+async def _reopen_node(
+    db: AsyncSession, student_id: uuid.UUID, node_id: uuid.UUID
+) -> None:
+    """退款后把节点退回未办理，否则会出现「钱退了、进度还是已完成」。"""
+    student = await db.get(Student, student_id)
+    if student is None:
+        return
+    progress = (
+        await db.execute(
+            select(StudentFlowProgress).where(
+                StudentFlowProgress.student_id == student_id,
+                StudentFlowProgress.node_id == node_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if progress is None or progress.status not in ("completed", "verified"):
+        return
+    progress.status = "pending"
+    progress.submitted_at = None
+    progress.verified_at = None
     await refresh_student_percent(db, student)
 
 

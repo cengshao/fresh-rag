@@ -45,6 +45,8 @@ class PaymentGateway(Protocol):
 
     def query(self, out_trade_no: str) -> NotifyResult | None: ...
 
+    def refund(self, out_trade_no: str, amount_fen: int, reason: str = "") -> bool: ...
+
 
 class MockGateway:
     """本地/毕设演示用：点「模拟支付」触发一条签名正确的回调。
@@ -102,6 +104,11 @@ class MockGateway:
     def query(self, out_trade_no: str) -> NotifyResult | None:
         # mock 没有外部状态机，主动查单交给本地状态判断
         return None
+
+    def refund(self, out_trade_no: str, amount_fen: int, reason: str = "") -> bool:
+        """mock 直接成功。真实网关这里应调退款接口并按返回码判定。"""
+        logger.info("mock 退款 out_trade_no=%s amount=%s reason=%s", out_trade_no, amount_fen, reason)
+        return True
 
 
 _gateway: PaymentGateway | None = None

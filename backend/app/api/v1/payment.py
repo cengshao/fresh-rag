@@ -9,12 +9,18 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import RateLimitError
+from app.core.limiter import allow
 from app.core.logging import get_logger
+from app.core.netutil import resolve_client_ip
 from app.db.session import get_db
 from app.services.payment import handle_notify
 
 router = APIRouter(prefix="/payment", tags=["支付回调"])
 logger = get_logger(__name__)
+
+# 回调是公开接口，验签能挡伪造但挡不住刷。120 次/分钟对网关重试足够宽裕
+NOTIFY_RATE_LIMIT = 120
 
 
 @router.post("/notify/{channel}", summary="支付结果回调")
@@ -23,6 +29,9 @@ async def notify(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
+    if not await allow(f"pay-notify:{resolve_client_ip(request)}", NOTIFY_RATE_LIMIT):
+        raise RateLimitError("回调请求过于频繁")
+
     raw = await request.body()
     headers = {k.lower(): v for k, v in request.headers.items()}
 

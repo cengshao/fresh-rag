@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { NODE_TYPE, PROGRESS, toMobileDigits } from '@/lib/format'
 import { pushToast, reportError } from '@/lib/store'
 import { firstError, hasError, validateDynamicFields } from '@/lib/validate'
-import type { Material, PayOrder, ProgressItem } from '@/lib/types'
+import type { FeeQuote, Material, PayOrder, ProgressItem } from '@/lib/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -26,11 +26,19 @@ const locked = computed(() => (item.value?.blocked_by.length ?? 0) > 0)
 const done = computed(() => ['completed', 'verified', 'submitted'].includes(item.value?.status || ''))
 
 const paying = ref(false)
-// 金额由管理端在流程配置里填（元）；>0 才走在线缴费
-const payAmount = computed(() => Number(item.value?.config?.amount || 0))
+const payQuote = ref<FeeQuote | null>(null)
+const showPaySheet = ref(false)
+// 服务端在 node_detail 里按专业/宿舍类型/减免算好 amount_fen（分）
+const payAmountFen = computed(() => {
+  const cfg = item.value?.config || {}
+  if (cfg.amount_fen != null) return Number(cfg.amount_fen)
+  return Math.round(Number(cfg.amount || 0) * 100)
+})
 const needPay = computed(
-  () => item.value?.node_type === 'payment' && payAmount.value > 0 && !done.value && !locked.value,
+  () =>
+    item.value?.node_type === 'payment' && payAmountFen.value > 0 && !done.value && !locked.value,
 )
+const payYuan = computed(() => (payAmountFen.value / 100).toFixed(2))
 
 const uploadedKeys = computed(
   () => new Set(materials.value.filter((m) => m.status !== 'rejected').map((m) => m.material_key)),
@@ -66,21 +74,50 @@ function onPhoneInput(key: string, event: Event): void {
 const canSubmit = computed(() => {
   if (!item.value || locked.value || done.value) return false
   // 配了金额的缴费节点只能通过支付完成，提交按钮不生效
-  if (item.value.node_type === 'payment' && payAmount.value > 0) return false
+  if (item.value.node_type === 'payment' && payAmountFen.value > 0) return false
   if (missingMaterials.value.length) return false
   return !hasError(formErrors.value)
 })
 
-/** 缴费：下单 → 取调起参数 → 模拟支付（回调与生产同一条路径） */
-async function onPay(): Promise<void> {
+/** 缴费：先查明细再让用户确认，确认后才下单 */
+async function openPaySheet(): Promise<void> {
+  if (!item.value || paying.value) return
+  paying.value = true
+  try {
+    payQuote.value = await api.get<FeeQuote>('/student/payment/quote', {
+      node_id: item.value.node_id,
+    })
+    if (payQuote.value.exempted) {
+      // 全额减免：后端在订单接口里直接完成节点，这里只负责刷新
+      await api.post('/student/payment/orders', { node_id: item.value.node_id })
+      pushToast('已按减免政策免缴')
+      await load()
+      return
+    }
+    showPaySheet.value = true
+  } catch (err) {
+    reportError(err, '获取应缴金额失败')
+  } finally {
+    paying.value = false
+  }
+}
+
+async function confirmPay(): Promise<void> {
   if (!item.value || paying.value) return
   paying.value = true
   try {
     const order = await api.post<PayOrder>('/student/payment/orders', {
       node_id: item.value.node_id,
     })
+    if (order.exempted) {
+      pushToast('已按减免政策免缴')
+      showPaySheet.value = false
+      await load()
+      return
+    }
     await api.post(`/student/payment/orders/${order.out_trade_no}/prepay`)
     await api.post(`/student/payment/orders/${order.out_trade_no}/mock-pay`)
+    showPaySheet.value = false
     pushToast('缴费成功')
     await load()
   } catch (err) {
@@ -363,16 +400,15 @@ onMounted(load)
         <div class="card overflow-hidden">
           <div class="bg-gradient-to-br from-ink-800 to-ink-950 p-5 text-white">
             <p class="text-[11px] text-white/60">应缴金额</p>
-            <p class="num mt-1 text-[30px] font-semibold leading-none">
-              ¥ {{ Number(item.config?.amount || 0).toLocaleString() }}
-            </p>
+            <p class="num mt-1 text-[30px] font-semibold leading-none">¥ {{ payYuan }}</p>
             <p class="mt-2 text-[11px] text-white/50">
-              {{ item.config?.pay_channel || '线上支付' }} · 已开通绿色通道的同学可跳过
+              {{ item.config?.pay_channel || '线上支付' }} ·
+              {{ Number(item.config?.fee_item_count || 0) > 1 ? '按专业与宿舍类型分项计费' : '可通过绿色通道申请减免' }}
             </p>
           </div>
           <div v-if="needPay" class="px-4 py-3">
-            <button class="btn-primary w-full" :disabled="paying" @click="onPay">
-              {{ paying ? '支付处理中…' : `立即支付 ¥${payAmount.toLocaleString()}` }}
+            <button class="btn-primary w-full" :disabled="paying" @click="openPaySheet">
+              {{ paying ? '加载中…' : `去缴费 ¥${payYuan}` }}
             </button>
             <p class="mt-2 text-center text-[11px] text-muted-400">
               演示环境使用模拟支付，不产生真实扣款
@@ -432,5 +468,53 @@ onMounted(load)
         <template v-else>{{ item.need_verify ? '提交并等待核验' : '确认完成' }}</template>
       </button>
     </footer>
+
+    <!-- 支付确认：先看清分项与合计，再决定是否支付 -->
+    <div
+      v-if="showPaySheet"
+      class="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/45"
+      @click.self="showPaySheet = false"
+    >
+      <div class="w-full max-w-[480px] rounded-t-2xl bg-white p-5 pb-6">
+        <p class="text-[14px] font-semibold text-ink-900">确认缴费</p>
+        <p class="mt-0.5 text-[11px] text-muted-500">{{ item?.name }}</p>
+
+        <div class="mt-3 space-y-2">
+          <div
+            v-for="fee in payQuote?.items || []"
+            :key="fee.id"
+            class="flex items-center justify-between text-[12.5px]"
+          >
+            <span class="text-muted-500">
+              {{ fee.name }}
+              <span v-if="fee.exempt_for_aid" class="tag ml-1 bg-teal-500/10 px-1 py-0 text-[10px] text-teal-600">可减免</span>
+            </span>
+            <span class="num text-ink-800">¥ {{ fee.amount_yuan }}</span>
+          </div>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between border-t border-paper-line pt-3">
+          <span class="text-[13px] font-medium text-ink-900">合计</span>
+          <span class="num text-[20px] font-semibold text-ink-900">
+            ¥ {{ payQuote?.amount_yuan || payYuan }}
+          </span>
+        </div>
+
+        <div class="mt-4 flex gap-2">
+          <button
+            class="flex-1 rounded-xl border border-paper-line py-2.5 text-[13px] text-ink-800"
+            @click="showPaySheet = false"
+          >
+            取消
+          </button>
+          <button class="btn-primary flex-1" :disabled="paying" @click="confirmPay">
+            {{ paying ? '支付中…' : '确认支付' }}
+          </button>
+        </div>
+        <p class="mt-2 text-center text-[10.5px] text-muted-400">
+          演示环境使用模拟支付，不产生真实扣款
+        </p>
+      </div>
+    </div>
   </div>
 </template>

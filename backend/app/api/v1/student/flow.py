@@ -94,6 +94,17 @@ async def node_detail(
     ).scalars().all()
     item.material_count = len(uploaded)
     item.form_data = progress.form_data or {}
+    # 缴费节点补上服务端算出的应缴金额：前端据此决定是否显示支付入口，
+    # 真实下单仍会重新计算，前端传什么都改不了金额
+    if node.node_type == "payment":
+        from app.services.payment import resolve_fees
+
+        amount_fen, fee_items = await resolve_fees(db, student, node)
+        item.config = {
+            **(item.config or {}),
+            "amount_fen": amount_fen,
+            "fee_item_count": len(fee_items),
+        }
     return item
 
 

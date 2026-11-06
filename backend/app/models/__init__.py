@@ -3,6 +3,7 @@
 from app.db.base import Base
 from app.models.checkin import Appointment, CheckinScan, MetricsDaily
 from app.models.dorm import BED_STATUS, DormBed, DormRoom
+from app.models.fee import FeeItem
 from app.models.flow import NODE_TYPES, FlowNode, FlowNodeDependency, FlowTemplate
 from app.models.knowledge import DOC_STATUS, ChatMessage, ChatSession, KbChunk, KbDocument
 from app.models.map import POINT_CATEGORIES, MapPoint, MapRoute
@@ -40,6 +41,7 @@ __all__ = [
     "Department",
     "DormBuilding",
     "Faq",
+    "FeeItem",
     "FlowNode",
     "FlowNodeDependency",
     "FlowTemplate",

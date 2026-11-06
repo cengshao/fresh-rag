@@ -4,22 +4,30 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.deps import get_current_student
-from app.core.exceptions import ValidationError
+from app.core.exceptions import NotFoundError, ValidationError
 from app.core.logging import get_logger
 from app.db.session import get_db
-from app.models import PaymentOrder, Student
-from app.schemas.payment import CreateOrderIn, PaymentOrderOut, PrepayOut
+from app.models import FlowNode, PaymentOrder, Student
+from app.schemas.payment import (
+    CreateOrderIn,
+    FeeItemOut,
+    FeeQuoteOut,
+    PaymentOrderOut,
+    PrepayOut,
+)
 from app.services.payment import (
     create_order,
     get_order,
     handle_notify,
     prepay,
+    resolve_fees,
 )
 from app.services.payment_gateway import get_gateway
 
@@ -42,6 +50,37 @@ def _to_out(order: PaymentOrder) -> PaymentOrderOut:
     )
 
 
+@router.get("/quote", response_model=FeeQuoteOut, summary="查询应缴明细")
+async def quote(
+    node_id: uuid.UUID = Query(...),
+    student: Student = Depends(get_current_student),
+    db: AsyncSession = Depends(get_db),
+):
+    """按学生专业/宿舍类型与减免资格算出应缴金额，不产生支付单。"""
+    node = await db.get(FlowNode, node_id)
+    if node is None or node.node_type != "payment":
+        raise NotFoundError("缴费环节不存在")
+    amount, items = await resolve_fees(db, student, node)
+    return FeeQuoteOut(
+        node_id=node_id,
+        amount_fen=amount,
+        amount_yuan=f"{amount / 100:.2f}",
+        exempted=amount == 0 and bool(items),
+        items=[
+            FeeItemOut(
+                id=i.id,
+                name=i.name,
+                amount_fen=i.amount_fen,
+                amount_yuan=f"{i.amount_fen / 100:.2f}",
+                major_id=i.major_id,
+                room_type=i.room_type,
+                exempt_for_aid=i.exempt_for_aid,
+            )
+            for i in items
+        ],
+    )
+
+
 @router.post("/orders", response_model=PaymentOrderOut, summary="创建或复用缴费单")
 async def create(
     payload: CreateOrderIn,
@@ -50,6 +89,18 @@ async def create(
 ):
     order, reused = await create_order(db, student, payload.node_id)
     await db.commit()
+    if order is None:
+        # 全额减免：节点已在服务层直接完成，不产生支付单
+        return PaymentOrderOut(
+            node_id=payload.node_id,
+            amount_fen=0,
+            amount_yuan="0.00",
+            channel="",
+            status="exempted",
+            subject="已按减免政策免缴",
+            created_at=datetime.now(UTC),
+            exempted=True,
+        )
     if reused:
         logger.info("复用待支付单 out_trade_no=%s", order.out_trade_no)
     return _to_out(order)

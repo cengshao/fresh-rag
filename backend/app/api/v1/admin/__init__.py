@@ -13,6 +13,7 @@ from app.api.v1.admin import (
     map,
     messages,
     notice,
+    payments,
     platform,
     recycle,
     reports,
@@ -27,7 +28,7 @@ from app.api.v1.admin import (
 router = APIRouter()
 for module in (
     auth, school, assets, schools, flow, map, knowledge, students, notice, users, system, checkin,
-    appointments, dorm, messages, requests, reports, platform, recycle,
+    appointments, dorm, messages, requests, reports, platform, recycle, payments,
 ):
     router.include_router(module.router)
 
