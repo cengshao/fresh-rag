@@ -21,6 +21,24 @@ pytestmark = pytest.mark.asyncio
 QUESTION = "报到时需要带哪些材料"
 
 
+@pytest.fixture(autouse=True)
+async def drain_answer_tasks():
+    """每个用例结束前等后台生成任务收尾。
+
+    生成任务是有意脱离请求生命周期跑的，如果让它跨用例存活，
+    会在临时库清理或下一个用例里继续写库，造成偶发的
+    "attempt to write a readonly database"。
+    """
+    yield
+    from app.services.chat_service import _ANSWER_TASKS
+
+    pending = list(_ANSWER_TASKS)
+    if pending:
+        await asyncio.wait_for(
+            asyncio.gather(*pending, return_exceptions=True), timeout=10
+        )
+
+
 async def _student(db) -> Student:
     school = (await db.execute(select(School).where(School.code == "QMU"))).scalar_one()
     return (
