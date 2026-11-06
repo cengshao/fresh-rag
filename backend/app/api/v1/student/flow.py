@@ -24,7 +24,7 @@ from app.services.files import guess_media_type, resolve_upload_path, to_relativ
 from app.services.flow_service import (
     build_progress,
     ensure_progress_rows,
-    refresh_student_percent,
+    refresh_progress,
 )
 from app.services.payment import node_amount_fen
 
@@ -176,8 +176,7 @@ async def submit_node(
         detail={"node_id": str(node_id), "status": progress.status},
         student=student, request=request,
     )
-    await refresh_student_percent(db, student)
-    updated = await build_progress(db, student)
+    updated = await refresh_progress(db, student)
     await db.commit()
     return updated
 

@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     ALLOWED_IMAGE_EXT: str = ".jpg,.jpeg,.png,.webp,.heic"
     # 校验文件头与扩展名是否自洽（挡「改名的可执行文件」这类投毒）；出问题可一键关闭
     UPLOAD_MAGIC_ENFORCE: bool = True
+    # 慢 SQL 日志阈值（毫秒），0 表示关闭。定位 N+1 与缺失索引的第一手证据
+    SLOW_SQL_MS: int = 500
 
     # ---------- 缴费 ----------
     # mock：本地模拟网关（HMAC 验签），毕设/演示用；接真实渠道前不要改成别的值

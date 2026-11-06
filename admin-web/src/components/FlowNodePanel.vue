@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { GripVertical, Plus, Trash2 } from 'lucide-vue-next'
 import UiField from '@/components/ui/UiField.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
+import FeeItemsEditor from '@/components/FeeItemsEditor.vue'
 import type { CheckinPoint, FieldSpec, FlowNode } from '@/lib/types'
 import { NODE_TYPE } from '@/lib/format'
 
@@ -289,7 +290,7 @@ function removeMaterial(index: number): void {
       <div class="grid grid-cols-2 gap-3">
         <UiField
           :model-value="(node.config?.amount as number) ?? null"
-          :field="{ key: 'amount', label: '应缴金额', type: 'number', suffix: '元' }"
+          :field="{ key: 'amount', label: '默认应缴金额', type: 'number', suffix: '元' }"
           @update:model-value="patch({ config: { ...node.config, amount: $event } })"
         />
         <UiField
@@ -298,6 +299,9 @@ function removeMaterial(index: number): void {
           @update:model-value="patch({ config: { ...node.config, pay_channel: $event } })"
         />
       </div>
+      <!-- 收费项目需要节点已保存（有 id）才能挂上去 -->
+      <FeeItemsEditor v-if="node.id" :node-id="node.id" />
+      <p v-else class="mt-2 text-[11px] text-amber-600">先保存流程，再配置分项收费规则</p>
     </section>
 
     <div class="flex items-center justify-between border-t border-paper-line pt-3">

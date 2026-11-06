@@ -130,6 +130,12 @@ jobs:
         env:
           PYTHON_BIN: python
         run: npx playwright test e2e/a11y.spec.ts --project=a11y
+      - name: H5 缴费主链路
+        # 覆盖「前端改了但后端没接通」这类只有浏览器能发现的问题
+        working-directory: admin-web
+        env:
+          PYTHON_BIN: python
+        run: npx playwright test e2e/h5-payment.spec.ts --project=h5
 
   frontend:
     name: 前端（typecheck + eslint + vitest）

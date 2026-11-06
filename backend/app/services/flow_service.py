@@ -312,7 +312,12 @@ async def node_unlock_state(
     return True, ""
 
 
-async def refresh_student_percent(db: AsyncSession, student: Student) -> int:
+async def refresh_progress(db: AsyncSession, student: Student) -> ProgressOverview:
+    """重算并回写进度，返回完整 overview。
+
+    `build_progress` 一次要跑 4 个查询，而提交环节时调用方通常还需要 overview 本身。
+    原先「先 refresh 再 build」等于把同样的计算跑两遍，高峰并发下是直接的时间翻倍。
+    """
     await ensure_progress_rows(db, student)
     overview = await build_progress(db, student)
     student.progress_percent = overview.percent
@@ -322,4 +327,8 @@ async def refresh_student_percent(db: AsyncSession, student: Student) -> int:
     elif overview.percent > 0 and student.checkin_status == "not_started":
         student.checkin_status = "in_progress"
     await db.flush()
-    return overview.percent
+    return overview
+
+
+async def refresh_student_percent(db: AsyncSession, student: Student) -> int:
+    return (await refresh_progress(db, student)).percent

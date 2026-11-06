@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -45,6 +46,25 @@ if settings.is_sqlite:
         cur.execute("PRAGMA foreign_keys=ON")
         cur.execute("PRAGMA synchronous=NORMAL")
         cur.close()
+
+
+# 慢 SQL 日志：只在超阈值时输出，平时零成本。
+# 没有它定位 N+1 只能靠猜，有它就能直接看到是哪条语句慢。
+if settings.SLOW_SQL_MS > 0:
+
+    @event.listens_for(engine.sync_engine, "before_cursor_execute")
+    def _before_cursor(conn, cursor, statement, parameters, context, executemany):
+        context._query_start = time.perf_counter()
+
+    @event.listens_for(engine.sync_engine, "after_cursor_execute")
+    def _after_cursor(conn, cursor, statement, parameters, context, executemany):
+        start = getattr(context, "_query_start", None)
+        if start is None:
+            return
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        if elapsed_ms >= settings.SLOW_SQL_MS:
+            # 只截断不脱敏：参数可能含敏感值，日志不打印 parameters
+            logger.warning("慢 SQL %.0fms: %s", elapsed_ms, " ".join(statement.split())[:300])
 
 
 SessionFactory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False, autoflush=False)
