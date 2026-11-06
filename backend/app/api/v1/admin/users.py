@@ -211,9 +211,15 @@ async def reset_password(
 
 @router.get("/roles/list", response_model=list[RoleOut], summary="角色列表")
 async def list_roles(
-    _: User = Depends(require_perms("system:read")), db: AsyncSession = Depends(get_db)
+    user: User = Depends(require_perms("system:read")), db: AsyncSession = Depends(get_db)
 ):
-    roles = (await db.execute(select(Role).order_by(Role.created_at))).scalars().all()
+    stmt = select(Role)
+    # 校级角色只对同校可见；平台超管（不隶属任何学校）仍可看到全部
+    if not user.is_platform_admin:
+        stmt = stmt.where(
+            or_(Role.school_id.is_(None), Role.school_id == user.school_id)
+        )
+    roles = (await db.execute(stmt.order_by(Role.created_at))).scalars().all()
     counts: dict[uuid.UUID | None, int] = {}
     for role_id, count in (
         await db.execute(select(User.role_id, func.count()).group_by(User.role_id))
@@ -238,14 +244,20 @@ async def create_role(
     operator: User = Depends(get_platform_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    exists = (await db.execute(select(Role).where(Role.code == payload.code))).scalar_one_or_none()
+    # 这里只建平台内置角色（school_id 为空），唯一性也只在全局范围内判断
+    exists = (
+        await db.execute(
+            select(Role).where(Role.code == payload.code, Role.school_id.is_(None))
+        )
+    ).scalar_one_or_none()
     if exists:
         raise ConflictError("角色编码已存在")
     perms = (
         await db.execute(select(Permission).where(Permission.code.in_(payload.permissions)))
     ).scalars().all()
     role = Role(
-        code=payload.code, name=payload.name, description=payload.description, permissions=list(perms)
+        code=payload.code, name=payload.name, description=payload.description,
+        permissions=list(perms), school_id=None,
     )
     db.add(role)
     await log_action(db, action="create", module="system", target=f"role:{role.code}", user=operator, request=request)

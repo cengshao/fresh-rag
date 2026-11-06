@@ -154,8 +154,12 @@ async def create_school(
         ).scalar_one_or_none()
         if taken is not None:
             raise ConflictError(f"账号 {payload.admin.username} 已被占用，请更换用户名")
+        # 必须限定 school_id 为空：角色支持校级自建后，同 code 会有多行，
+        # 不加条件 scalar_one_or_none() 会抛 MultipleResultsFound，建校直接失败
         role = (
-            await db.execute(select(Role).where(Role.code == "school_admin"))
+            await db.execute(
+                select(Role).where(Role.code == "school_admin", Role.school_id.is_(None))
+            )
         ).scalar_one_or_none()
         db.add(User(
             username=payload.admin.username,
@@ -204,7 +208,11 @@ async def create_school_admin(
     taken = (await db.execute(select(User).where(User.username == username))).scalar_one_or_none()
     if taken is not None:
         raise ConflictError(f"账号 {username} 已被占用")
-    role = (await db.execute(select(Role).where(Role.code == "school_admin"))).scalar_one_or_none()
+    role = (
+        await db.execute(
+            select(Role).where(Role.code == "school_admin", Role.school_id.is_(None))
+        )
+    ).scalar_one_or_none()
     main_campus = (
         await db.execute(
             select(Campus)
