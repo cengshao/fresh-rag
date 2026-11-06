@@ -1,17 +1,49 @@
 version: 2
+# 依赖长期手动维护会停在旧版本上，交给机器人定期提 PR。
+# 按补丁级分组，一次只提一个 PR，避免每周被十几个单包更新打断。
 updates:
   - package-ecosystem: pip
     directory: /backend
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
+      day: monday
     open-pull-requests-limit: 5
+    groups:
+      backend-patch:
+        patterns: ["*"]
+        update-types: ["patch"]
+    commit-message:
+      prefix: "chore(deps)"
+
   - package-ecosystem: npm
     directory: /admin-web
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
+      day: monday
     open-pull-requests-limit: 5
+    groups:
+      admin-patch:
+        patterns: ["*"]
+        update-types: ["patch"]
+    commit-message:
+      prefix: "chore(deps)"
+
   - package-ecosystem: npm
     directory: /h5-web
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
+      day: monday
     open-pull-requests-limit: 5
+    groups:
+      h5-patch:
+        patterns: ["*"]
+        update-types: ["patch"]
+    commit-message:
+      prefix: "chore(deps)"
+
   - package-ecosystem: docker
     directory: /
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(ci)"

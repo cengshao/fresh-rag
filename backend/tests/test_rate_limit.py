@@ -107,3 +107,32 @@ def test_expired_buckets_are_swept(monkeypatch):
     assert "ip:stale" not in limiter._memory_hits
     assert "ip:fresh" in limiter._memory_hits
     limiter._memory_hits.clear()
+
+
+async def test_redis_outage_falls_back_without_reconnect_storm(monkeypatch):
+    """Redis 挂掉时应立即退化为进程内计数，且在退避期内不再反复建连。"""
+    import redis.asyncio as aioredis
+
+    from app.core import limiter
+
+    attempts = {"n": 0}
+
+    def _boom(*args, **kwargs):
+        attempts["n"] += 1
+        raise RuntimeError("redis down")
+
+    monkeypatch.setattr(aioredis, "from_url", _boom)
+    monkeypatch.setattr(settings, "REDIS_URL", "redis://127.0.0.1:6399/0")
+    monkeypatch.setattr(limiter, "_redis", None)
+    monkeypatch.setattr(limiter, "_redis_retry_at", 0.0)
+    monkeypatch.setattr(limiter, "_last_degrade_log", 0.0)
+    limiter._memory_hits.clear()
+
+    assert await limiter._allowed("ip:test-outage", 5) is True
+    assert await limiter._allowed("ip:test-outage", 5) is True
+    # 退避期内不重连：两次请求只尝试了一次
+    assert attempts["n"] == 1
+    assert limiter._redis_retry_at > 0
+
+    limiter._memory_hits.clear()
+    monkeypatch.setattr(limiter, "_redis_retry_at", 0.0)

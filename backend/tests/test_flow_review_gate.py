@@ -132,6 +132,7 @@ async def test_all_materials_approved_auto_verifies_node(
         json={"status": "approved", "comment": ""},
     )
     assert res.status_code == 200, res.text
+    assert res.json()["status"] == "approved", "审核接口必须真的落库变更状态"
     flow = await _flow(client, headers)
     assert _item(flow, "material")["status"] == "verified"
     assert _item(flow, "material")["can_submit"] is False

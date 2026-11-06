@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
@@ -19,6 +19,13 @@ from app.models import (
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+REMIND_TITLE = "你的报到流程还没开始"
+REMIND_BODY = "登录后可在线完成信息确认、材料上传与缴费，现场只需核验身份。"
+# 单批写入条数与单轮下发上限：避免单校十万级名单把 worker 一轮拖到分钟级
+REMIND_BATCH = 500
+REMIND_LIMIT = 20000
 
 
 async def send(
@@ -144,52 +151,80 @@ async def mark_read(db: AsyncSession, student: Student, message_id: uuid.UUID) -
 
 
 async def push_reminder(db: AsyncSession, school_id: uuid.UUID) -> int:
-    """给「还没开始办理」的新生推一条待办提醒，同一天不重复。"""
+    """给「还没开始办理」的新生推一条待办提醒，同一天不重复。
+
+    筛选全部下推到 SQL（相关子查询判断是否已有进度），写入按 500 一批 executemany。
+    原先的做法是先全量捞出在校生、在 Python 里做集合差、再逐生 ``send()`` + ``flush()``，
+    单校四千人就是四千次数据库往返 + 一份全量名单驻留内存。
+    """
     today_start = _now().replace(hour=0, minute=0, second=0, microsecond=0)
     dup = (
         await db.execute(
-            select(Message.id).where(
+            select(Message.id)
+            .where(
                 Message.school_id == school_id,
                 Message.is_auto.is_(True),
                 Message.category == "todo",
                 Message.created_at >= today_start,
             )
+            .limit(1)
         )
     ).first()
     if dup is not None:
         return 0
 
-    started = set(
+    # 有任何一条「已提交/已核验/已完成」的进度即视为已开始办理
+    started = (
+        select(StudentFlowProgress.id)
+        .where(
+            StudentFlowProgress.student_id == Student.id,
+            StudentFlowProgress.status.in_(("submitted", "verified", "completed")),
+        )
+        .exists()
+    )
+    targets = list(
         (
             await db.execute(
-                select(StudentFlowProgress.student_id)
-                .join(Student, Student.id == StudentFlowProgress.student_id)
+                select(Student.id)
                 .where(
                     Student.school_id == school_id,
-                    StudentFlowProgress.status.in_(("submitted", "verified", "completed")),
+                    Student.checkin_status == "not_started",
+                    Student.is_active.is_(True),
+                    # 软删除的新生不应再收到提醒
+                    Student.deleted_at.is_(None),
+                    ~started,
                 )
-                .distinct()
+                .limit(REMIND_LIMIT)
             )
         ).scalars().all()
     )
-    students = (
-        await db.execute(
-            select(Student.id).where(
-                Student.school_id == school_id,
-                Student.checkin_status == "not_started",
-                Student.is_active.is_(True),
-            )
-        )
-    ).scalars().all()
-    targets = [s for s in students if s not in started]
     if not targets:
         return 0
 
-    for sid in targets:
-        await send(
-            db, school_id=school_id, title="你的报到流程还没开始",
-            body="登录后可在线完成信息确认、材料上传与缴费，现场只需核验身份。",
-            audience="student", student_id=sid, category="todo",
-            link_type="flow", link_id="", is_auto=True, sender_name="迎新助手",
+    now = _now()
+    for start in range(0, len(targets), REMIND_BATCH):
+        chunk = targets[start : start + REMIND_BATCH]
+        await db.execute(
+            insert(Message),
+            [
+                {
+                    "id": uuid.uuid4(),
+                    "school_id": school_id,
+                    "audience": "student",
+                    "department_id": None,
+                    "student_id": sid,
+                    "category": "todo",
+                    "title": REMIND_TITLE,
+                    "body": REMIND_BODY,
+                    "link_type": "flow",
+                    "link_id": "",
+                    "is_auto": True,
+                    "sender_name": "迎新助手",
+                    "expires_at": None,
+                    "created_at": now,
+                    "updated_at": now,
+                }
+                for sid in chunk
+            ],
         )
     return len(targets)

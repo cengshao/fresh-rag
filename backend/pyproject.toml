@@ -31,9 +31,13 @@ warn_unused_ignores = false
 source = ["app"]
 # 运维脚本与常驻 worker 不在单测范围内，统计进来只会稀释信号
 omit = ["app/cli.py", "app/worker.py"]
+# SQLAlchemy async 的同步 ORM 调用跑在 greenlet 里，不声明并发模型时
+# 这些行不会被 trace 到，覆盖率会被系统性低估（service 层尤其明显）。
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
-fail_under = 60
+# 修正 greenlet 并发统计后真实基线为 78%，门槛从 60% 提到 75%，防止后续回退
+fail_under = 75
 skip_covered = true
 show_missing = true
 exclude_lines = [

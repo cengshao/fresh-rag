@@ -26,6 +26,12 @@ _SWEEP_INTERVAL = 300
 _memory_hits: dict[str, deque[float]] = defaultdict(deque)
 _last_sweep = 0.0
 _redis = None
+# Redis 故障后的退避：避免每个请求都重新建连 + ping，故障时把延迟叠到每个请求上
+_redis_retry_at = 0.0
+_REDIS_RETRY_SECONDS = 30
+# 降级日志去重，避免 Redis 挂掉后刷满日志
+_last_degrade_log = 0.0
+_DEGRADE_LOG_SECONDS = 60
 
 
 def _sweep(now: float, window: int = WINDOW_SECONDS) -> None:
@@ -40,20 +46,41 @@ def _sweep(now: float, window: int = WINDOW_SECONDS) -> None:
 
 
 async def _get_redis():
-    global _redis
+    global _redis, _redis_retry_at
     if not settings.REDIS_URL:
         return None
-    if _redis is None:
-        try:
-            import redis.asyncio as aioredis
+    if _redis is not None:
+        return _redis
+    now = time.time()
+    if now < _redis_retry_at:
+        return None
+    try:
+        import redis.asyncio as aioredis
 
-            _redis = aioredis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
-            await _redis.ping()
-            logger.info("限流使用 Redis 后端")
-        except Exception as exc:  # 连接失败不应阻断启动
-            logger.warning("Redis 不可用，限流退化为进程内模式: %s", exc)
-            _redis = None
+        _redis = aioredis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
+        await _redis.ping()
+        logger.info("限流使用 Redis 后端")
+    except Exception as exc:  # 连接失败不应阻断启动
+        _redis = None
+        _redis_retry_at = now + _REDIS_RETRY_SECONDS
+        logger.warning(
+            "Redis 不可用，限流退化为进程内模式（%ss 内不再重试）: %s",
+            _REDIS_RETRY_SECONDS,
+            exc,
+        )
     return _redis
+
+
+def _log_degrade(exc: Exception) -> None:
+    """Redis 计数失败只在每分钟记一条，避免故障期间日志被刷爆。"""
+    global _last_degrade_log
+    now = time.time()
+    if now - _last_degrade_log < _DEGRADE_LOG_SECONDS:
+        return
+    _last_degrade_log = now
+    logger.warning(
+        "Redis 限流计数失败，本次请求退化为进程内计数（多 worker 下计数不共享）: %s", exc
+    )
 
 
 def _client_key(request: Request) -> str:
@@ -80,8 +107,8 @@ async def _allowed(key: str, limit: int, window: int = WINDOW_SECONDS) -> bool:
             pipe.expire(bucket, window + 2)
             count = (await pipe.execute())[0]
             return int(count) <= limit
-        except Exception:
-            pass
+        except Exception as exc:
+            _log_degrade(exc)
     now = time.time()
     _sweep(now, window)
     dq = _memory_hits[key]

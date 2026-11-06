@@ -21,7 +21,8 @@ jobs:
       - name: 安装依赖
         run: pip install -r backend/requirements-dev.txt
       - name: 依赖漏洞扫描
-        continue-on-error: true
+        # 有漏洞必须阻断：此前是 continue-on-error，扫出 pypdf/starlette/pyjwt/
+        # cryptography/python-multipart 共 40+ 个 CVE 却一路绿灯合并
         run: |
           pip install pip-audit
           pip-audit -r backend/requirements.txt
@@ -157,10 +158,9 @@ jobs:
         run: npm run build
         working-directory: h5-web
       - name: 管理端依赖漏洞扫描
-        continue-on-error: true
-        run: npm audit --omit=dev
+        # 只阻断 high/critical，避免间接依赖的 low 噪声天天挡合并
+        run: npm audit --omit=dev --audit-level=high
         working-directory: admin-web
       - name: H5 依赖漏洞扫描
-        continue-on-error: true
-        run: npm audit --omit=dev
+        run: npm audit --omit=dev --audit-level=high
         working-directory: h5-web

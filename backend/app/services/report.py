@@ -23,6 +23,8 @@ from app.models import (
 from app.services.lookups import load_department_names
 
 DONE = ("verified", "completed")
+# 预警名单单次返回上限：超过则在 SQL 层截断，count 仍返回真实总数
+AT_RISK_LIMIT = 2000
 
 
 async def overview(
@@ -162,22 +164,35 @@ async def overview(
 
 
 async def at_risk(
-    db: AsyncSession, school_id: uuid.UUID, *, department_id: uuid.UUID | None = None
+    db: AsyncSession,
+    school_id: uuid.UUID,
+    *,
+    department_id: uuid.UUID | None = None,
+    limit: int = AT_RISK_LIMIT,
 ) -> dict:
     school = await db.get(School, school_id)
+    # 「未完成报到」的条件全部下推，避免捞出全量在校生再在 Python 里筛
+    cond = [
+        Student.school_id == school_id,
+        Student.deleted_at.is_(None),
+        Student.checkin_status != "checked_in",
+        Student.is_active.is_(True),
+        func.coalesce(Student.progress_percent, 0) < 60,
+    ]
+    if department_id:
+        cond.append(Student.department_id == department_id)
+
+    total = int(
+        (await db.execute(select(func.count()).select_from(Student).where(*cond))).scalar_one()
+    )
     stmt = (
         select(Student, Department.name)
         .outerjoin(Department, Department.id == Student.department_id)
-        .where(
-            Student.school_id == school_id,
-            Student.deleted_at.is_(None),
-            Student.checkin_status != "checked_in",
-            Student.is_active.is_(True),
-        )
+        .where(*cond)
+        .order_by(Student.progress_percent)
+        .limit(limit)
     )
-    if department_id:
-        stmt = stmt.where(Student.department_id == department_id)
-    rows = (await db.execute(stmt.order_by(Student.progress_percent))).all()
+    rows = (await db.execute(stmt)).all()
 
     today = local_today()
     stage = "未开始"
@@ -203,13 +218,13 @@ async def at_risk(
             "checkin_status": s.checkin_status,
         }
         for s, dept in rows
-        if (s.progress_percent or 0) < 60
     ]
     return {
         "stage": stage,
         "report_start": school.report_start.isoformat() if school and school.report_start else "",
         "report_end": school.report_end.isoformat() if school and school.report_end else "",
-        "count": len(items),
+        "count": total,
+        "truncated": total > len(items),
         "items": items,
     }
 

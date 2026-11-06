@@ -19,6 +19,10 @@
 2. 首次上线执行 `./deploy/preflight.sh` 自检；
 3. 新生首次登录会被强制改密，改密后旧令牌立即失效。
 
+未实现能力（在线缴费、短信/微信推送）与已实现边界（单机部署、令牌存储、RAG 指标口径）
+统一记录在 [`docs/46-已知限制与未实现能力.md`](docs/46-已知限制与未实现能力.md)，
+验收与答辩前请先读这份，避免把「未接线」当成 bug。
+
 ## 核心能力
 
 | 模块 | 能力 |
@@ -199,7 +203,7 @@ python scripts/usability.py --score usability.csv
 
 ```bash
 cd backend
-pytest -q                                   # 235 项（隔离、令牌、核销、床位、报表、拒答、迁移、文件路径、账号激活、预约时区）
+pytest -q                                   # 全量用例（隔离、令牌、核销、床位、报表、拒答、迁移、文件路径、账号激活、预约时区）
 python -m app.cli evaluate --dataset tests/rag_eval_v2.jsonl   # RAG 评测（60 条五层样本）
 python scripts/smoke_tenant.py              # 多租户端到端冒烟（需服务已启动）
 python scripts/e2e_materials.py             # 材料上传→审核链路
@@ -232,7 +236,7 @@ powershell -ExecutionPolicy Bypass -File scripts/quality.ps1
 bash scripts/quality.sh
 ```
 
-依次执行 ruff、mypy（核心模块）、pytest + 覆盖率（门槛 60%，当前 65.91%）、
+依次执行 ruff、mypy（核心模块）、pytest + 覆盖率（门槛 75%，当前 78.57%）、
 `db-check`，以及两个前端应用的 `typecheck / lint / vitest`。
 CI 配置见 `.github/workflows/quality.yml`，不依赖 PostgreSQL / Redis / 模型 Key。
 细则见 [`docs/21-质量门禁与测试指南.md`](docs/21-质量门禁与测试指南.md)，
