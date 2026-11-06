@@ -46,6 +46,10 @@ export interface RequestOptions {
   query?: Query
   headers?: Record<string, string>
   retried?: boolean
+  /** 外部取消信号（页面卸载、用户取消） */
+  signal?: AbortSignal
+  /** 单次请求超时（毫秒），不传用客户端默认值；0 表示不超时 */
+  timeoutMs?: number
 }
 
 export interface HttpClientOptions {
@@ -67,7 +71,10 @@ export interface HttpClientOptions {
   onErrorCode?: (code: string) => void
   /** 刷新结果的共享冷却时间，避免并发风暴 */
   refreshCooldownMs?: number
+  /** 默认请求超时（毫秒），默认 15000；0 表示不超时 */
+  timeoutMs?: number
   networkErrorMessage?: string
+  timedOutMessage?: string
   unauthorizedMessage?: string
 }
 
@@ -90,7 +97,9 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     onUnauthorized,
     onErrorCode,
     refreshCooldownMs = 500,
+    timeoutMs: defaultTimeoutMs = 15000,
     networkErrorMessage = '网络连接失败，请检查网络后重试',
+    timedOutMessage = '请求超时，请稍后重试',
     unauthorizedMessage = '登录已过期，请重新登录',
   } = options
 
@@ -123,12 +132,38 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   }
 
   async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-    const { method = 'GET', body, query, headers: extraHeaders = {}, retried = false } = opts
+    const {
+      method = 'GET',
+      body,
+      query,
+      headers: extraHeaders = {},
+      retried = false,
+      signal: externalSignal,
+      timeoutMs = defaultTimeoutMs,
+    } = opts
     const isForm = body instanceof FormData
+
+    // 手写 AbortController：AbortSignal.any() 在 Node 18 不可用，
+    // AbortSignal.timeout() 与 vitest fake timers 不兼容
+    const controller = new AbortController()
+    let timedOut = false
+    const timer =
+      timeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true
+            controller.abort()
+          }, timeoutMs)
+        : undefined
+    const onExternalAbort = (): void => controller.abort()
+    if (externalSignal) {
+      if (externalSignal.aborted) controller.abort()
+      else externalSignal.addEventListener('abort', onExternalAbort, { once: true })
+    }
 
     const init: RequestInit = {
       method,
       credentials,
+      signal: controller.signal,
       headers: {
         ...(isForm ? {} : { 'Content-Type': 'application/json' }),
         ...authHeaders(extraHeaders),
@@ -138,44 +173,54 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       init.body = isForm ? (body as FormData) : JSON.stringify(body)
     }
 
-    let res: Response
     try {
-      res = await fetch(buildUrl(base, path, query), init)
-    } catch (err) {
-      console.error('[api] 网络请求失败', path, err)
-      throw new ApiError(networkErrorMessage, 'NETWORK_ERROR', 0, err)
-    }
-
-    if (res.status === 401 && !retried && !isAuthPath(path)) {
-      if (await refresh()) return request<T>(path, { ...opts, retried: true })
-      onUnauthorized?.()
-      throw new ApiError(unauthorizedMessage, 'UNAUTHORIZED', 401)
-    }
-
-    const text = await res.text()
-    let payload: unknown = null
-    if (text) {
+      let res: Response
       try {
-        payload = JSON.parse(text)
-      } catch {
-        payload = text
+        res = await fetch(buildUrl(base, path, query), init)
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          throw timedOut
+            ? new ApiError(timedOutMessage, 'TIMEOUT', 0, err)
+            : new ApiError('请求已取消', 'ABORTED', 0, err)
+        }
+        console.error('[api] 网络请求失败', path, err)
+        throw new ApiError(networkErrorMessage, 'NETWORK_ERROR', 0, err)
       }
-    }
 
-    if (!res.ok) {
-      const obj = (payload || {}) as Record<string, unknown>
-      const code = typeof obj.code === 'string' ? obj.code : 'HTTP_ERROR'
-      onErrorCode?.(code)
-      throw new ApiError(
-        typeof obj.message === 'string' ? obj.message : `请求失败（${res.status}）`,
-        code,
-        res.status,
-        obj.detail ?? null,
-        typeof obj.request_id === 'string' ? obj.request_id : '',
-        parseFieldErrors(obj.detail),
-      )
+      if (res.status === 401 && !retried && !isAuthPath(path)) {
+        if (await refresh()) return request<T>(path, { ...opts, retried: true })
+        onUnauthorized?.()
+        throw new ApiError(unauthorizedMessage, 'UNAUTHORIZED', 401)
+      }
+
+      const text = await res.text()
+      let payload: unknown = null
+      if (text) {
+        try {
+          payload = JSON.parse(text)
+        } catch {
+          payload = text
+        }
+      }
+
+      if (!res.ok) {
+        const obj = (payload || {}) as Record<string, unknown>
+        const code = typeof obj.code === 'string' ? obj.code : 'HTTP_ERROR'
+        onErrorCode?.(code)
+        throw new ApiError(
+          typeof obj.message === 'string' ? obj.message : `请求失败（${res.status}）`,
+          code,
+          res.status,
+          obj.detail ?? null,
+          typeof obj.request_id === 'string' ? obj.request_id : '',
+          parseFieldErrors(obj.detail),
+        )
+      }
+      return payload as T
+    } finally {
+      if (timer !== undefined) clearTimeout(timer)
+      externalSignal?.removeEventListener('abort', onExternalAbort)
     }
-    return payload as T
   }
 
   async function saveBlob(blob: Blob, filename: string): Promise<void> {
@@ -195,16 +240,43 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     return res
   }
 
+  /** 下载单独放宽超时：导出报表、批量名单可能跑几十秒 */
+  const DOWNLOAD_TIMEOUT_MS = 120000
+
+  async function withDownloadTimeout<T>(fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS)
+    try {
+      return await fn(controller.signal)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   async function download(path: string, query?: Query, filename = 'download.xlsx'): Promise<void> {
-    const res = await fetchDownload(() =>
-      fetch(buildUrl(base, path, query), { credentials, headers: authHeaders() }),
+    const res = await withDownloadTimeout((signal) =>
+      fetchDownload(() =>
+        fetch(buildUrl(base, path, query), {
+          credentials,
+          headers: authHeaders(),
+          signal,
+        }),
+      ),
     )
     await saveBlob(await res.blob(), filename)
   }
 
   async function downloadUpload(path: string, form: FormData, filename = 'download.csv'): Promise<void> {
-    const res = await fetchDownload(() =>
-      fetch(buildUrl(base, path), { method: 'POST', credentials, body: form, headers: authHeaders() }),
+    const res = await withDownloadTimeout((signal) =>
+      fetchDownload(() =>
+        fetch(buildUrl(base, path), {
+          method: 'POST',
+          credentials,
+          body: form,
+          headers: authHeaders(),
+          signal,
+        }),
+      ),
     )
     await saveBlob(await res.blob(), filename)
   }

@@ -61,12 +61,23 @@ const client = createHttpClient({
 
 type Query = Record<string, string | number | boolean | null | undefined>
 
+/** 可选透传：页面卸载时要取消在途请求 */
+interface CallOpts {
+  signal?: AbortSignal
+  timeoutMs?: number
+}
+
 export const api = {
-  get: <T>(path: string, query?: Query) => client.request<T>(path, { query }),
-  post: <T>(path: string, body?: unknown) => client.request<T>(path, { method: 'POST', body }),
-  put: <T>(path: string, body?: unknown) => client.request<T>(path, { method: 'PUT', body }),
-  del: <T>(path: string) => client.request<T>(path, { method: 'DELETE' }),
-  upload: <T>(path: string, form: FormData) => client.request<T>(path, { method: 'POST', body: form }),
+  get: <T>(path: string, query?: Query, opts?: CallOpts) =>
+    client.request<T>(path, { query, ...opts }),
+  post: <T>(path: string, body?: unknown, opts?: CallOpts) =>
+    client.request<T>(path, { method: 'POST', body, ...opts }),
+  put: <T>(path: string, body?: unknown, opts?: CallOpts) =>
+    client.request<T>(path, { method: 'PUT', body, ...opts }),
+  del: <T>(path: string, opts?: CallOpts) =>
+    client.request<T>(path, { method: 'DELETE', ...opts }),
+  upload: <T>(path: string, form: FormData, opts?: CallOpts) =>
+    client.request<T>(path, { method: 'POST', body: form, ...opts }),
 }
 
 export interface Paged<T> {

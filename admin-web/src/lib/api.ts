@@ -111,22 +111,37 @@ export async function restoreSession(): Promise<boolean> {
   return client.refresh()
 }
 
+/** 可选透传：页面需要取消/放宽超时时用（如大列表、导出） */
+interface CallOpts {
+  signal?: AbortSignal
+  timeoutMs?: number
+}
+
 export const api = {
-  get: <T>(path: string, query?: Record<string, string | number | boolean | null | undefined>) =>
-    client.request<T>(path, { query }),
+  get: <T>(
+    path: string,
+    query?: Record<string, string | number | boolean | null | undefined>,
+    opts?: CallOpts,
+  ) => client.request<T>(path, { query, ...opts }),
   post: <T>(
     path: string,
     body?: unknown,
     query?: Record<string, string | number | boolean | null | undefined>,
-  ) => client.request<T>(path, { method: 'POST', body, query }),
+    opts?: CallOpts,
+  ) => client.request<T>(path, { method: 'POST', body, query, ...opts }),
   put: <T>(
     path: string,
     body?: unknown,
     query?: Record<string, string | number | boolean | null | undefined>,
-  ) => client.request<T>(path, { method: 'PUT', body, query }),
-  del: <T>(path: string, query?: Record<string, string | number | boolean | null | undefined>) =>
-    client.request<T>(path, { method: 'DELETE', query }),
-  upload: <T>(path: string, form: FormData) => client.request<T>(path, { method: 'POST', body: form }),
+    opts?: CallOpts,
+  ) => client.request<T>(path, { method: 'PUT', body, query, ...opts }),
+  del: <T>(
+    path: string,
+    query?: Record<string, string | number | boolean | null | undefined>,
+    opts?: CallOpts,
+  ) => client.request<T>(path, { method: 'DELETE', query, ...opts }),
+  upload: <T>(path: string, form: FormData, opts?: CallOpts) =>
+    client.request<T>(path, { method: 'POST', body: form, ...opts }),
   downloadUpload: (path: string, form: FormData, filename = 'download.csv') =>
     client.downloadUpload(path, form, filename),
   download: (
