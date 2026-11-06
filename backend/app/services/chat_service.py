@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select, update
 
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
@@ -102,6 +103,182 @@ async def _faq_suggestions(
     return [{"id": str(f.id), "question": f.question, "answer": f.answer} for f in hot]
 
 
+# 生成任务必须持强引用，否则可能被 GC —— 回答丢失且日志里没有任何异常
+_ANSWER_TASKS: set[asyncio.Task] = set()
+ANSWER_QUEUE_SIZE = 256
+
+
+def _emit(queue: asyncio.Queue, event: dict[str, Any] | None) -> None:
+    """非阻塞投递。消费方断开后队列会塞满，此时丢帧即可，answer_parts 仍在累积。"""
+    try:
+        queue.put_nowait(event)
+    except asyncio.QueueFull:
+        pass
+
+
+async def _persist_answer(
+    *,
+    session_id: uuid.UUID,
+    answer: str,
+    citations: list,
+    actions: list,
+    latency_ms: int,
+    is_fallback: bool,
+) -> str:
+    """回答落库。独立 session、独立事务，保证请求被取消后仍能执行。"""
+    async with SessionFactory() as db:
+        await db.execute(
+            update(ChatSession)
+            .where(ChatSession.id == session_id)
+            .values(message_count=func.coalesce(ChatSession.message_count, 0) + 1)
+        )
+        msg = ChatMessage(
+            session_id=session_id,
+            role="assistant",
+            content=answer[:8000],
+            citations=citations,
+            latency_ms=latency_ms,
+            model=get_provider().name,
+            is_fallback=is_fallback,
+            actions=actions,
+            tokens=len(answer),
+        )
+        db.add(msg)
+        await db.commit()
+        return str(msg.id)
+
+
+async def _answer_worker(
+    queue: asyncio.Queue,
+    *,
+    question: str,
+    school_id: uuid.UUID,
+    campus_id: uuid.UUID | None,
+    session_id: uuid.UUID | None,
+    student_id: uuid.UUID | None,
+    user_id: uuid.UUID | None,
+    channel: str,
+    top_k: int | None,
+) -> None:
+    """独立任务：检索 + 生成 + 落库。事件投到队列，消费者是否还活着都不影响落库。"""
+    start = time.perf_counter()
+    session_id_out = session_id
+    session_confirmed = False
+    answer_parts: list[str] = []
+    citations: list = []
+    actions: list = []
+    is_fallback = True
+
+    try:
+        async with SessionFactory() as db:
+            session = await _ensure_session(
+                db, session_id, school_id=school_id, campus_id=campus_id,
+                student_id=student_id, user_id=user_id, channel=channel, question=question,
+            )
+            session_id_out = session.id
+            session_confirmed = True
+
+            history_rows = (
+                await db.execute(
+                    select(ChatMessage)
+                    .where(ChatMessage.session_id == session.id)
+                    .order_by(ChatMessage.created_at.desc())
+                    .limit(6)
+                )
+            ).scalars().all()
+            history = [
+                {"role": m.role, "content": m.content}
+                for m in reversed(history_rows)
+                if m.role in ("user", "assistant")
+            ]
+            db.add(
+                ChatMessage(session_id=session.id, role="user", content=question[:2000])
+            )
+            # 原子自增：原先的 read-modify-write 在并发提问时会丢计数
+            await db.execute(
+                update(ChatSession)
+                .where(ChatSession.id == session.id)
+                .values(message_count=func.coalesce(ChatSession.message_count, 0) + 1)
+            )
+            await db.commit()
+
+            school_name, hotline = await _school_meta(db, school_id)
+            try:
+                hits, stats = await retrieve(db, question, school_id, campus_id, top_k=top_k)
+            except Exception as exc:
+                logger.exception("检索失败: %s", exc)
+                hits, stats = [], {"error": str(exc)}
+            faqs = await _faq_suggestions(db, school_id, campus_id, question) if not hits else []
+
+        citations = build_citations(hits)
+        actions = build_actions(question, hits)
+        is_fallback = not hits
+        _emit(queue, {
+            "event": "meta",
+            "session_id": str(session_id_out),
+            "citations": citations,
+            "stats": stats,
+            "suggestions": faqs,
+            "actions": actions,
+            "model": get_provider().name,
+            "degraded": degraded_info(),
+        })
+
+        if not hits:
+            fallback = FALLBACK_ANSWER.format(hotline=hotline or "学校总机")
+            for i in range(0, len(fallback), 12):
+                piece = fallback[i : i + 12]
+                answer_parts.append(piece)
+                _emit(queue, {"event": "delta", "text": piece})
+        else:
+            messages = build_messages(
+                question, hits, school_name=school_name, hotline=hotline, history=history
+            )
+            stream_contexts = [
+                {**cite, "content": hit.content}
+                for cite, hit in zip(citations, hits, strict=False)
+            ]
+            try:
+                async for piece in get_provider().chat_stream(
+                    messages, contexts=stream_contexts
+                ):
+                    answer_parts.append(piece)
+                    _emit(queue, {"event": "delta", "text": piece})
+            except Exception as exc:
+                # 生成中途失败：已产出的部分照常落库，并补一句提示
+                logger.exception("生成失败: %s", exc)
+                tip = "\n\n（生成服务暂时不可用，请稍后重试或联系辅导员）"
+                answer_parts.append(tip)
+                _emit(queue, {"event": "delta", "text": tip})
+    except Exception as exc:
+        logger.exception("问答初始化失败: %s", exc)
+        _emit(queue, {"event": "error", "message": "生成失败，请稍后重试或联系管理员"})
+    finally:
+        latency = int((time.perf_counter() - start) * 1000)
+        message_id = ""
+        # 会话未确认归属时不落库，避免把内容写进别人的会话
+        if session_confirmed and session_id_out is not None:
+            try:
+                message_id = await _persist_answer(
+                    session_id=session_id_out,
+                    answer="".join(answer_parts),
+                    citations=citations,
+                    actions=actions,
+                    latency_ms=latency,
+                    is_fallback=is_fallback,
+                )
+            except Exception:
+                logger.exception("回答落库失败 session=%s", session_id_out)
+        _emit(queue, {
+            "event": "done",
+            "message_id": message_id,
+            "session_id": str(session_id_out or ""),
+            "latency_ms": latency,
+            "is_fallback": is_fallback,
+        })
+        _emit(queue, None)
+
+
 async def stream_answer(
     *,
     question: str,
@@ -113,113 +290,44 @@ async def stream_answer(
     channel: str = "h5",
     top_k: int | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
-    """产出 SSE 事件：meta / delta / done。"""
-    start = time.perf_counter()
-    hits: list = []
-    stats: dict = {}
-    session_id_out = session_id
+    """产出 SSE 事件：meta / delta / ping / done / error。
 
-    async with SessionFactory() as db:
-        session = await _ensure_session(
-            db, session_id, school_id=school_id, campus_id=campus_id, student_id=student_id,
-            user_id=user_id, channel=channel, question=question,
+    生成与落库都跑在独立 task 里：HTTP 连接断开只会停止消费，不会连带取消生成，
+    已产出的回答仍会写入会话。此前客户端一断，生成的 assistant 消息就永久丢失，
+    会话里只剩一条孤立的 user 消息，下一轮 history 直接错位。
+    """
+    queue: asyncio.Queue = asyncio.Queue(maxsize=ANSWER_QUEUE_SIZE)
+    task = asyncio.create_task(
+        _answer_worker(
+            queue,
+            question=question,
+            school_id=school_id,
+            campus_id=campus_id,
+            session_id=session_id,
+            student_id=student_id,
+            user_id=user_id,
+            channel=channel,
+            top_k=top_k,
         )
-        session_id_out = session.id
-        history_rows = (
-            await db.execute(
-                select(ChatMessage)
-                .where(ChatMessage.session_id == session.id)
-                .order_by(ChatMessage.created_at.desc())
-                .limit(6)
-            )
-        ).scalars().all()
-        history = [
-            {"role": m.role, "content": m.content}
-            for m in reversed(history_rows)
-            if m.role in ("user", "assistant")
-        ]
-        db.add(
-            ChatMessage(session_id=session.id, role="user", content=question[:2000])
-        )
-        session.message_count = (session.message_count or 0) + 1
-        await db.commit()
+    )
+    _ANSWER_TASKS.add(task)
+    task.add_done_callback(_ANSWER_TASKS.discard)
 
-        school_name, hotline = await _school_meta(db, school_id)
-        try:
-            hits, stats = await retrieve(db, question, school_id, campus_id, top_k=top_k)
-        except Exception as exc:
-            logger.exception("检索失败: %s", exc)
-            hits, stats = [], {"error": str(exc)}
-        faqs = await _faq_suggestions(db, school_id, campus_id, question) if not hits else []
-
-    citations = build_citations(hits)
-    actions = build_actions(question, hits)
-    yield {
-        "event": "meta",
-        "session_id": str(session_id_out),
-        "citations": citations,
-        "stats": stats,
-        "suggestions": faqs,
-        "actions": actions,
-        "model": get_provider().name,
-        "degraded": degraded_info(),
-    }
-
-    answer_parts: list[str] = []
-    if not hits:
-        fallback = FALLBACK_ANSWER.format(hotline=hotline or "学校总机")
-        for i in range(0, len(fallback), 12):
-            answer_parts.append(fallback[i : i + 12])
-            yield {"event": "delta", "text": fallback[i : i + 12]}
-    else:
-        messages = build_messages(
-            question, hits, school_name=school_name, hotline=hotline, history=history
-        )
-        stream_contexts = [
-            {**cite, "content": hit.content} for cite, hit in zip(citations, hits, strict=False)
-        ]
-        try:
-            async for piece in get_provider().chat_stream(messages, contexts=stream_contexts):
-                answer_parts.append(piece)
-                yield {"event": "delta", "text": piece}
-        except Exception as exc:
-            logger.exception("生成失败: %s", exc)
-            tip = "\n\n（生成服务暂时不可用，请稍后重试或联系辅导员）"
-            answer_parts.append(tip)
-            yield {"event": "delta", "text": tip}
-
-    total_latency = int((time.perf_counter() - start) * 1000)
-    answer = "".join(answer_parts)
-    is_fallback = not hits
-
-    async with SessionFactory() as db:
-        msg = ChatMessage(
-            session_id=session_id_out,
-            role="assistant",
-            content=answer[:8000],
-            citations=citations,
-            latency_ms=total_latency,
-            model=get_provider().name,
-            is_fallback=is_fallback,
-            actions=actions,
-            tokens=len(answer),
-        )
-        db.add(msg)
-        stored = (
-            await db.execute(select(ChatSession).where(ChatSession.id == session_id_out))
-        ).scalar_one_or_none()
-        if stored:
-            stored.message_count = (stored.message_count or 0) + 1
-        await db.commit()
-        message_id = str(msg.id)
-
-    yield {
-        "event": "done",
-        "message_id": message_id,
-        "session_id": str(session_id_out),
-        "latency_ms": total_latency,
-        "is_fallback": is_fallback,
-    }
+    heartbeat = max(1, int(settings.SSE_HEARTBEAT_SEC))
+    try:
+        while True:
+            try:
+                # wait_for 只取消 queue.get()，不会波及生成任务
+                event = await asyncio.wait_for(queue.get(), timeout=heartbeat)
+            except TimeoutError:
+                yield {"event": "ping"}
+                continue
+            if event is None:
+                break
+            yield event
+    finally:
+        # 消费者提前退出时不 cancel task：它还要把已生成的部分落库
+        pass
 
 
 async def answer_once(
@@ -257,37 +365,25 @@ async def answer_once(
 
 
 async def chat_stats(db, school_id: uuid.UUID | None = None) -> dict:
-    msg_stmt = select(func.count()).select_from(ChatMessage)
+    """一次聚合查询取齐四项指标。原先四次全表 count/avg，表大了就是四次扫描。"""
+    stmt = select(
+        func.count(ChatMessage.id),
+        func.avg(
+            case((ChatMessage.role == "assistant", ChatMessage.latency_ms))
+        ),
+        func.sum(case((ChatMessage.feedback == 1, 1), else_=0)),
+        func.sum(case((ChatMessage.feedback == -1, 1), else_=0)),
+    ).select_from(ChatMessage)
     if school_id is not None:
-        msg_stmt = msg_stmt.join(ChatSession, ChatSession.id == ChatMessage.session_id).where(
+        stmt = stmt.join(ChatSession, ChatSession.id == ChatMessage.session_id).where(
             ChatSession.school_id == school_id
         )
-    total = int((await db.execute(msg_stmt)).scalar_one())
-
-    latency_stmt = select(func.avg(ChatMessage.latency_ms)).where(
-        ChatMessage.role == "assistant"
-    )
-    if school_id is not None:
-        latency_stmt = latency_stmt.join(
-            ChatSession, ChatSession.id == ChatMessage.session_id
-        ).where(ChatSession.school_id == school_id)
-    avg_latency = (await db.execute(latency_stmt)).scalar_one() or 0
-
-    def _feedback_stmt(value: int):
-        stmt = select(func.count()).select_from(ChatMessage).where(ChatMessage.feedback == value)
-        if school_id is not None:
-            stmt = stmt.join(ChatSession, ChatSession.id == ChatMessage.session_id).where(
-                ChatSession.school_id == school_id
-            )
-        return stmt
-
-    up = int((await db.execute(_feedback_stmt(1))).scalar_one())
-    down = int((await db.execute(_feedback_stmt(-1))).scalar_one())
+    total, avg_latency, up, down = (await db.execute(stmt)).one()
     return {
-        "total_queries": total,
-        "avg_latency_ms": int(avg_latency),
-        "feedback_up": up,
-        "feedback_down": down,
+        "total_queries": int(total or 0),
+        "avg_latency_ms": int(avg_latency or 0),
+        "feedback_up": int(up or 0),
+        "feedback_down": int(down or 0),
         "provider": get_provider().name,
         "embedding_dim": settings.EMBEDDING_DIM,
         "vector_backend": settings.vector_backend,

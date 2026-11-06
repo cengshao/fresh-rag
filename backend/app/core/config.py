@@ -88,6 +88,9 @@ class Settings(BaseSettings):
     RERANK_ENABLED: bool = True
     LLM_TIMEOUT: int = 60
     LLM_MAX_RETRIES: int = 2
+    # SSE 心跳间隔：nginx proxy_read_timeout 默认 60s，超过就会断流。
+    # 生成首 token 慢或回答很长时靠注释帧保活，线上可按网关配置调小。
+    SSE_HEARTBEAT_SEC: int = 15
 
     # ---------- 检索 ----------
     VECTOR_BACKEND: str = "auto"  # auto | pgvector | python

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 
@@ -46,24 +47,35 @@ async def ask_stream(
         await ensure_session_owner(db, payload.session_id, student_id=student.id)
 
     async def generator():
+        agen = stream_answer(
+            question=payload.question,
+            school_id=student.school_id,
+            campus_id=student.campus_id,
+            session_id=payload.session_id,
+            student_id=student.id,
+            channel="h5",
+            top_k=payload.top_k,
+        )
         try:
-            async for chunk in stream_answer(
-                question=payload.question,
-                school_id=student.school_id,
-                campus_id=student.campus_id,
-                session_id=payload.session_id,
-                student_id=student.id,
-                channel="h5",
-                top_k=payload.top_k,
-            ):
+            async for chunk in agen:
                 event = chunk.pop("event", "delta")
+                # 心跳用 SSE 注释帧：没有 data: 行，前端解析器会直接忽略
+                if event == "ping":
+                    yield ": ping\n\n"
+                    continue
                 yield _sse(event, chunk)
         except Exception as exc:  # 流式响应中不能再抛 HTTP 异常
             # 不把上游异常文本回给客户端：可能包含模型 Key、内网地址或 SQL 片段
             logger.exception("流式问答失败: %s", exc)
             yield _sse("error", {"message": "生成失败，请稍后重试或联系管理员"})
+        except asyncio.CancelledError:
+            # 客户端断开：显式放行，finally 里只负责收尾
+            raise
         finally:
-            yield "event: end\ndata: {}\n\n"
+            # 关闭生成器会触发 stream_answer 的清理；已经产出的回答由内部任务负责落库。
+            # 这里不能再 yield（GeneratorExit 传播期间 yield 会抛
+            # RuntimeError: async generator ignored GeneratorExit）。
+            await agen.aclose()
 
     return StreamingResponse(generator(), media_type="text/event-stream", headers=SSE_HEADERS)
 
