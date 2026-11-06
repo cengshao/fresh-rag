@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     String,
     Text,
     UniqueConstraint,
@@ -23,6 +24,10 @@ CATEGORIES = ("notice", "todo", "approval", "system")
 
 class Message(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "messages"
+    # 列表与未读查询都是「本校 + 受众条件」再按 created_at 倒序，缺复合索引会走文件排序
+    __table_args__ = (
+        Index("ix_messages_school_created", "school_id", "created_at"),
+    )
 
     school_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("schools.id", ondelete="CASCADE"), index=True

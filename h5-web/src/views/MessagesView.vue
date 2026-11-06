@@ -39,17 +39,23 @@ const tab = ref('')
 const loading = ref(true)
 const openId = ref('')
 
-const unread = computed(() => items.value.filter((m) => !m.is_read).length)
+// 未读数以服务端为准（全量口径），不能按当前页 items 数，否则翻页/切分类就会变
+const unreadTotal = ref(0)
+const unread = computed(() => unreadTotal.value)
 
 async function load(): Promise<void> {
   loading.value = true
   try {
-    const data = await api.get<{ items: Msg[]; total: number }>('/student/messages', {
-      category: tab.value,
-      size: 50,
-    })
+    const data = await api.get<{ items: Msg[]; total: number; unread: number }>(
+      '/student/messages',
+      {
+        category: tab.value,
+        size: 50,
+      },
+    )
     items.value = data.items
     total.value = data.total
+    unreadTotal.value = data.unread ?? 0
   } catch (err) {
     reportError(err, '读取消息失败')
   } finally {
@@ -63,6 +69,7 @@ async function toggle(msg: Msg): Promise<void> {
     try {
       await api.post(`/student/messages/${msg.id}/read`)
       msg.is_read = true
+      unreadTotal.value = Math.max(0, unreadTotal.value - 1)
     } catch (err) {
       console.error('[messages] 标记已读失败', err)
     }

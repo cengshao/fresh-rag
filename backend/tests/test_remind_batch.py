@@ -158,3 +158,29 @@ async def test_remind_writes_in_batches(prepared_db):
         ).scalar_one()
         assert stored == total
         assert len(inserts) <= 5, f"600 人应批量写入，实际 {len(inserts)} 次 INSERT"
+
+
+async def test_remind_skips_when_lock_is_held(prepared_db, monkeypatch):
+    """worker 与管理员手动催办并发时，抢不到锁的一方直接跳过，不能重复下发。"""
+    from app.core import locks
+
+    async def _busy(db, key):
+        return False
+
+    monkeypatch.setattr(locks, "try_lock", _busy)
+
+    async with session_scope() as db:
+        school, campus_id, _ = await _ctx(db)
+        await _reset_today(db, school.id)
+        db.add(_student(school.id, campus_id, "T9000021"))
+        await db.flush()
+
+        assert await push_reminder(db, school.id) == 0
+        stored = (
+            await db.execute(
+                select(func.count()).select_from(Message).where(
+                    Message.school_id == school.id, Message.title == TITLE
+                )
+            )
+        ).scalar_one()
+        assert stored == 0
