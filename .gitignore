@@ -53,6 +53,7 @@ results/e2e-20261026/
 results/admin-flow-demo/
 results/student-flow-demo/
 results/ui-refresh-20261026/
+results/video-3min/
 
 # 数据库/知识库接入备份
 backups/
@@ -91,3 +92,6 @@ results/deployed-*.png
 # 本地助手数据与验收截图
 .workbuddy/
 .screenshots/
+
+# 个人实验报告（每次按学号姓名改名，随交付单独提交，不入库）
+docs/软件工程实验-*.docx
