@@ -74,6 +74,13 @@ class Settings(BaseSettings):
     # 校验文件头与扩展名是否自洽（挡「改名的可执行文件」这类投毒）；出问题可一键关闭
     UPLOAD_MAGIC_ENFORCE: bool = True
 
+    # ---------- 缴费 ----------
+    # mock：本地模拟网关（HMAC 验签），毕设/演示用；接真实渠道前不要改成别的值
+    PAYMENT_PROVIDER: str = "mock"
+    PAYMENT_MOCK_SECRET: str = "dev-mock-secret-change-me"
+    # 支付单超时关单（分钟）：超时后置 closed，避免脏单一直挂在「待支付」
+    PAYMENT_TIMEOUT_MIN: int = 30
+
     # ---------- 大模型 ----------
     # mock: 无需密钥，使用确定性哈希向量 + 抽取式回答，保证离线可跑通全链路
     LLM_PROVIDER: str = "mock"  # mock | dashscope | deepseek | zhipu | openai

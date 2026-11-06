@@ -13,6 +13,7 @@ from app.api.v1.student import (
     map,
     messages,
     notice,
+    payment,
     profile,
     requests,
 )
@@ -20,7 +21,7 @@ from app.api.v1.student import (
 router = APIRouter()
 for module in (
     auth, home, flow, map, chat, notice, profile, checkin, appointments, dorm, messages,
-    requests,
+    requests, payment,
 ):
     router.include_router(module.router)
 

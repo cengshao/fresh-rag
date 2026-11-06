@@ -1,10 +1,11 @@
 """轻量后台任务进程。
 
-四类周期性任务，各自独立捕获异常，单任务失败不影响其它任务：
+五类周期性任务，各自独立捕获异常，单任务失败不影响其它任务：
 1. 文档索引兜底重试（上传时 BackgroundTasks 失败或进程重启后丢失的任务）
 2. 床位锁回收（锁定 15 分钟未确认自动释放）
 3. 现场指标刷新（写入 metrics_daily，供大屏与报表读取）
 4. 未报到提醒（报到窗口内生成待办消息，见 services/notify.py）
+5. 支付单维护（主动查单兜底 + 超时关单）
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ INDEX_INTERVAL = 120
 LOCK_INTERVAL = 60
 METRICS_INTERVAL = 300
 REMIND_INTERVAL = 1800
+PAYMENT_INTERVAL = 300
 
 
 async def _index_loop() -> None:
@@ -104,6 +106,24 @@ async def _remind_loop() -> None:
         await asyncio.sleep(REMIND_INTERVAL)
 
 
+async def _payment_loop() -> None:
+    """支付单维护：先主动查单兜底，再关掉确实超时的单。
+
+    顺序不能反——先关单会让「其实已支付但回调丢了」的单失去补救机会。
+    """
+    from app.services.payment import close_expired, sync_pending
+
+    while True:
+        try:
+            async with session_scope() as db:
+                await sync_pending(db)
+                await close_expired(db)
+                await db.commit()
+        except Exception:
+            logger.exception("支付单维护异常")
+        await asyncio.sleep(PAYMENT_INTERVAL)
+
+
 async def _audit_cleanup_loop() -> None:
     """每周清理超过保留期的审计日志，避免表无限增长。"""
     from app.core.config import settings
@@ -139,11 +159,13 @@ async def _audit_replay_loop() -> None:
 
 async def main() -> None:
     await init_db()
-    logger.info("worker 启动：索引 %ss / 床位锁 %ss / 指标 %ss / 提醒 %ss",
-                INDEX_INTERVAL, LOCK_INTERVAL, METRICS_INTERVAL, REMIND_INTERVAL)
+    logger.info("worker 启动：索引 %ss / 床位锁 %ss / 指标 %ss / 提醒 %ss / 支付 %ss",
+                INDEX_INTERVAL, LOCK_INTERVAL, METRICS_INTERVAL, REMIND_INTERVAL,
+                PAYMENT_INTERVAL)
     await asyncio.gather(
         _index_loop(), _lock_loop(), _metrics_loop(), _remind_loop(),
-        _audit_cleanup_loop(), _audit_replay_loop(), return_exceptions=True,
+        _payment_loop(), _audit_cleanup_loop(), _audit_replay_loop(),
+        return_exceptions=True,
     )
 
 

@@ -160,16 +160,31 @@ async def test_last_verification_sets_checked_in(client, admin_headers):
     )
     assert node_reviewed.status_code == 200, node_reviewed.text
 
-    # 宿舍、缴费
-    for code in ("dorm", "payment"):
-        item = next(i for i in flow["items"] if i["code"] == code)
-        form = {f["key"]: "测试" for f in item["form_fields"] if f.get("required")}
-        res = await client.post(
-            f"/api/v1/student/flow/{item['node_id']}/submit",
+    # 宿舍
+    dorm_item = next(i for i in flow["items"] if i["code"] == "dorm")
+    dorm_form = {f["key"]: "测试" for f in dorm_item["form_fields"] if f.get("required")}
+    res = await client.post(
+        f"/api/v1/student/flow/{dorm_item['node_id']}/submit",
+        headers=sh,
+        json={"form_data": dorm_form},
+    )
+    assert res.status_code == 200, res.text
+
+    # 缴费：配置了金额的节点只能通过支付完成，这里走 mock 网关
+    pay_item = next(i for i in flow["items"] if i["code"] == "payment")
+    order = (
+        await client.post(
+            "/api/v1/student/payment/orders",
+            json={"node_id": pay_item["node_id"]},
             headers=sh,
-            json={"form_data": form},
         )
-        assert res.status_code == 200, res.text
+    ).json()
+    paid = await client.post(
+        f"/api/v1/student/payment/orders/{order['out_trade_no']}/mock-pay",
+        headers=sh,
+    )
+    assert paid.status_code == 200, paid.text
+    assert paid.json()["status"] == "paid"
 
     # 现场核验（扫码）
     verify = next(i for i in flow["items"] if i["node_type"] == "verify")

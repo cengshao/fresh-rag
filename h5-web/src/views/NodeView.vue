@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { NODE_TYPE, PROGRESS, toMobileDigits } from '@/lib/format'
 import { pushToast, reportError } from '@/lib/store'
 import { firstError, hasError, validateDynamicFields } from '@/lib/validate'
-import type { Material, ProgressItem } from '@/lib/types'
+import type { Material, PayOrder, ProgressItem } from '@/lib/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,6 +24,13 @@ const remark = ref('')
 
 const locked = computed(() => (item.value?.blocked_by.length ?? 0) > 0)
 const done = computed(() => ['completed', 'verified', 'submitted'].includes(item.value?.status || ''))
+
+const paying = ref(false)
+// 金额由管理端在流程配置里填（元）；>0 才走在线缴费
+const payAmount = computed(() => Number(item.value?.config?.amount || 0))
+const needPay = computed(
+  () => item.value?.node_type === 'payment' && payAmount.value > 0 && !done.value && !locked.value,
+)
 
 const uploadedKeys = computed(
   () => new Set(materials.value.filter((m) => m.status !== 'rejected').map((m) => m.material_key)),
@@ -58,9 +65,30 @@ function onPhoneInput(key: string, event: Event): void {
 
 const canSubmit = computed(() => {
   if (!item.value || locked.value || done.value) return false
+  // 配了金额的缴费节点只能通过支付完成，提交按钮不生效
+  if (item.value.node_type === 'payment' && payAmount.value > 0) return false
   if (missingMaterials.value.length) return false
   return !hasError(formErrors.value)
 })
+
+/** 缴费：下单 → 取调起参数 → 模拟支付（回调与生产同一条路径） */
+async function onPay(): Promise<void> {
+  if (!item.value || paying.value) return
+  paying.value = true
+  try {
+    const order = await api.post<PayOrder>('/student/payment/orders', {
+      node_id: item.value.node_id,
+    })
+    await api.post(`/student/payment/orders/${order.out_trade_no}/prepay`)
+    await api.post(`/student/payment/orders/${order.out_trade_no}/mock-pay`)
+    pushToast('缴费成功')
+    await load()
+  } catch (err) {
+    reportError(err, '缴费失败，请稍后重试')
+  } finally {
+    paying.value = false
+  }
+}
 
 async function load(): Promise<void> {
   loading.value = true
@@ -342,9 +370,17 @@ onMounted(load)
               {{ item.config?.pay_channel || '线上支付' }} · 已开通绿色通道的同学可跳过
             </p>
           </div>
-          <div class="flex items-center gap-2 px-4 py-3 text-xs text-muted-500">
+          <div v-if="needPay" class="px-4 py-3">
+            <button class="btn-primary w-full" :disabled="paying" @click="onPay">
+              {{ paying ? '支付处理中…' : `立即支付 ¥${payAmount.toLocaleString()}` }}
+            </button>
+            <p class="mt-2 text-center text-[11px] text-muted-400">
+              演示环境使用模拟支付，不产生真实扣款
+            </p>
+          </div>
+          <div v-else class="flex items-center gap-2 px-4 py-3 text-xs text-muted-500">
             <CreditCard class="h-3.5 w-3.5 text-brand-500" />
-            演示环境不发起真实支付，提交即视为缴费登记成功
+            {{ done ? '费用已缴纳，无需重复支付' : '该环节无需在线缴费，请按学校通知办理' }}
           </div>
         </div>
       </section>
@@ -382,9 +418,9 @@ onMounted(load)
       </section>
     </template>
 
-    <!-- 底部提交 -->
+    <!-- 底部提交：需要在线缴费时由缴费卡片接管，避免出现两个「完成」入口 -->
     <footer
-      v-if="item && !done && !locked"
+      v-if="item && !done && !locked && !needPay"
       class="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 border-t border-paper-line bg-white/95 px-4 py-3 backdrop-blur safe-bottom"
     >
       <button class="btn-primary" :disabled="!canSubmit || submitting" @click="submit">

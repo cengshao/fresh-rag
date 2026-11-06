@@ -26,6 +26,7 @@ from app.services.flow_service import (
     ensure_progress_rows,
     refresh_student_percent,
 )
+from app.services.payment import node_amount_fen
 
 router = APIRouter(prefix="/flow", tags=["学生端-报到流程"])
 
@@ -109,6 +110,10 @@ async def submit_node(
     node, progress, _ = await _resolve_node(db, student, node_id)
     if progress.status in ("submitted", "verified", "completed"):
         raise ValidationError("该环节已提交，无需重复操作")
+
+    # 配了金额的缴费节点只能由支付回调推进，否则学生点一下就把缴费「完成」了
+    if node.node_type == "payment" and node_amount_fen(node) > 0:
+        raise ValidationError("该环节需完成在线缴费后自动完成，不能手动提交")
 
     overview = await build_progress(db, student)
     item = next(i for i in overview.items if i.node_id == node_id)

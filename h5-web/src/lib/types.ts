@@ -69,6 +69,19 @@ export interface ProgressItem {
   config: Record<string, unknown>
 }
 
+export interface PayOrder {
+  out_trade_no: string
+  node_id: string | null
+  amount_fen: number
+  amount_yuan: string
+  channel: string
+  status: string
+  subject: string
+  transaction_id: string
+  paid_at: string | null
+  created_at: string
+}
+
 export interface ProgressOverview {
   template_id: string | null
   template_name: string
