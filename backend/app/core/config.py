@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 30
     ALLOWED_DOC_EXT: str = ".pdf,.docx,.doc,.xlsx,.xls,.csv,.txt,.md,.html,.htm"
     ALLOWED_IMAGE_EXT: str = ".jpg,.jpeg,.png,.webp,.heic"
+    # 校验文件头与扩展名是否自洽（挡「改名的可执行文件」这类投毒）；出问题可一键关闭
+    UPLOAD_MAGIC_ENFORCE: bool = True
 
     # ---------- 大模型 ----------
     # mock: 无需密钥，使用确定性哈希向量 + 抽取式回答，保证离线可跑通全链路

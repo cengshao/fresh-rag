@@ -115,6 +115,15 @@ async def upload_document(
     if suffix not in settings.allowed_doc_ext:
         raise ValidationError(f"不支持的文件类型 {suffix}，支持：{settings.ALLOWED_DOC_EXT}")
 
+    from app.services.uploads import sniff_document_kind
+
+    if settings.UPLOAD_MAGIC_ENFORCE:
+        head = await file.read(16)
+        # 必须复位：否则接下来落盘的文件会少掉这 16 字节
+        await file.seek(0)
+        if not sniff_document_kind(head, suffix):
+            raise ValidationError(f"文件内容与扩展名 {suffix} 不符，请上传真实文件")
+
     doc_id = uuid.uuid4()
     safe_name = _safe_filename(file.filename or "document")
     target_dir = settings.upload_path / "kb" / str(campus_id)

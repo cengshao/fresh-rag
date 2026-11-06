@@ -11,6 +11,31 @@ from fastapi import UploadFile
 _CONCURRENCY = asyncio.Semaphore(4)
 CHUNK = 1024 * 1024
 
+# 只做「扩展名与文件头是否自洽」的最低校验：挡住把可执行文件改名成 .pdf 这类投毒，
+# 不做完整格式解析（那是解析器的活）。
+MAGIC_SIGNATURES: dict[str, tuple[bytes, ...]] = {
+    ".pdf": (b"%PDF",),
+    # docx/xlsx 都是 ZIP 容器
+    ".docx": (b"PK\x03\x04",),
+    ".xlsx": (b"PK\x03\x04",),
+    # 老版 doc/xls 是 OLE2 复合文档
+    ".doc": (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",),
+    ".xls": (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",),
+}
+TEXT_SUFFIXES = frozenset({".txt", ".md", ".csv", ".html", ".htm"})
+
+
+def sniff_document_kind(head: bytes, suffix: str) -> bool:
+    """文件头是否与扩展名自洽。未知类型放行，交给 MIME 与大小校验。"""
+    suffix = suffix.lower()
+    if suffix in TEXT_SUFFIXES:
+        # 文本文件不应出现 NUL 字节（二进制伪装成 .txt）
+        return b"\x00" not in head
+    signatures = MAGIC_SIGNATURES.get(suffix)
+    if signatures is None:
+        return True
+    return any(head.startswith(sig) for sig in signatures)
+
 
 def _copy_limited(src, dest: Path, max_bytes: int) -> tuple[int, str]:
     digest = hashlib.sha256()
