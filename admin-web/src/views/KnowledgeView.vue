@@ -199,6 +199,7 @@ async function remove(): Promise<void> {
 }
 
 async function ask(preset?: string): Promise<void> {
+  if (!canChat.value) return
   if (!currentCampus.value) return
   const q = (preset || question.value).trim()
   if (q.length < 2) {

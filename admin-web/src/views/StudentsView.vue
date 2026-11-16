@@ -398,6 +398,14 @@ function exportList(): void {
     .catch((err) => reportError(err, '导出失败'))
 }
 
+// 校区首次就绪或切换时重新拉院系与统计，否则首屏「院系」下拉为空
+watch(
+  () => currentCampus.value?.id,
+  (id, old) => {
+    if (id && id !== old) void loadMeta()
+  },
+)
+
 watch([() => currentCampus.value?.id, page, deptFilter, statusFilter], (now, before) => {
   const filtersChanged =
     before && (now[0] !== before[0] || now[2] !== before[2] || now[3] !== before[3])

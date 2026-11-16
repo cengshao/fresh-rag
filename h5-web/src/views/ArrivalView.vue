@@ -29,6 +29,7 @@ const form = reactive({
 })
 
 async function load(): Promise<void> {
+  loadError.value = false
   try {
     const data = await api.get<Record<string, unknown>>('/student/requests/arrival')
     if (data && data.arrive_at) {
@@ -90,6 +91,13 @@ onMounted(load)
 
 <template>
   <div class="min-h-screen bg-paper-soft pb-10">
+    <div
+      v-if="loadError"
+      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11.5px] text-red-600"
+    >
+      <span>行程读取失败，为避免覆盖原记录已暂停保存</span>
+      <button class="shrink-0 underline" @click="load">重新加载</button>
+    </div>
     <header class="flex items-center gap-2 px-4 pt-5">
       <button class="rounded-lg p-1.5 text-muted-500 active:bg-ink-900/5" @click="router.back()">
         <ArrowLeft class="h-[18px] w-[18px]" />

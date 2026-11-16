@@ -104,9 +104,12 @@ function resetAndLoad(): void {
 async function loadMore(): Promise<void> {
   if (loadingMore.value || list.value.length >= total.value) return
   loadingMore.value = true
-  page.value += 1
+  const next = page.value + 1
+  page.value = next
   try {
     await load(true)
+    // 失败时回退页码，避免下次「加载更多」跳过一整页
+    if (loadError.value) page.value = next - 1
   } finally {
     loadingMore.value = false
   }
