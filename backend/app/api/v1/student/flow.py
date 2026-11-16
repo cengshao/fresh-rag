@@ -26,7 +26,7 @@ from app.services.flow_service import (
     ensure_progress_rows,
     refresh_progress,
 )
-from app.services.payment import node_amount_fen
+from app.services.payment import resolve_fees
 
 router = APIRouter(prefix="/flow", tags=["学生端-报到流程"])
 
@@ -122,14 +122,27 @@ async def submit_node(
     if progress.status in ("submitted", "verified", "completed"):
         raise ValidationError("该环节已提交，无需重复操作")
 
-    # 配了金额的缴费节点只能由支付回调推进，否则学生点一下就把缴费「完成」了
-    if node.node_type == "payment" and node_amount_fen(node) > 0:
-        raise ValidationError("该环节需完成在线缴费后自动完成，不能手动提交")
+    # 配了金额的缴费节点只能由支付回调推进，否则学生点一下就把缴费「完成」了。
+    # 必须用 resolve_fees()：FeeItem 才是当前收费口径，node_amount_fen() 只是
+    # 旧版节点 config 的兜底；只看后者会漏掉「管理员只配了收费项」的节点。
+    if node.node_type == "payment":
+        amount_fen, _ = await resolve_fees(db, student, node)
+        if amount_fen > 0:
+            raise ValidationError("该环节需完成在线缴费后自动完成，不能手动提交")
 
     overview = await build_progress(db, student)
     item = next(i for i in overview.items if i.node_id == node_id)
     if item.blocked_by:
         raise ValidationError(f"请先完成前置环节：{'、'.join(item.blocked_by)}")
+
+    # 宿舍节点：必须已选床，或学生显式选择“到校后由学校分配”。
+    # 历史学生可能只有 room_no/bed_no（名单导入/管理员直接分配），一并视为已安排。
+    if node.code == "dorm" and not (
+        student.dorm_building_id or (student.room_no and student.bed_no)
+    ):
+        offline_assignment = str((payload.form_data or {}).get("dorm_assignment") or "") == "offline"
+        if not offline_assignment:
+            raise ValidationError("请先选择宿舍床位，或勾选「到校后由学校分配」")
 
     # 必填材料校验
     required = [m for m in (node.required_materials or []) if m.get("required", True)]

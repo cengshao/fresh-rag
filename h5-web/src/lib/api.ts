@@ -100,6 +100,8 @@ export async function streamChat(
   signal?: AbortSignal,
 ): Promise<void> {
   let res: Response
+  // 会话 id 可能被用户删除或在别的账号下残留；重试时按需丢弃，避免一直 404
+  let effectiveBody = body
   const doFetch = (): Promise<Response> =>
     fetch(buildUrl(API_BASE, '/student/chat/stream'), {
       method: 'POST',
@@ -107,7 +109,7 @@ export async function streamChat(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${getToken()}`,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(effectiveBody),
       signal,
     })
 
@@ -123,12 +125,29 @@ export async function streamChat(
       }
       res = await doFetch()
     }
+    // 会话失效（删过会话/换账号）：清掉本地残留 id，不带 session_id 重试一次
+    if (res.status === 404 && effectiveBody.session_id) {
+      localStorage.removeItem('fresh_chat_session')
+      effectiveBody = { ...effectiveBody }
+      delete effectiveBody.session_id
+      res = await doFetch()
+    }
   } catch (err) {
     console.error('[chat] 连接失败', err)
     handlers.onError?.('连接失败，请检查网络')
     return
   }
 
+  if (res.status === 429) {
+    const retryAfter = Number(res.headers?.get?.('Retry-After'))
+    const seconds = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : 60
+    handlers.onError?.(`提问太频繁，请 ${seconds} 秒后再试`)
+    return
+  }
+  if (res.status === 404) {
+    handlers.onError?.('会话已失效，请重新开始提问')
+    return
+  }
   if (!res.ok || !res.body) {
     handlers.onError?.('问答服务暂时不可用，请稍后重试')
     return

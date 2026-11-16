@@ -394,3 +394,36 @@ async def test_create_order_uses_fee_items_not_node_config(
         )
     ).json()
     assert order["amount_fen"] == 500000
+
+
+async def test_payable_fee_blocks_manual_submit(client, student_headers, fee_ctx):
+    """只配 FeeItem、节点 config.amount 为空时，也不能手动提交缴费节点。
+
+    回归 D16：submit_node 原先只看 node_amount_fen(node)，导致
+    「收费项 12000 分 + 节点 config 无金额」可被学生直接提交完成，绕过支付。
+    """
+    async with session_scope() as db:
+        node = await db.get(FlowNode, fee_ctx["node_id"])
+        node.config = {"pay_channel": "offline"}
+        await db.flush()
+
+    await _add_fee(fee_ctx, name="学费", amount_fen=12000)
+
+    res = await client.post(
+        f"/api/v1/student/flow/{fee_ctx['node_id']}/submit",
+        json={"form_data": {}, "remark": ""},
+        headers=student_headers,
+    )
+    assert res.status_code == 422, res.text
+    assert "缴费" in res.json()["message"]
+
+    async with session_scope() as db:
+        progress = (
+            await db.execute(
+                select(StudentFlowProgress).where(
+                    StudentFlowProgress.student_id == fee_ctx["student_id"],
+                    StudentFlowProgress.node_id == fee_ctx["node_id"],
+                )
+            )
+        ).scalar_one()
+        assert progress.status == "pending", "被拦截后节点必须保持未办理"

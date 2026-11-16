@@ -1,0 +1,608 @@
+{
+  "ok": false,
+  "school_code": "E2E36551",
+  "school_id": "48aa8ae4-57ba-4db3-b16f-3db62b912b98",
+  "student_no": "E2E2026001",
+  "steps": [
+    {
+      "step": "健康检查",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836551.9935737
+    },
+    {
+      "step": "登录 admin",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.09702
+    },
+    {
+      "step": "平台超管首登返回强制改密标记",
+      "ok": true,
+      "detail": "True",
+      "ts": 1794836552.09702
+    },
+    {
+      "step": "管理员首次改密",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.274218
+    },
+    {
+      "step": "登录 admin",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.3693771
+    },
+    {
+      "step": "新建学校",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.5123281
+    },
+    {
+      "step": "模板初始化统计",
+      "ok": true,
+      "detail": "{\"departments\": 3, \"majors\": 6, \"flow_templates\": 1, \"flow_nodes\": 6, \"faqs\": 6}",
+      "ts": 1794836552.5123281
+    },
+    {
+      "step": "平台学校列表可见新校",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.5453424
+    },
+    {
+      "step": "学校列表包含新校",
+      "ok": true,
+      "detail": "E2E36551",
+      "ts": 1794836552.5463436
+    },
+    {
+      "step": "登录 e2e_admin_36551",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.6498513
+    },
+    {
+      "step": "校管首登返回强制改密标记",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836552.6498513
+    },
+    {
+      "step": "管理员首次改密",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.8199573
+    },
+    {
+      "step": "登录 e2e_admin_36551",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.921967
+    },
+    {
+      "step": "校管读取本校信息",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.9415667
+    },
+    {
+      "step": "本校名称正确",
+      "ok": true,
+      "detail": "端到端测试大学",
+      "ts": 1794836552.9415667
+    },
+    {
+      "step": "校管不能访问平台学校列表",
+      "ok": true,
+      "detail": "HTTP 403",
+      "ts": 1794836552.9585376
+    },
+    {
+      "step": "读取流程模板",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836552.9872828
+    },
+    {
+      "step": "模板生成成功",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836552.9872828
+    },
+    {
+      "step": "读取模板节点",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.0156348
+    },
+    {
+      "step": "模板节点数为 6",
+      "ok": true,
+      "detail": "['dorm', 'finish', 'info', 'material', 'payment', 'verify']",
+      "ts": 1794836553.0156348
+    },
+    {
+      "step": "模板包含节点 info",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.0156348
+    },
+    {
+      "step": "模板包含节点 material",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.0156348
+    },
+    {
+      "step": "模板包含节点 dorm",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.0156348
+    },
+    {
+      "step": "模板包含节点 payment",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.0156348
+    },
+    {
+      "step": "模板包含节点 verify",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.0156348
+    },
+    {
+      "step": "模板包含节点 finish",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.0156348
+    },
+    {
+      "step": "发布流程",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.0582223
+    },
+    {
+      "step": "启用流程",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.1017652
+    },
+    {
+      "step": "名单预检",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.1390443
+    },
+    {
+      "step": "预检新增 1 人",
+      "ok": true,
+      "detail": "{\"total\": 1, \"created\": 1, \"updated\": 0, \"failed\": 0, \"errors\": [], \"batch_id\": \"\"}",
+      "ts": 1794836553.1390443
+    },
+    {
+      "step": "名单正式导入",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.337236
+    },
+    {
+      "step": "导入新增 1 人",
+      "ok": true,
+      "detail": "{\"total\": 1, \"created\": 1, \"updated\": 0, \"failed\": 0, \"errors\": [], \"batch_id\": \"imp_0157130c1bce\"}",
+      "ts": 1794836553.337236
+    },
+    {
+      "step": "新生激活",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.4633133
+    },
+    {
+      "step": "读取新生信息",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.485371
+    },
+    {
+      "step": "新生学号正确",
+      "ok": true,
+      "detail": "E2E2026001",
+      "ts": 1794836553.485371
+    },
+    {
+      "step": "激活后不再强制改密",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.485371
+    },
+    {
+      "step": "读取报到流程",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.5123215
+    },
+    {
+      "step": "学生流程有 6 个环节",
+      "ok": true,
+      "detail": "['dorm', 'finish', 'info', 'material', 'payment', 'verify']",
+      "ts": 1794836553.5123215
+    },
+    {
+      "step": "首环节可提交",
+      "ok": true,
+      "detail": "True",
+      "ts": 1794836553.5123215
+    },
+    {
+      "step": "信息确认缺必填应 422",
+      "ok": true,
+      "detail": "HTTP 422",
+      "ts": 1794836553.5567322
+    },
+    {
+      "step": "提交信息确认",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.6191673
+    },
+    {
+      "step": "信息确认已完成",
+      "ok": true,
+      "detail": "completed",
+      "ts": 1794836553.6191673
+    },
+    {
+      "step": "创建宿舍楼",
+      "ok": true,
+      "detail": "HTTP 201",
+      "ts": 1794836553.657544
+    },
+    {
+      "step": "宿舍楼创建成功",
+      "ok": true,
+      "detail": "E2E 苑",
+      "ts": 1794836553.657544
+    },
+    {
+      "step": "生成房间床位",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.6979344
+    },
+    {
+      "step": "生成床位数 > 0",
+      "ok": true,
+      "detail": "{\"created\": 24}",
+      "ts": 1794836553.6979344
+    },
+    {
+      "step": "读取可选床位",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.7357602
+    },
+    {
+      "step": "选床已解锁",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.7357602
+    },
+    {
+      "step": "存在可选床位",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836553.7357602
+    },
+    {
+      "step": "锁定床位",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.7769258
+    },
+    {
+      "step": "锁定时长 15 分钟",
+      "ok": true,
+      "detail": "900",
+      "ts": 1794836553.7769258
+    },
+    {
+      "step": "确认入住",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.8174648
+    },
+    {
+      "step": "床位确认成功",
+      "ok": true,
+      "detail": "{\"room_no\": \"101\", \"bed_no\": \"1\", \"building_id\": \"ebb7965a-775b-450b-8b65-df60ca0e0d71\"}",
+      "ts": 1794836553.8174648
+    },
+    {
+      "step": "提交宿舍环节",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.8829749
+    },
+    {
+      "step": "宿舍环节已完成",
+      "ok": true,
+      "detail": "completed",
+      "ts": 1794836553.8829749
+    },
+    {
+      "step": "上传材料 录取通知书",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836553.9976275
+    },
+    {
+      "step": "材料 录取通知书 状态 pending",
+      "ok": true,
+      "detail": "pending",
+      "ts": 1794836553.9976275
+    },
+    {
+      "step": "上传材料 身份证正反面",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.0559561
+    },
+    {
+      "step": "材料 身份证正反面 状态 pending",
+      "ok": true,
+      "detail": "pending",
+      "ts": 1794836554.0559561
+    },
+    {
+      "step": "提交材料环节",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.1288364
+    },
+    {
+      "step": "材料环节待核验",
+      "ok": true,
+      "detail": "submitted",
+      "ts": 1794836554.1288364
+    },
+    {
+      "step": "审核材料 1",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.1861358
+    },
+    {
+      "step": "材料 1 已通过",
+      "ok": true,
+      "detail": "approved",
+      "ts": 1794836554.1861358
+    },
+    {
+      "step": "审核材料 2",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.2529676
+    },
+    {
+      "step": "材料 2 已通过",
+      "ok": true,
+      "detail": "approved",
+      "ts": 1794836554.2529676
+    },
+    {
+      "step": "材料审核后读取流程",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.2836666
+    },
+    {
+      "step": "材料环节自动核验通过",
+      "ok": true,
+      "detail": "verified",
+      "ts": 1794836554.2836666
+    },
+    {
+      "step": "配置收费项",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.3287046
+    },
+    {
+      "step": "收费项 1 条",
+      "ok": true,
+      "detail": "1",
+      "ts": 1794836554.3287046
+    },
+    {
+      "step": "查询应缴金额",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.3518026
+    },
+    {
+      "step": "应缴 12000 分",
+      "ok": true,
+      "detail": "12000",
+      "ts": 1794836554.3518026
+    },
+    {
+      "step": "有收费项的缴费节点不能手动提交",
+      "ok": false,
+      "detail": "HTTP 200：节点被手动完成，存在绕过支付风险",
+      "ts": 1794836554.4165316
+    },
+    {
+      "step": "未支付但缴费节点已完成",
+      "ok": true,
+      "detail": "completed",
+      "ts": 1794836554.443536
+    },
+    {
+      "step": "创建缴费单",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.4739707
+    },
+    {
+      "step": "订单待支付",
+      "ok": true,
+      "detail": "pending",
+      "ts": 1794836554.4739707
+    },
+    {
+      "step": "模拟支付",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.5240986
+    },
+    {
+      "step": "支付后订单已支付",
+      "ok": true,
+      "detail": "paid",
+      "ts": 1794836554.5240986
+    },
+    {
+      "step": "支付后读取流程",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.5515456
+    },
+    {
+      "step": "缴费环节已完成",
+      "ok": true,
+      "detail": "completed",
+      "ts": 1794836554.5515456
+    },
+    {
+      "step": "获取电子报到单",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.6556923
+    },
+    {
+      "step": "报到码 60 秒有效",
+      "ok": true,
+      "detail": "60",
+      "ts": 1794836554.6556923
+    },
+    {
+      "step": "报到单包含现场核验环节",
+      "ok": true,
+      "detail": "",
+      "ts": 1794836554.6556923
+    },
+    {
+      "step": "扫码核验",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.747907
+    },
+    {
+      "step": "核验后进度 100%",
+      "ok": true,
+      "detail": "100",
+      "ts": 1794836554.747907
+    },
+    {
+      "step": "核验后状态 checked_in",
+      "ok": true,
+      "detail": "checked_in",
+      "ts": 1794836554.747907
+    },
+    {
+      "step": "同一报到码重放被拒绝",
+      "ok": true,
+      "detail": "HTTP 422",
+      "ts": 1794836554.7702398
+    },
+    {
+      "step": "最终读取流程",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.7972455
+    },
+    {
+      "step": "最终完成度 100%",
+      "ok": true,
+      "detail": "100",
+      "ts": 1794836554.7972455
+    },
+    {
+      "step": "必填环节全部完成/核验",
+      "ok": true,
+      "detail": "{\"info\": \"completed\", \"material\": \"verified\", \"dorm\": \"completed\", \"payment\": \"completed\", \"verify\": \"verified\", \"finish\": \"pending\"}",
+      "ts": 1794836554.7972455
+    },
+    {
+      "step": "最终读取新生信息",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.8182795
+    },
+    {
+      "step": "新生报到状态 checked_in",
+      "ok": true,
+      "detail": "checked_in",
+      "ts": 1794836554.8182795
+    },
+    {
+      "step": "新生完成度 100",
+      "ok": true,
+      "detail": "100",
+      "ts": 1794836554.8182795
+    },
+    {
+      "step": "管理端新生列表",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.849249
+    },
+    {
+      "step": "管理端可见该新生",
+      "ok": true,
+      "detail": "1",
+      "ts": 1794836554.849249
+    },
+    {
+      "step": "管理端看到已报到",
+      "ok": true,
+      "detail": "checked_in",
+      "ts": 1794836554.849249
+    },
+    {
+      "step": "管理端仪表盘",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.8922646
+    },
+    {
+      "step": "仪表盘已报到 1 人",
+      "ok": true,
+      "detail": "1",
+      "ts": 1794836554.8922646
+    },
+    {
+      "step": "平台总览",
+      "ok": true,
+      "detail": "HTTP 200",
+      "ts": 1794836554.9142952
+    },
+    {
+      "step": "平台统计包含学校",
+      "ok": true,
+      "detail": "{\"school_count\": 1, \"active_school_count\": 1, \"student_count\": 1, \"checked_in_count\": 1, \"checkin_rate\": 100.0, \"document_count\": 0, \"chunk_count\": 0}",
+      "ts": 1794836554.9142952
+    },
+    {
+      "step": "学生令牌不能访问管理端",
+      "ok": true,
+      "detail": "HTTP 401",
+      "ts": 1794836554.9163957
+    }
+  ]
+}

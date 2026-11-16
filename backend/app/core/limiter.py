@@ -18,7 +18,10 @@ from app.core.security import decode_token
 logger = get_logger(__name__)
 
 _EXEMPT_PREFIXES = ("/docs", "/openapi", "/redoc", "/healthz", "/readyz")
-_CHAT_PATH_MARK = "/chat"
+# 只有真正调用大模型的流式提问走严格阈值；/chat 下的 presets/sessions/
+# suggestions/feedback 都是轻量只读接口，和提问共用 20 次桶会被页面初始化与
+# 会话切换迅速耗尽，导致正常提问被误判为限流。
+_CHAT_STREAM_PATH = "/chat/stream"
 
 WINDOW_SECONDS = 60
 _SWEEP_INTERVAL = 300
@@ -140,12 +143,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if "." in path.rsplit("/", 1)[-1]:
             return await call_next(request)
 
+        is_chat_stream = path.endswith(_CHAT_STREAM_PATH)
         limit = (
             settings.CHAT_RATE_LIMIT_PER_MINUTE
-            if _CHAT_PATH_MARK in path
+            if is_chat_stream
             else settings.RATE_LIMIT_PER_MINUTE
         )
-        if not await _allowed(_client_key(request), limit):
+        # 提问与普通请求分桶计数，避免加载快捷问题/历史会话挤占提问配额。
+        bucket_key = f"chatstream:{_client_key(request)}" if is_chat_stream else _client_key(request)
+        if not await _allowed(bucket_key, limit):
             # 告诉客户端窗口还剩多久，比固定 30 秒更准确
             retry_after = max(1, int(WINDOW_SECONDS - time.time() % WINDOW_SECONDS))
             return JSONResponse(

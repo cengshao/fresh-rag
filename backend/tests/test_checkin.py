@@ -163,6 +163,8 @@ async def test_last_verification_sets_checked_in(client, admin_headers):
     # 宿舍
     dorm_item = next(i for i in flow["items"] if i["code"] == "dorm")
     dorm_form = {f["key"]: "测试" for f in dorm_item["form_fields"] if f.get("required")}
+    # 这个用例不测选床，显式声明“到校后由学校分配”，满足宿舍节点提交前置
+    dorm_form["dorm_assignment"] = "offline"
     res = await client.post(
         f"/api/v1/student/flow/{dorm_item['node_id']}/submit",
         headers=sh,

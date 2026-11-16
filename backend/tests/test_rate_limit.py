@@ -136,3 +136,54 @@ async def test_redis_outage_falls_back_without_reconnect_storm(monkeypatch):
 
     limiter._memory_hits.clear()
     monkeypatch.setattr(limiter, "_redis_retry_at", 0.0)
+
+
+async def test_chat_readonly_does_not_consume_stream_quota(monkeypatch):
+    """回归：只读 chat 接口(presets/sessions...)不得挤占 /chat/stream 的提问配额。
+
+    历史实现把整个 /chat 前缀按 20 次/分钟共桶计数，页面加载 presets + 切换
+    会话即可耗尽配额，导致正常提问返回 429，前端统一显示"服务不可用"。
+    """
+    from starlette.responses import Response
+
+    from app.core.limiter import RateLimitMiddleware
+
+    monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", True)
+    monkeypatch.setattr(settings, "CHAT_RATE_LIMIT_PER_MINUTE", 2)
+    monkeypatch.setattr(settings, "RATE_LIMIT_PER_MINUTE", 240)
+    monkeypatch.setattr(settings, "REDIS_URL", "")
+    monkeypatch.setattr(limiter, "_redis", None)
+    limiter._memory_hits.clear()
+
+    def req(path: str) -> Request:
+        return Request(
+            {
+                "type": "http",
+                "method": "POST" if path.endswith("/stream") else "GET",
+                "path": path,
+                "headers": [],
+                "client": ("203.0.113.77", 5000),
+                "scheme": "http",
+                "server": ("testserver", 80),
+                "query_string": b"",
+            }
+        )
+
+    async def ok(_request):
+        return Response(status_code=200)
+
+    mw = RateLimitMiddleware(app=ok)
+
+    # 只读接口调用 30 次（远超提问阈值 2），均放行
+    for _ in range(30):
+        resp = await mw.dispatch(req("/api/v1/student/chat/presets"), ok)
+        assert resp.status_code == 200
+
+    # 提问桶独立：前 2 次放行，第 3 次 429
+    stream = "/api/v1/student/chat/stream"
+    assert (await mw.dispatch(req(stream), ok)).status_code == 200
+    assert (await mw.dispatch(req(stream), ok)).status_code == 200
+    limited = await mw.dispatch(req(stream), ok)
+    assert limited.status_code == 429
+    assert 1 <= int(limited.headers.get("Retry-After", "0")) <= limiter.WINDOW_SECONDS
+    limiter._memory_hits.clear()

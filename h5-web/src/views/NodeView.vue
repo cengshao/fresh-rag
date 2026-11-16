@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  ArrowLeft, Camera, Check, CreditCard, FileText, ImagePlus, MapPin, Navigation, Trash2,
+  ArrowLeft, BedDouble, Camera, Check, CreditCard, FileText, ImagePlus, MapPin, Navigation, Trash2,
 } from 'lucide-vue-next'
 import { api } from '@/lib/api'
 import { NODE_TYPE, PROGRESS, toMobileDigits } from '@/lib/format'
@@ -23,8 +23,18 @@ const uploadingKey = ref('')
 const materialsError = ref(false)
 const remark = ref('')
 
+interface DormInfo {
+  my_bed: { bed_id: string; building_name: string; room_no: string; bed_no: string } | null
+  locked?: boolean
+  lock_reason?: string
+}
+const dormInfo = ref<DormInfo | null>(null)
+const dormLoading = ref(false)
+const dormOffline = ref(false)
+
 const locked = computed(() => (item.value?.blocked_by.length ?? 0) > 0)
 const done = computed(() => ['completed', 'verified', 'submitted'].includes(item.value?.status || ''))
+const isDormNode = computed(() => item.value?.code === 'dorm')
 
 const paying = ref(false)
 const payQuote = ref<FeeQuote | null>(null)
@@ -77,6 +87,10 @@ const canSubmit = computed(() => {
   // 配了金额的缴费节点只能通过支付完成，提交按钮不生效
   if (item.value.node_type === 'payment' && payAmountFen.value > 0) return false
   if (missingMaterials.value.length) return false
+  // 宿舍节点：未选床时必须显式勾选「到校后由学校分配」
+  if (isDormNode.value && dormInfo.value && !dormInfo.value.my_bed && !dormOffline.value) {
+    return false
+  }
   return !hasError(formErrors.value)
 })
 
@@ -140,7 +154,24 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false
   }
-  await loadMaterials()
+  await Promise.all([loadMaterials(), loadDorm()])
+}
+
+async function loadDorm(): Promise<void> {
+  if (!isDormNode.value) return
+  dormLoading.value = true
+  try {
+    dormInfo.value = await api.get<DormInfo>('/student/dorm/options')
+    // 已提交的节点回显“到校分配”选择
+    if (dormInfo.value && !dormInfo.value.my_bed) {
+      dormOffline.value = String(item.value?.form_data?.dorm_assignment || '') === 'offline'
+    }
+  } catch {
+    // 床位读取失败不阻断表单：后端提交时仍会做最终校验
+    dormInfo.value = null
+  } finally {
+    dormLoading.value = false
+  }
 }
 
 async function loadMaterials(): Promise<void> {
@@ -197,8 +228,13 @@ async function submit(): Promise<void> {
   }
   submitting.value = true
   try {
+    const payloadForm: Record<string, string> = { ...form.value }
+    if (isDormNode.value && !dormInfo.value?.my_bed) {
+      // 后端据此区分「已选床」与「到校后由学校分配」
+      payloadForm.dorm_assignment = dormOffline.value ? 'offline' : ''
+    }
     await api.post(`/student/flow/${nodeId.value}/submit`, {
-      form_data: form.value,
+      form_data: payloadForm,
       remark: remark.value.trim(),
     })
     pushToast(
@@ -271,6 +307,59 @@ onMounted(load)
             </div>
             <Navigation class="h-4 w-4 shrink-0 text-brand-500" />
           </button>
+        </div>
+      </section>
+
+      <!-- 宿舍床位：选床是独立页面，必须在这里给出入口，不能让用户只看到备注 -->
+      <section v-if="isDormNode" class="mt-4 px-4">
+        <div class="card p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
+                <BedDouble class="h-4 w-4 text-brand-500" /> 宿舍床位
+              </p>
+              <p v-if="dormLoading" class="mt-1 text-[12px] text-muted-500">正在读取床位…</p>
+              <p v-else-if="dormInfo?.my_bed" class="mt-1 text-[12px] leading-relaxed text-ink-800">
+                已选：{{ dormInfo.my_bed.building_name }} · {{ dormInfo.my_bed.room_no }} 房 ·
+                {{ dormInfo.my_bed.bed_no }} 号床
+              </p>
+              <p
+                v-else-if="String(item.form_data?.dorm_assignment || '') === 'offline'"
+                class="mt-1 text-[12px] text-ink-800"
+              >
+                已选择：到校后由学校分配
+              </p>
+              <p v-else class="mt-1 text-[12px] text-muted-500">尚未选择床位</p>
+            </div>
+            <button
+              class="tap shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-[11px] font-medium text-brand-600"
+              @click="router.push('/dorm')"
+            >
+              {{ dormInfo?.my_bed ? '查看/更换' : '去选床' }}
+            </button>
+          </div>
+
+          <label
+            v-if="!done && !dormInfo?.my_bed"
+            class="mt-3 flex items-start gap-2 rounded-xl bg-paper-soft p-3"
+          >
+            <input
+              v-model="dormOffline"
+              type="checkbox"
+              class="mt-0.5 h-4 w-4 accent-brand-500"
+              :disabled="done || dormInfo?.locked"
+            />
+            <span class="text-[11px] leading-relaxed text-muted-600">
+              暂不选床，到校后由学校分配（现场由宿管安排）
+            </span>
+          </label>
+
+          <p v-if="dormInfo?.locked" class="mt-2 text-[11px] leading-relaxed text-amber-600">
+            {{ dormInfo.lock_reason || '完成前置环节后可选床，也可勾选到校分配' }}
+          </p>
+          <p v-else-if="!dormInfo?.my_bed && !done" class="mt-2 text-[11px] leading-relaxed text-muted-400">
+            未选床时需要勾选「到校后由学校分配」，否则无法完成本环节。
+          </p>
         </div>
       </section>
 

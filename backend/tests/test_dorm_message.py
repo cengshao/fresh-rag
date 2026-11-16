@@ -127,3 +127,42 @@ async def test_message_isolated_between_schools(client, admin_headers):
     listed = (await client.get("/api/v1/student/messages", headers=sh)).json()
     titles = [m["title"] for m in listed["items"]]
     assert all("外校" not in t for t in titles)
+
+
+async def test_dorm_submit_requires_bed_or_offline_choice(client, admin_headers):
+    """宿舍环节不能只写备注就完成：必须已选床，或显式选择到校分配。"""
+    headers, _ = await _new_student(client, admin_headers)
+    await _complete_info_step(client, headers)
+
+    flow = (await client.get("/api/v1/student/flow", headers=headers)).json()["items"]
+    dorm = next(i for i in flow if i["code"] == "dorm")
+
+    res = await client.post(
+        f"/api/v1/student/flow/{dorm['node_id']}/submit",
+        headers=headers,
+        json={"form_data": {}, "remark": "仅备注"},
+    )
+    assert res.status_code == 422, res.text
+    assert "宿舍" in res.json()["message"] or "床位" in res.json()["message"]
+
+    # 启明大学演示流程的宿舍节点还带必填单选「是否确认入住」，一并填上
+    required_form: dict[str, str] = {}
+    for field in dorm.get("form_fields", []):
+        if not field.get("required"):
+            continue
+        if field.get("type") == "radio":
+            required_form[field["key"]] = (field.get("options") or ["是"])[0]
+        elif field.get("type") == "phone":
+            required_form[field["key"]] = "13800138000"
+        else:
+            required_form[field["key"]] = "是"
+
+    res = await client.post(
+        f"/api/v1/student/flow/{dorm['node_id']}/submit",
+        headers=headers,
+        json={"form_data": {**required_form, "dorm_assignment": "offline"}, "remark": ""},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    item = next(i for i in body["items"] if i["code"] == "dorm")
+    assert item["status"] == "completed"
