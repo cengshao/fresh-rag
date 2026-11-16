@@ -79,13 +79,20 @@ function backlogTone(count: number): string {
   return 'is-ok'
 }
 
+let inflight = false
+
 async function load(): Promise<void> {
+  // 接口慢于轮询间隔时跳过本轮，避免响应乱序导致大屏数字回跳
+  if (inflight) return
+  inflight = true
   try {
     data.value = await api.get<BoardData>('/admin/checkin/board')
     loading.value = false
   } catch (err) {
     console.error('[board] 加载失败', err)
     loading.value = false
+  } finally {
+    inflight = false
   }
 }
 

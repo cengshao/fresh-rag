@@ -34,6 +34,7 @@ interface ProfileData {
 const router = useRouter()
 const data = ref<ProfileData | null>(null)
 const loading = ref(true)
+const loadError = ref(false)
 const pwdOpen = ref(false)
 const oldPwd = ref('')
 const newPwd = ref('')
@@ -67,6 +68,7 @@ async function load(): Promise<void> {
     data.value = await api.get<ProfileData>('/student/profile')
   } catch (err) {
     console.error('[profile] 加载失败', err)
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -109,6 +111,14 @@ onMounted(load)
 
 <template>
   <div class="min-h-screen bg-paper pb-6">
+    <div
+      v-if="loadError"
+      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11.5px] text-red-600"
+    >
+      <span>加载失败，可能是网络中断，请重试</span>
+      <button class="shrink-0 underline" @click="load">重新加载</button>
+    </div>
+
     <!-- 头部 -->
     <section class="relative overflow-hidden rounded-b-[26px] bg-gradient-to-br from-ink-800 to-ink-950 px-5 pb-14 pt-10 text-white">
       <div class="grain absolute inset-0 opacity-25" />

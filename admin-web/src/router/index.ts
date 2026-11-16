@@ -155,7 +155,7 @@ const ROUTE_PERMS: Record<string, string[]> = {
   dorm: ['dorm:read'],
   requests: ['student:read'],
   reports: ['student:read'],
-  messages: ['student:read'],
+  messages: ['notice:read'],
   flows: ['flow:read'],
   'flow-editor': ['flow:read'],
   map: ['map:read'],

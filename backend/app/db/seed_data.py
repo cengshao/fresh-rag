@@ -55,7 +55,7 @@ ROLES: list[dict] = [
         "name": "院系管理员",
         "description": "维护本院系新生与材料审核",
         "permissions": [
-            "school:read", "org:read", "dorm:read", "flow:read", "map:read",
+            "school:read", "campus:read", "org:read", "dorm:read", "flow:read", "map:read",
             "student:read", "student:write", "student:review", "notice:read",
         ],
     },
@@ -64,7 +64,7 @@ ROLES: list[dict] = [
         "name": "辅导员",
         "description": "现场核验新生材料与报到进度",
         "permissions": [
-            "school:read", "flow:read", "map:read",
+            "school:read", "campus:read", "flow:read", "map:read",
             "student:read", "student:review", "notice:read",
         ],
     },

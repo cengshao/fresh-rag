@@ -33,6 +33,7 @@ interface Dashboard {
 const router = useRouter()
 const data = ref<Dashboard | null>(null)
 const loading = ref(true)
+const loadError = ref(false)
 const reviews = ref<{ materials: Record<string, unknown>[]; nodes: Record<string, unknown>[] }>({
   materials: [],
   nodes: [],
@@ -72,6 +73,7 @@ async function load(): Promise<void> {
     reviews.value = reveal
   } catch (err) {
     reportError(err, '加载概览数据失败')
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -83,6 +85,13 @@ onMounted(load)
 
 <template>
   <div>
+    <div
+      v-if="loadError"
+      class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-600"
+    >
+      <span>概览数据加载失败，下方指标可能显示为 0，请勿据此判断迎新进度。</span>
+      <button class="underline" @click="load">重新加载</button>
+    </div>
     <PageHeader
       eyebrow="Operation Overview"
       :title="`${greeting}，${auth.user?.name || '管理员'}`"
@@ -294,7 +303,7 @@ onMounted(load)
     </div>
 
     <div v-if="!hasCampus" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-700">
-      还没有创建校区，请先前往「学校信息」添加校区后再配置迎新内容。
+      当前账号没有校区查看权限，或该校尚未创建校区。
       <button class="ml-1 font-medium underline" @click="router.push('/school')">去添加</button>
     </div>
   </div>

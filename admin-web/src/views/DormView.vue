@@ -5,7 +5,9 @@ import { BedDouble, Building2, Lock, RefreshCw, UserRound } from 'lucide-vue-nex
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiConfirm from '@/components/ui/UiConfirm.vue'
 import { api } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { reportError, toast } from '@/lib/toast'
 
 interface Bed {
@@ -52,6 +54,11 @@ const rooms = computed(() =>
   ),
 )
 
+const loadError = ref(false)
+const canWrite = computed(() => hasPerm('student:write'))
+const confirmTarget = ref<{ kind: 'release' | 'seed'; bed?: Bed } | null>(null)
+const acting = ref(false)
+
 const rate = computed(() => {
   const total = data.value?.total_beds || 0
   if (!total) return 0
@@ -60,10 +67,12 @@ const rate = computed(() => {
 
 async function load(): Promise<void> {
   loading.value = true
+  loadError.value = false
   try {
     data.value = await api.get<Overview>('/admin/dorm/overview')
   } catch (err) {
     reportError(err, '读取床位失败')
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -82,14 +91,24 @@ async function seedRooms(): Promise<void> {
   }
 }
 
-async function release(bed: Bed): Promise<void> {
-  if (!bed.student_name) return
+async function runConfirm(): Promise<void> {
+  const target = confirmTarget.value
+  if (!target || acting.value) return
+  acting.value = true
   try {
-    await api.post(`/admin/dorm/beds/${bed.id}/release`)
-    toast.success(`已释放 ${bed.student_name} 的床位`)
-    await load()
+    if (target.kind === 'seed') {
+      await seedRooms()
+    } else if (target.bed) {
+      const bed = target.bed
+      await api.post(`/admin/dorm/beds/${bed.id}/release`)
+      toast.success(`已释放 ${bed.student_name} 的床位`)
+      await load()
+    }
   } catch (err) {
-    reportError(err, '释放失败')
+    reportError(err, target.kind === 'seed' ? '生成床位失败' : '释放失败')
+  } finally {
+    acting.value = false
+    confirmTarget.value = null
   }
 }
 
@@ -107,7 +126,9 @@ onMounted(load)
         <template #icon><RefreshCw class="h-3.5 w-3.5" /></template>
         刷新
       </UiButton>
-      <UiButton :loading="seeding" @click="seedRooms">按楼栋生成床位</UiButton>
+      <UiButton v-if="canWrite" :loading="seeding" @click="confirmTarget = { kind: 'seed' }">
+        按楼栋生成床位
+      </UiButton>
     </PageHeader>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -137,7 +158,13 @@ onMounted(load)
       <input v-model="keyword" class="field ml-auto w-40 py-1.5 text-[12px]" maxlength="20" placeholder="搜索房间号" />
     </div>
 
-    <div v-if="!rooms.length" class="card mt-4 px-6 py-14 text-center">
+    <div v-if="loadError" class="card mt-4 flex flex-col items-center gap-2 px-6 py-14 text-center">
+      <p class="text-[13px] font-medium text-ink-800">读取床位失败</p>
+      <p class="text-[11.5px] text-slateish-400">可能是网络中断或权限不足</p>
+      <UiButton size="sm" variant="outline" @click="load">重新加载</UiButton>
+    </div>
+
+    <div v-else-if="!rooms.length" class="card mt-4 px-6 py-14 text-center">
       <p class="text-[13px] text-slateish-500">还没有房间数据</p>
       <p class="mt-1 text-[11.5px] text-slateish-400">
         点击右上角「按楼栋生成床位」，会按每栋楼 6 层、每层 6 间、每间 4 床生成，可再手工调整。
@@ -171,7 +198,7 @@ onMounted(load)
                   : 'border-paper-line bg-white text-slateish-400'
             "
             :title="bed.student_name ? `点击释放 ${bed.student_name}` : `空床 ${bed.bed_no}`"
-            @click="release(bed)"
+            @click="bed.student_name && canWrite ? (confirmTarget = { kind: 'release', bed }) : undefined"
           >
             <BedDouble class="h-3.5 w-3.5" />
             <span class="num mt-0.5">{{ bed.bed_no }}</span>
@@ -182,5 +209,25 @@ onMounted(load)
         </div>
       </article>
     </div>
+
+    <UiConfirm
+      :model-value="Boolean(confirmTarget)"
+      :title="confirmTarget?.kind === 'seed' ? '生成床位' : '释放床位'"
+      :message="
+        confirmTarget?.kind === 'seed'
+          ? '将按每栋楼 6 层、每层 6 间、每间 4 床的规则，为主校区批量生成床位。'
+          : `确定释放「${confirmTarget?.bed?.student_name || ''}」的 ${confirmTarget?.bed?.bed_no || ''} 号床位？`
+      "
+      :hint="
+        confirmTarget?.kind === 'seed'
+          ? '已存在的床位不会重复创建；该操作只作用于主校区。'
+          : '释放后该学生将失去床位分配，需重新选床或由管理员重新分配，且没有撤销入口。'
+      "
+      :confirm-text="confirmTarget?.kind === 'seed' ? '确认生成' : '确认释放'"
+      :danger="confirmTarget?.kind === 'release'"
+      :loading="acting"
+      @update:model-value="confirmTarget = null"
+      @confirm="runConfirm"
+    />
   </div>
 </template>

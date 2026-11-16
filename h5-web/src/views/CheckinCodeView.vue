@@ -57,7 +57,10 @@ async function load(): Promise<void> {
 onMounted(() => {
   void load()
   ticker = window.setInterval(() => {
-    if (left.value > 0) left.value -= 1
+    if (left.value <= 0) return
+    left.value -= 1
+    // 文案承诺「N 秒后自动刷新」，归零时主动换一张码，避免现场卡在过期页
+    if (left.value === 0) void load()
   }, 1000)
 })
 

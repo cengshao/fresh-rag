@@ -5,11 +5,14 @@ import PageHeader from '@/components/PageHeader.vue'
 import CrudSection from '@/components/CrudSection.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import { api, type Paged } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { currentCampus, hasCampus } from '@/lib/campus'
 import { POINT_CATEGORY } from '@/lib/format'
 import type { CheckinPoint, ColumnSpec, Department, FieldSpec } from '@/lib/types'
 
 const tab = ref<'departments' | 'majors' | 'dorms' | 'points'>('departments')
+const canWriteOrg = computed(() => hasPerm('org:write'))
+const canWriteDorm = computed(() => hasPerm('dorm:write'))
 const departments = ref<Department[]>([])
 const selectedDept = ref('')
 const points = ref<CheckinPoint[]>([])
@@ -192,7 +195,7 @@ onMounted(loadRefs)
     </PageHeader>
 
     <div v-if="!hasCampus" class="card px-6 py-10 text-center text-sm text-slateish-500">
-      请先在「学校信息」中创建校区，再进行组织架构配置。
+      当前账号没有校区查看权限，请联系学校管理员分配 campus:read 权限。
     </div>
 
     <template v-else>
@@ -224,6 +227,7 @@ onMounted(loadRefs)
         v-if="tab === 'departments'"
         :key="`dept-${currentCampus?.id}`"
         api-path="/admin/school/departments"
+        :can-write="canWriteOrg"
         entity-name="院系"
         subtitle="新生报到时按院系分流到对应报到点"
         :columns="deptColumns"
@@ -238,6 +242,7 @@ onMounted(loadRefs)
         v-else-if="tab === 'majors'"
         :key="`major-${selectedDept}`"
         api-path="/admin/school/majors"
+        :can-write="canWriteOrg"
         entity-name="专业"
         subtitle="专业决定新生的班级与辅导员归属"
         :columns="majorColumns"
@@ -252,6 +257,7 @@ onMounted(loadRefs)
         v-else-if="tab === 'dorms'"
         :key="`dorm-${currentCampus?.id}`"
         api-path="/admin/school/dorms"
+        :can-write="canWriteDorm"
         entity-name="宿舍楼"
         subtitle="宿舍信息会显示在新生「宿舍确认」环节"
         :columns="dormColumns"
@@ -266,6 +272,7 @@ onMounted(loadRefs)
         v-else
         :key="`point-${currentCampus?.id}`"
         api-path="/admin/school/checkin-points"
+        :can-write="canWriteOrg"
         entity-name="报到点"
         subtitle="报到点可被流程环节与地图点位同时引用"
         :columns="pointColumns"

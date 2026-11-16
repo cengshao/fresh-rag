@@ -80,7 +80,8 @@ async function send(text?: string): Promise<void> {
   scrollToBottom()
 
   controller = new AbortController()
-  await streamChat(
+  try {
+    await streamChat(
     { question, session_id: sessionId.value || undefined },
     {
       onMeta: (meta) => {
@@ -109,10 +110,17 @@ async function send(text?: string): Promise<void> {
         scrollToBottom()
       },
     },
-    controller.signal,
-  )
-  sending.value = false
-  controller = null
+      controller.signal,
+    )
+  } catch (err) {
+    // 读取流时断网会抛错，这里必须兜底，否则 sending 永远为 true，输入框卡在「停止」
+    answer.streaming = false
+    answer.content = answer.content || '生成中断，请检查网络后重试'
+    pushToast('回答生成中断', err instanceof Error ? err.message : '请检查网络后重试', 'error')
+  } finally {
+    sending.value = false
+    controller = null
+  }
 }
 
 function stop(): void {

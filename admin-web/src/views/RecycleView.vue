@@ -33,9 +33,11 @@ const loading = ref(true)
 const restoring = ref('')
 const purgeTarget = ref<RecycleItem | null>(null)
 const purging = ref(false)
+const loadError = ref(false)
 
 async function load(): Promise<void> {
   loading.value = true
+  loadError.value = false
   try {
     const [res, soft] = await Promise.all([
       api.get<{ items: RecycleItem[] }>('/admin/recycle-bin'),
@@ -45,6 +47,7 @@ async function load(): Promise<void> {
     softItems.value = soft.items
   } catch (err) {
     reportError(err, '加载回收站失败')
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -77,7 +80,7 @@ async function restoreSoft(item: SoftDeletedItem): Promise<void> {
 }
 
 async function purge(): Promise<void> {
-  if (!purgeTarget.value) return
+  if (!purgeTarget.value || purging.value) return
   purging.value = true
   try {
     await api.del(`/admin/recycle-bin/${purgeTarget.value.id}`)
@@ -99,7 +102,7 @@ onMounted(load)
     <PageHeader
       eyebrow="Recycle Bin"
       title="回收站"
-      subtitle="删除的地图点位、路线、公告和常见问题会先放到这里，确认不需要后再彻底删除。"
+      subtitle="删除的地图点位、路线、公告和常见问题会先放到这里，确认不需要后再彻底删除。列表最多显示最近 100 条回收记录与各 200 条软删除记录。"
     >
       <UiButton variant="outline" size="sm" :loading="loading" @click="load">刷新</UiButton>
     </PageHeader>
@@ -107,6 +110,12 @@ onMounted(load)
     <div class="card overflow-hidden">
       <div v-if="loading" class="space-y-2 p-4">
         <div v-for="i in 4" :key="i" class="skeleton h-12 w-full" />
+      </div>
+
+      <div v-else-if="loadError" class="flex flex-col items-center gap-2 px-6 py-16 text-center">
+        <p class="text-sm font-medium text-ink-800">加载回收站失败</p>
+        <p class="text-xs text-slateish-500">可能是网络中断或权限不足</p>
+        <UiButton size="sm" variant="outline" @click="load">重新加载</UiButton>
       </div>
 
       <div v-else-if="!items.length" class="px-6 py-16 text-center">

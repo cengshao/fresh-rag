@@ -194,12 +194,17 @@ async function submit(): Promise<void> {
               v-model="idCard"
               class="field num tracking-[0.2em]"
               :class="fieldErrors.idCardLast6 ? 'field-error' : ''"
-              placeholder="末位可能是 X"
-              maxlength="6"
+              placeholder="可粘贴完整身份证号，末位可能是 X"
+              maxlength="18"
               inputmode="numeric"
               autocomplete="off"
               :aria-invalid="Boolean(fieldErrors.idCardLast6)"
-              @input="idCard = String(($event.target as HTMLInputElement).value).toUpperCase(); clearError('idCardLast6')"
+              @input="
+                idCard = String(($event.target as HTMLInputElement).value)
+                  .toUpperCase()
+                  .replace(/[^0-9X]/g, '');
+                clearError('idCardLast6')
+              "
             />
             <span v-if="fieldErrors.idCardLast6" class="mt-1 block text-[11px] text-red-500">
               {{ fieldErrors.idCardLast6 }}

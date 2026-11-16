@@ -13,6 +13,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { ApiError, api } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { currentCampus, hasCampus, loadCampuses } from '@/lib/campus'
 import { POINT_CATEGORY } from '@/lib/format'
 import {
@@ -24,6 +25,7 @@ import { reportError, toast } from '@/lib/toast'
 import type { FieldSpec, MapPoint, MapRoute } from '@/lib/types'
 
 const tab = ref<'points' | 'routes'>('points')
+const canWrite = computed(() => hasPerm('map:write'))
 const points = ref<MapPoint[]>([])
 const routes = ref<MapRoute[]>([])
 const loading = ref(true)
@@ -172,6 +174,7 @@ async function restoreBounds(): Promise<void> {
 
 /** 拖动中只改本地坐标，不发请求，避免每帧打后端 */
 function onPointMoving(id: string, longitude: number, latitude: number): void {
+  if (!canWrite.value) return
   const point = points.value.find((item) => item.id === id)
   if (!point) return
   if (!dragOrigins.has(id)) {
@@ -183,6 +186,7 @@ function onPointMoving(id: string, longitude: number, latitude: number): void {
 
 /** 松手后保存一次；成功则用响应更新点位与关联路线，失败回滚 */
 async function onPointMoved(id: string, longitude: number, latitude: number): Promise<void> {
+  if (!canWrite.value) return
   const point = points.value.find((item) => item.id === id)
   const origin = dragOrigins.get(id)
   dragOrigins.delete(id)
@@ -416,6 +420,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         v-if="calibration.status !== 'no-image'"
         variant="outline"
         size="sm"
+        :disabled="!canWrite"
         @click="calibrating = true"
       >
         <template #icon><ImageIcon class="h-3.5 w-3.5" /></template>
@@ -436,16 +441,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         v-if="calibration.status === 'no-image'"
         variant="outline"
         size="sm"
+        :disabled="!canWrite"
         @click="openKeys"
       >
         <template #icon><KeyRound class="h-3.5 w-3.5" /></template>
         地图服务（高级）
       </UiButton>
-      <UiButton v-if="tab === 'points'" size="sm" :disabled="!hasCampus" @click="openNewPoint">
+      <UiButton v-if="tab === 'points'" size="sm" :disabled="!hasCampus || !canWrite" @click="openNewPoint">
         <template #icon><Plus class="h-3.5 w-3.5" /></template>
         新增点位
       </UiButton>
-      <UiButton v-else size="sm" :disabled="!hasCampus || points.length < 2" @click="openNewRoute">
+      <UiButton v-else size="sm" :disabled="!hasCampus || !canWrite || points.length < 2" @click="openNewRoute">
         <template #icon><Plus class="h-3.5 w-3.5" /></template>
         新增路线
       </UiButton>
@@ -478,11 +484,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <p class="text-[12.5px] font-medium text-amber-800">{{ calibration.label }}</p>
         <p class="mt-0.5 text-[11px] leading-relaxed text-amber-700">{{ calibration.hint }}</p>
       </div>
-      <UiButton size="sm" @click="calibrating = true">立即校准</UiButton>
+      <UiButton size="sm" :disabled="!canWrite" @click="calibrating = true">立即校准</UiButton>
     </div>
 
     <div v-if="!hasCampus" class="card px-6 py-10 text-center text-sm text-slateish-500">
-      请先在「学校信息」中创建校区。
+      当前账号没有校区查看权限，请联系学校管理员分配 campus:read 权限。
     </div>
 
     <div v-else class="grid grid-cols-1 gap-4 xl:grid-cols-[340px_1fr]">
@@ -636,7 +642,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               </div>
             </div>
             <div class="flex gap-1.5">
-              <UiButton size="sm" variant="ghost" @click="setCampusCenter">设为校区中心</UiButton>
+              <UiButton v-if="canWrite" size="sm" variant="ghost" @click="setCampusCenter">设为校区中心</UiButton>
               <UiButton size="sm" variant="outline" @click="editPoint">编辑点位</UiButton>
               <button
                 class="rounded-md p-1.5 text-slateish-400 transition hover:bg-red-50 hover:text-red-500"

@@ -9,6 +9,7 @@ import { firstError, hasError, validateArrival, type FormErrors } from '@/lib/va
 
 const router = useRouter()
 const saving = ref(false)
+const loadError = ref(false)
 const fieldErrors = ref<FormErrors>({})
 
 function clearError(key: string): void {
@@ -45,10 +46,15 @@ async function load(): Promise<void> {
     }
   } catch (err) {
     console.error('[arrival] 读取失败', err)
+    loadError.value = true
   }
 }
 
 async function submit(): Promise<void> {
+  if (loadError.value) {
+    pushToast('行程尚未加载成功，保存会覆盖原记录', '请先点击重新加载', 'error')
+    return
+  }
   const problems = validateArrival({
     arriveAt: form.arrive_at,
     transportNo: form.transport_no,

@@ -13,6 +13,7 @@ const active = ref<'notice' | 'faq'>('notice')
 const detail = ref<{ title: string; content: string; published_at: string; author_name: string } | null>(null)
 const openFaq = ref('')
 const loading = ref(true)
+const loadError = ref(false)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -25,6 +26,7 @@ async function load(): Promise<void> {
     faqs.value = f
   } catch (err) {
     console.error('[notice] 加载失败', err)
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -43,6 +45,14 @@ onMounted(load)
 
 <template>
   <div class="min-h-screen bg-paper">
+    <div
+      v-if="loadError"
+      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11.5px] text-red-600"
+    >
+      <span>加载失败，可能是网络中断，请重试</span>
+      <button class="shrink-0 underline" @click="load">重新加载</button>
+    </div>
+
     <header class="sticky top-0 z-20 flex items-center gap-2 border-b border-paper-line bg-white/95 px-4 py-3 backdrop-blur">
       <button class="rounded-lg p-1.5 text-ink-800" @click="router.back()">
         <ArrowLeft class="h-5 w-5" />

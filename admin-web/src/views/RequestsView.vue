@@ -5,6 +5,7 @@ import { Check, Download, RefreshCw, Train, X } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { api } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { reportError, toast } from '@/lib/toast'
 
 interface Req {
@@ -65,16 +66,22 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 const pendingCount = computed(() => list.value.filter((r) => r.status === 'pending').length)
+const canReview = computed(() => hasPerm('student:review'))
+const loadError = ref(false)
+const page = ref(1)
+const loadingMore = ref(false)
 
-async function load(): Promise<void> {
-  loading.value = true
+async function load(append = false): Promise<void> {
+  loading.value = !append
+  loadError.value = false
   try {
     if (tab.value === 'requests') {
       const data = await api.get<{ items: Req[]; total: number }>('/admin/requests', {
         status: statusFilter.value,
+        page: page.value,
         size: 50,
       })
-      list.value = data.items
+      list.value = append ? [...list.value, ...data.items] : data.items
       total.value = data.total
     } else if (tab.value === 'arrivals') {
       arrivals.value = await api.get('/admin/requests/arrivals')
@@ -83,8 +90,25 @@ async function load(): Promise<void> {
     }
   } catch (err) {
     reportError(err, '加载失败')
+    loadError.value = true
   } finally {
     loading.value = false
+  }
+}
+
+function resetAndLoad(): void {
+  page.value = 1
+  void load()
+}
+
+async function loadMore(): Promise<void> {
+  if (loadingMore.value || list.value.length >= total.value) return
+  loadingMore.value = true
+  page.value += 1
+  try {
+    await load(true)
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -155,7 +179,7 @@ onMounted(load)
         :key="t.key"
         class="rounded-lg border px-3 py-1.5 text-[12px] transition"
         :class="tab === t.key ? 'border-brand-300 bg-brand-50 text-brand-600' : 'border-paper-line bg-white text-slateish-500'"
-        @click="tab = t.key; load()"
+        @click="tab = t.key; resetAndLoad()"
       >
         {{ t.label }}
       </button>
@@ -166,7 +190,7 @@ onMounted(load)
           :key="s"
           class="rounded-lg px-2.5 py-1 text-[11.5px]"
           :class="statusFilter === s ? 'bg-ink-900 text-white' : 'text-slateish-500'"
-          @click="statusFilter = s; load()"
+          @click="statusFilter = s; resetAndLoad()"
         >
           {{ s ? STATUS_LABEL[s] : '全部' }}
         </button>
@@ -215,23 +239,33 @@ onMounted(load)
             </td>
             <td class="px-5 py-3 text-right">
               <div v-if="item.status === 'pending'" class="flex justify-end gap-1.5">
-                <button class="btn-outline !px-2 !py-1 text-[11px]" :disabled="acting === item.id" @click="review(item, 'approved')">
+                <button v-if="canReview" class="btn-outline !px-2 !py-1 text-[11px]" :disabled="acting === item.id" @click="review(item, 'approved')">
                   <Check class="h-3 w-3" /> 通过
                 </button>
-                <button class="btn-ghost !px-2 !py-1 text-[11px] text-red-600" :disabled="acting === item.id" @click="review(item, 'rejected')">
+                <button v-if="canReview" class="btn-ghost !px-2 !py-1 text-[11px] text-red-600" :disabled="acting === item.id" @click="review(item, 'rejected')">
                   <X class="h-3 w-3" /> 退回
                 </button>
               </div>
               <span v-else class="text-xs text-slateish-500">{{ item.reviewer_name || '—' }}</span>
             </td>
           </tr>
-          <tr v-if="!list.length">
+          <tr v-if="loadError">
+            <td colspan="6" class="px-5 py-14 text-center text-[12px] text-slateish-500">
+              加载申请失败，<button class="text-brand-600 underline" @click="resetAndLoad">点击重试</button>
+            </td>
+          </tr>
+          <tr v-else-if="!list.length">
             <td colspan="6" class="px-5 py-14 text-center text-[12px] text-slateish-400">
               暂无{{ statusFilter ? STATUS_LABEL[statusFilter] : '' }}申请
             </td>
           </tr>
         </tbody>
       </table>
+      <div v-if="list.length < total" class="border-t border-paper-line px-5 py-3 text-center">
+        <button class="btn-outline !px-3 !py-1.5 text-[12px]" :disabled="loadingMore" @click="loadMore">
+          {{ loadingMore ? '加载中…' : `加载更多（已显示 ${list.length}/${total}）` }}
+        </button>
+      </div>
     </div>
 
     <!-- 接站 -->

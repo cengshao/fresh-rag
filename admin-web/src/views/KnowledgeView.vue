@@ -8,6 +8,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { api, type Paged } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { currentCampus, hasCampus } from '@/lib/campus'
 import { DOC_STATUS, formatBytes, formatDateTime, truncate } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
@@ -51,6 +52,9 @@ const docs = ref<Doc[]>([])
 const loading = ref(true)
 const stats = ref<Record<string, number>>({})
 const uploadOpen = ref(false)
+const canWrite = computed(() => hasPerm('knowledge:write'))
+const removing = ref(false)
+const canChat = computed(() => hasPerm('knowledge:chat'))
 const uploading = ref(false)
 const uploadFile = ref<File | null>(null)
 const uploadTitle = ref('')
@@ -179,7 +183,8 @@ async function openChunks(doc: Doc): Promise<void> {
 }
 
 async function remove(): Promise<void> {
-  if (!confirmDelete.value) return
+  if (!confirmDelete.value || removing.value) return
+  removing.value = true
   try {
     await api.del(`/admin/knowledge/documents/${confirmDelete.value.id}`)
     toast.success('文档与索引已删除')
@@ -187,6 +192,9 @@ async function remove(): Promise<void> {
     await load()
   } catch (err) {
     reportError(err, '删除失败')
+  } finally {
+    removing.value = false
+    confirmDelete.value = null
   }
 }
 
@@ -252,7 +260,7 @@ onMounted(load)
         <template #icon><RefreshCw class="h-3.5 w-3.5" /></template>
         刷新
       </UiButton>
-      <UiButton size="sm" :disabled="!hasCampus" @click="uploadOpen = true">
+      <UiButton v-if="canWrite" size="sm" :disabled="!hasCampus" @click="uploadOpen = true">
         <template #icon><Upload class="h-3.5 w-3.5" /></template>
         上传文档
       </UiButton>
@@ -337,7 +345,7 @@ onMounted(load)
                 </div>
                 <div class="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
                   <button
-                    v-if="['pending', 'failed', 'parsing', 'indexing'].includes(doc.status)"
+                    v-if="canWrite && ['pending', 'failed', 'parsing', 'indexing'].includes(doc.status)"
                     class="rounded p-1.5 text-slateish-400 hover:bg-brand-50 hover:text-brand-600"
                     title="重建索引"
                     @click="reindex(doc)"
@@ -354,6 +362,7 @@ onMounted(load)
                   <button
                     class="rounded p-1.5 text-slateish-400 hover:bg-red-50 hover:text-red-500"
                     title="删除"
+                    v-if="canWrite"
                     @click="confirmDelete = doc"
                   >
                     <Trash2 class="h-3.5 w-3.5" />
@@ -371,7 +380,7 @@ onMounted(load)
             <p class="mt-1 max-w-sm text-[12px] leading-relaxed text-slateish-500">
               上传《新生报到手册》《校园交通指南》等官方文档，AI 助手就能基于这些内容回答新生提问。
             </p>
-            <UiButton size="sm" class="mt-3" @click="uploadOpen = true">上传第一份文档</UiButton>
+            <UiButton v-if="canWrite" size="sm" class="mt-3" @click="uploadOpen = true">上传第一份文档</UiButton>
           </div>
         </section>
 
@@ -481,7 +490,7 @@ onMounted(load)
                 placeholder="输入新生可能提出的问题…"
                 @keyup.enter="ask()"
               />
-              <UiButton class="shrink-0 whitespace-nowrap" :loading="asking" @click="ask()">
+              <UiButton class="shrink-0 whitespace-nowrap" :loading="asking" :disabled="!canChat" @click="ask()">
                 <template #icon><Send class="h-3.5 w-3.5" /></template>
                 提问
               </UiButton>
@@ -556,7 +565,7 @@ onMounted(load)
       </p>
       <template #footer>
         <UiButton variant="ghost" @click="confirmDelete = null">取消</UiButton>
-        <UiButton variant="danger" @click="remove">删除</UiButton>
+        <UiButton variant="danger" :loading="removing" @click="remove">删除</UiButton>
       </template>
     </UiModal>
   </div>

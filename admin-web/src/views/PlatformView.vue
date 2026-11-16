@@ -26,6 +26,7 @@ interface PlatformStats {
 const router = useRouter()
 const stats = ref<PlatformStats | null>(null)
 const loading = ref(false)
+const loadError = ref(false)
 
 const schools = computed(() => schoolState.items)
 
@@ -59,6 +60,7 @@ async function load(): Promise<void> {
     stats.value = s
   } catch (err) {
     console.error('[platform] 加载失败', err)
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -75,6 +77,13 @@ onMounted(load)
 
 <template>
   <div>
+    <div
+      v-if="loadError"
+      class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-600"
+    >
+      <span>平台统计加载失败，卡片数值可能为 —，请稍后重试。</span>
+      <button class="underline" @click="load">重新加载</button>
+    </div>
     <PageHeader
       eyebrow="PLATFORM OVERVIEW"
       title="平台总览"

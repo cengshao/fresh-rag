@@ -7,7 +7,9 @@ import {
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import FlowNodePanel from '@/components/FlowNodePanel.vue'
+import UiConfirm from '@/components/ui/UiConfirm.vue'
 import { api, type Paged } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { FLOW_STATUS, NODE_TYPE } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
 import type { CheckinPoint, FlowNode, FlowTemplate } from '@/lib/types'
@@ -24,6 +26,14 @@ const saving = ref(false)
 const publishing = ref(false)
 const selected = ref(0)
 const dirty = ref(false)
+const canWrite = computed(() => hasPerm('flow:write'))
+const confirmAction = ref<'activate' | 'remove' | null>(null)
+// 已发布、生效中或已有新生绑定：后端拒绝改节点，前端必须同步进入只读，否则修改会全部丢失
+const readonly = computed(() => {
+  const tpl = template.value
+  if (!tpl) return false
+  return Boolean(tpl.is_active || tpl.status === 'published' || (tpl.student_count || 0) > 0)
+})
 const advanced = ref(false)
 interface FlowError {
   nodeCode: string
@@ -217,6 +227,13 @@ async function publish(): Promise<void> {
   }
 }
 
+async function runConfirm(): Promise<void> {
+  const action = confirmAction.value
+  confirmAction.value = null
+  if (action === 'activate') await activate()
+  else if (action === 'remove') removeNode()
+}
+
 async function activate(): Promise<void> {
   if (dirty.value && !(await save(true))) return
   publishing.value = true
@@ -274,20 +291,40 @@ onMounted(async () => {
         >
           {{ advanced ? '切回简单模式' : '高级设置' }}
         </button>
-        <UiButton variant="outline" size="sm" :loading="saving" @click="save()">
+        <UiButton
+          variant="outline"
+          size="sm"
+          :loading="saving"
+          :disabled="readonly || !canWrite"
+          @click="save()"
+        >
           <template #icon><Save class="h-3.5 w-3.5" /></template>
           保存
         </UiButton>
-        <UiButton variant="outline" size="sm" :loading="publishing" @click="publish">
+        <UiButton
+          variant="outline"
+          size="sm"
+          :loading="publishing"
+          :disabled="readonly || !canWrite"
+          @click="publish"
+        >
           <template #icon><ShieldCheck class="h-3.5 w-3.5" /></template>
           发布
         </UiButton>
-        <UiButton size="sm" :loading="publishing" @click="activate">
+        <UiButton size="sm" :loading="publishing" :disabled="!canWrite" @click="confirmAction = 'activate'">
           <template #icon><Rocket class="h-3.5 w-3.5" /></template>
           启用此版本
         </UiButton>
       </div>
     </header>
+
+    <div
+      v-if="readonly"
+      class="mb-4 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-[12px] leading-relaxed text-amber-700"
+    >
+      该版本已发布或已被新生使用，环节配置不可直接修改（保存会被服务端拒绝）。
+      请先在流程列表「复制新版本」，再到新版本上编辑。
+    </div>
 
     <div
       v-if="errors.length"
@@ -318,7 +355,7 @@ onMounted(async () => {
             <h2 class="text-[14px] font-semibold text-ink-900">环节时间线</h2>
             <p class="mt-0.5 text-xs text-slateish-500">按顺序办理，依赖关系在右侧设置</p>
           </div>
-          <UiButton size="sm" variant="soft" @click="addNode">
+          <UiButton size="sm" variant="soft" :disabled="readonly || !canWrite" @click="addNode">
             <template #icon><Plus class="h-3.5 w-3.5" /></template>
             添加
           </UiButton>
@@ -382,7 +419,7 @@ onMounted(async () => {
           <div class="flex gap-1">
             <button
               class="rounded-md p-1.5 text-slateish-400 transition hover:bg-ink-900/5 disabled:opacity-35"
-              :disabled="selected === 0"
+              :disabled="readonly || !canWrite || selected === 0"
               title="上移"
               @click="move(-1)"
             >
@@ -390,7 +427,7 @@ onMounted(async () => {
             </button>
             <button
               class="rounded-md p-1.5 text-slateish-400 transition hover:bg-ink-900/5 disabled:opacity-35"
-              :disabled="selected === nodes.length - 1"
+              :disabled="readonly || !canWrite || selected === nodes.length - 1"
               title="下移"
               @click="move(1)"
             >
@@ -424,14 +461,34 @@ onMounted(async () => {
           :nodes="nodes"
           :points="points"
           :advanced="advanced"
+          :readonly="readonly || !canWrite"
           @patch="patch"
-          @remove="removeNode"
+          @remove="confirmAction = 'remove'"
         />
         <div v-else class="py-16 text-center text-sm text-slateish-400">
           左侧还没有环节，点击「添加」创建第一个环节。
         </div>
       </section>
     </div>
+
+    <UiConfirm
+      :model-value="Boolean(confirmAction)"
+      :title="confirmAction === 'activate' ? '启用流程版本' : '删除环节'"
+      :message="
+        confirmAction === 'activate'
+          ? `确定启用「${template?.name}」v${template?.version}？启用后该校新生按此版本办理报到。`
+          : `确定删除环节「${current?.name || ''}」？保存后该环节的表单字段与材料配置将一并移除。`
+      "
+      :hint="
+        confirmAction === 'activate'
+          ? '其它已发布版本会被归档，已产生进度的新生会按新版本重建待办。'
+          : '删除只在保存后生效，但保存会覆盖当前版本，无法撤销。'
+      "
+      :danger="confirmAction === 'remove'"
+      :confirm-text="confirmAction === 'activate' ? '确认启用' : '确认删除'"
+      @update:model-value="confirmAction = null"
+      @confirm="runConfirm"
+    />
 
     <p class="mt-4 flex items-start gap-1.5 text-[11px] leading-relaxed text-slateish-400">
       <CircleAlert class="mt-0.5 h-3 w-3 shrink-0" />

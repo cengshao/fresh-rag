@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Megaphone, MessageCircleQuestion } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import CrudSection from '@/components/CrudSection.vue'
+import { hasPerm } from '@/lib/auth'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import { api, type Paged } from '@/lib/api'
 import { currentCampus } from '@/lib/campus'
@@ -10,6 +11,7 @@ import { formatDateTime } from '@/lib/format'
 import type { ColumnSpec, FieldSpec } from '@/lib/types'
 
 const tab = ref<'notice' | 'faq'>('notice')
+const canWrite = computed(() => hasPerm('notice:write'))
 const faqCount = ref(0)
 const noticeCount = ref(0)
 
@@ -125,6 +127,7 @@ onMounted(loadCounts)
     <CrudSection
       v-if="tab === 'notice'"
       key="notice"
+      :can-write="canWrite"
       api-path="/admin/notice/notices"
       entity-name="公告"
       subtitle="置顶公告会显示在新生首页第一条"
@@ -144,6 +147,7 @@ onMounted(loadCounts)
     <CrudSection
       v-else
       key="faq"
+      :can-write="canWrite"
       api-path="/admin/notice/faqs"
       entity-name="常见问题"
       subtitle="热门问题会作为 AI 助手的推荐提问展示"

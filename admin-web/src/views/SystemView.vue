@@ -8,7 +8,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { api, type Paged } from '@/lib/api'
-import { auth } from '@/lib/auth'
+import { auth, hasPerm } from '@/lib/auth'
 import { campusState } from '@/lib/campus'
 import { formatDateTime, relativeTime } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
@@ -66,6 +66,8 @@ const resetTarget = ref<AdminUser | null>(null)
 const newPassword = ref('')
 const resetError = ref('')
 const confirmDelete = ref<AdminUser | null>(null)
+const deleting = ref(false)
+const canWrite = computed(() => hasPerm('system:write'))
 
 const logs = ref<AuditLog[]>([])
 const logTotal = ref(0)
@@ -353,7 +355,8 @@ async function resetPassword(): Promise<void> {
 }
 
 async function removeUser(): Promise<void> {
-  if (!confirmDelete.value) return
+  if (!confirmDelete.value || deleting.value) return
+  deleting.value = true
   try {
     await api.del(`/admin/users/${confirmDelete.value.id}`)
     toast.success('账号已删除')
@@ -361,11 +364,21 @@ async function removeUser(): Promise<void> {
     await loadUsers()
   } catch (err) {
     reportError(err, '删除账号失败')
+  } finally {
+    deleting.value = false
+    confirmDelete.value = null
   }
 }
 
 watch([userPage], loadUsers)
-watch([logPage, logModule], loadLogs)
+watch([logModule], () => {
+  if (logPage.value !== 1) {
+    logPage.value = 1
+    return
+  }
+  void loadLogs()
+})
+watch([logPage], loadLogs)
 watch(tab, (v) => {
   if (v === 'users') loadUsers()
   if (v === 'roles') loadRoles()
@@ -391,7 +404,7 @@ onMounted(async () => {
       title="账号权限与审计"
       description="按角色分配权限：校级管理员可配置全校内容，院系管理员与辅导员只能查看与审核本院系新生。所有写操作均记录审计日志。"
     >
-      <UiButton v-if="tab === 'users'" size="sm" @click="openCreate">
+      <UiButton v-if="tab === 'users' && canWrite" size="sm" @click="openCreate">
         <template #icon><Plus class="h-3.5 w-3.5" /></template>
         新增账号
       </UiButton>
@@ -445,12 +458,14 @@ onMounted(async () => {
             <button
               class="rounded p-1.5 text-slateish-400 hover:bg-brand-50 hover:text-brand-600"
               title="编辑"
+              v-if="canWrite"
               @click="openEdit(row as unknown as AdminUser)"
             >
               <Pencil class="h-3.5 w-3.5" />
             </button>
             <button
               class="rounded p-1.5 text-slateish-400 hover:bg-amber-50 hover:text-amber-600"
+              v-if="canWrite"
               title="重置密码"
               @click="resetTarget = row as unknown as AdminUser; newPassword = ''; resetError = ''"
             >
@@ -458,6 +473,7 @@ onMounted(async () => {
             </button>
             <button
               class="rounded p-1.5 text-slateish-400 hover:bg-red-50 hover:text-red-500"
+              v-if="canWrite"
               title="删除"
               @click="confirmDelete = row as unknown as AdminUser"
             >
@@ -579,7 +595,7 @@ onMounted(async () => {
     >
       <input
         v-model="newPassword"
-        type="text"
+        type="password"
         maxlength="64"
         class="field"
         :class="resetError ? 'field-error' : ''"
@@ -602,7 +618,7 @@ onMounted(async () => {
       </p>
       <template #footer>
         <UiButton variant="ghost" @click="confirmDelete = null">取消</UiButton>
-        <UiButton variant="danger" @click="removeUser">删除</UiButton>
+        <UiButton variant="danger" :loading="deleting" @click="removeUser">删除</UiButton>
       </template>
     </UiModal>
 

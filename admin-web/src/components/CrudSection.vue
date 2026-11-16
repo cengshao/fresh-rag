@@ -40,6 +40,8 @@ const formOpen = ref(false)
 const editing = ref<Record<string, unknown> | null>(null)
 const confirmTarget = ref<Record<string, unknown> | null>(null)
 const serverErrors = ref<Record<string, string>>({})
+const loadError = ref(false)
+const removing = ref(false)
 
 const modalTitle = computed(() =>
   editing.value ? `编辑${props.entityName}` : `新增${props.entityName}`,
@@ -47,6 +49,7 @@ const modalTitle = computed(() =>
 
 async function load(): Promise<void> {
   loading.value = true
+  loadError.value = false
   try {
     const data = await api.get<Paged<Record<string, unknown>>>(props.apiPath, {
       page: page.value,
@@ -60,6 +63,7 @@ async function load(): Promise<void> {
     reportError(err, `加载${props.entityName}失败`)
     rows.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -101,7 +105,8 @@ async function submit(payload: Record<string, unknown>): Promise<void> {
 }
 
 async function remove(): Promise<void> {
-  if (!confirmTarget.value) return
+  if (!confirmTarget.value || removing.value) return
+  removing.value = true
   try {
     const res = await api.del<{ recycle_id?: string }>(
       `${props.apiPath}/${confirmTarget.value.id}`,
@@ -129,6 +134,9 @@ async function remove(): Promise<void> {
     emit('changed')
   } catch (err) {
     reportError(err, `删除${props.entityName}失败`)
+  } finally {
+    removing.value = false
+    confirmTarget.value = null
   }
 }
 
@@ -176,7 +184,16 @@ defineExpose({ load })
       </div>
     </header>
 
+    <div
+      v-if="loadError"
+      class="flex flex-col items-center gap-2 px-4 py-14 text-center"
+    >
+      <p class="text-sm font-medium text-ink-800">加载{{ entityName }}失败</p>
+      <p class="text-xs text-slateish-400">可能是网络中断或权限不足，请重试</p>
+      <UiButton size="sm" variant="outline" @click="load">重新加载</UiButton>
+    </div>
     <DataTable
+      v-else
       :columns="columns"
       :rows="rows"
       :loading="loading"
@@ -239,7 +256,7 @@ defineExpose({ load })
       </p>
       <template #footer>
         <UiButton variant="ghost" @click="confirmTarget = null">取消</UiButton>
-        <UiButton variant="danger" @click="remove">确认删除</UiButton>
+        <UiButton variant="danger" :loading="removing" @click="remove">确认删除</UiButton>
       </template>
     </UiModal>
   </section>

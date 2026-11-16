@@ -71,6 +71,8 @@ export interface ProgressItem {
 
 export interface PayOrder {
   out_trade_no: string
+  /** 全额减免时后端直接完成节点，不生成真实订单 */
+  exempted?: boolean
   node_id: string | null
   amount_fen: number
   amount_yuan: string

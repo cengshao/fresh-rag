@@ -20,6 +20,7 @@ const form = ref<Record<string, string>>({})
 const loading = ref(true)
 const submitting = ref(false)
 const uploadingKey = ref('')
+const materialsError = ref(false)
 const remark = ref('')
 
 const locked = computed(() => (item.value?.blocked_by.length ?? 0) > 0)
@@ -134,11 +135,21 @@ async function load(): Promise<void> {
     form.value = Object.fromEntries(
       Object.entries(item.value.form_data || {}).map(([k, v]) => [k, String(v ?? '')]),
     )
-    materials.value = await api.get<Material[]>(`/student/flow/${nodeId.value}/materials`)
   } catch (err) {
     reportError(err, '加载环节失败')
   } finally {
     loading.value = false
+  }
+  await loadMaterials()
+}
+
+async function loadMaterials(): Promise<void> {
+  materialsError.value = false
+  try {
+    materials.value = await api.get<Material[]>(`/student/flow/${nodeId.value}/materials`)
+  } catch (err) {
+    reportError(err, '加载材料失败')
+    materialsError.value = true
   }
 }
 
@@ -168,6 +179,7 @@ function pickFor(materialKey: string, label: string): void {
 }
 
 async function removeMaterial(id: string): Promise<void> {
+  if (!window.confirm('删除后需要重新上传，确定删除这份材料吗？')) return
   try {
     await api.del(`/student/flow/materials/${id}`)
     materials.value = materials.value.filter((m) => m.id !== id)
@@ -281,6 +293,10 @@ onMounted(load)
         <h2 class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
           <FileText class="h-4 w-4 text-brand-500" /> 需上传材料
         </h2>
+        <div v-if="materialsError" class="card flex items-center justify-between gap-2 p-3.5">
+          <span class="text-[12px] text-red-600">材料列表加载失败，已上传的记录暂不可见</span>
+          <button class="text-[12px] text-brand-600 underline" @click="loadMaterials">重试</button>
+        </div>
         <div class="space-y-2">
           <div v-for="m in item.required_materials" :key="m.key" class="card p-3.5">
             <div class="flex items-center justify-between gap-2">
@@ -354,7 +370,7 @@ onMounted(load)
               :disabled="done"
               @blur="touchField(f.key)"
             />
-            <div v-else-if="f.type === 'radio'" class="flex flex-wrap gap-2">
+            <div v-else-if="f.type === 'radio' && (f.options || []).length" class="flex flex-wrap gap-2">
               <button
                 v-for="opt in f.options || []"
                 :key="opt"
@@ -371,9 +387,6 @@ onMounted(load)
                 {{ opt }}
               </button>
             </div>
-            <span v-if="visibleError(f.key)" class="mt-1 block text-[11px] text-red-500">
-              {{ visibleError(f.key) }}
-            </span>
             <input
               v-else
               v-model="form[f.key]"
@@ -382,7 +395,7 @@ onMounted(load)
               :class="visibleError(f.key) ? 'field-error' : ''"
               :aria-invalid="Boolean(visibleError(f.key))"
               :inputmode="f.type === 'phone' ? 'numeric' : undefined"
-              :maxlength="f.type === 'phone' ? 11 : f.type === 'date' ? undefined : 200"
+              :maxlength="f.type === 'phone' ? 20 : f.type === 'date' ? undefined : 200"
               :placeholder="f.type === 'phone' ? '请输入 11 位手机号' : f.placeholder || `请输入${f.label}`"
               :disabled="done"
               @input="f.type === 'phone' ? onPhoneInput(f.key, $event) : undefined"

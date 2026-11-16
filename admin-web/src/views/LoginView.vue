@@ -89,6 +89,8 @@ onMounted(async () => {
 function safeRedirect(raw: unknown): string {
   const value = typeof raw === 'string' ? raw : ''
   if (!value.startsWith('/') || value.startsWith('//')) return ''
+  // 指回登录/改密页会造成「登录成功却仍在登录页」的错觉
+  if (value === '/login' || value.startsWith('/password')) return ''
   return value
 }
 

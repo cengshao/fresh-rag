@@ -26,6 +26,7 @@ import type { HomeData, ProgressItem } from '@/lib/types'
 const router = useRouter()
 const data = ref<HomeData | null>(null)
 const loading = ref(true)
+const loadError = ref(false)
 const flowOpen = ref(false)
 const sheet = ref<'' | 'hotline' | 'fee'>('')
 
@@ -119,6 +120,7 @@ async function load(): Promise<void> {
     data.value = await api.get<HomeData>('/student/home')
   } catch (err) {
     console.error('[home] 加载失败', err)
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -138,6 +140,14 @@ onMounted(load)
 
 <template>
   <div class="min-h-screen bg-paper pb-4">
+    <div
+      v-if="loadError"
+      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11.5px] text-red-600"
+    >
+      <span>加载失败，可能是网络中断，请重试</span>
+      <button class="shrink-0 underline" @click="load">重新加载</button>
+    </div>
+
     <TopBar :school-name="schoolName" :campus-name="campusName" :unread="badges?.unread_messages || 0" />
 
     <div class="px-4 pb-1 pt-2">

@@ -9,7 +9,9 @@ import FormModal from '@/components/FormModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiModal from '@/components/ui/UiModal.vue'
+import UiConfirm from '@/components/ui/UiConfirm.vue'
 import { api, type Paged } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { currentCampus, hasCampus } from '@/lib/campus'
 import { FLOW_STATUS, formatDateTime } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
@@ -92,6 +94,20 @@ async function create(payload: Record<string, unknown>): Promise<void> {
   }
 }
 
+const canWrite = computed(() => hasPerm('flow:write'))
+const activateTarget = ref<FlowTemplate | null>(null)
+
+function askActivate(tpl: FlowTemplate): void {
+  activateTarget.value = tpl
+}
+
+async function runActivate(): Promise<void> {
+  const tpl = activateTarget.value
+  if (!tpl) return
+  await act(tpl, 'activate')
+  activateTarget.value = null
+}
+
 async function act(tpl: FlowTemplate, action: 'publish' | 'activate' | 'duplicate'): Promise<void> {
   acting.value = tpl.id
   try {
@@ -129,14 +145,14 @@ onMounted(load)
       title="迎新流程"
       description="用版本化的流程模板管理报到链路。同一校区只能有一个生效版本，修改流程时先复制新版本，验证无误后再启用。"
     >
-      <UiButton :disabled="!hasCampus" @click="createOpen = true">
+      <UiButton v-if="canWrite" :disabled="!hasCampus" @click="createOpen = true">
         <template #icon><Plus class="h-4 w-4" /></template>
         新建流程
       </UiButton>
     </PageHeader>
 
     <div v-if="!hasCampus" class="card px-6 py-10 text-center text-sm text-slateish-500">
-      请先在「学校信息」中创建校区。
+      当前账号没有校区查看权限，请联系学校管理员分配 campus:read 权限。
     </div>
 
     <div v-else-if="loading" class="grid gap-4 md:grid-cols-2">
@@ -206,17 +222,24 @@ onMounted(load)
                 size="sm"
                 variant="outline"
                 :loading="acting === tpl.id"
-                @click="act(tpl, 'activate')"
+                :disabled="!canWrite"
+                @click="askActivate(tpl)"
               >
                 <template #icon><Rocket class="h-3.5 w-3.5" /></template>
                 启用
               </UiButton>
-              <UiButton size="sm" variant="ghost" :loading="acting === tpl.id" @click="act(tpl, 'duplicate')">
+              <UiButton
+                v-if="canWrite"
+                size="sm"
+                variant="ghost"
+                :loading="acting === tpl.id"
+                @click="act(tpl, 'duplicate')"
+              >
                 <template #icon><Copy class="h-3.5 w-3.5" /></template>
                 复制新版本
               </UiButton>
               <button
-                v-if="!tpl.is_active"
+                v-if="!tpl.is_active && canWrite"
                 class="ml-auto rounded-md p-1.5 text-slateish-400 transition hover:bg-red-50 hover:text-red-500"
                 title="删除"
                 @click="confirmDelete = tpl"
@@ -254,6 +277,7 @@ onMounted(load)
                   size="sm"
                   variant="ghost"
                   :loading="acting === tpl.id"
+                  :disabled="!canWrite"
                   @click="act(tpl, 'publish')"
                 >
                   发布
@@ -287,8 +311,19 @@ onMounted(load)
       </p>
       <template #footer>
         <UiButton variant="ghost" @click="confirmDelete = null">取消</UiButton>
-        <UiButton variant="danger" @click="remove">删除</UiButton>
+        <UiButton variant="danger" :loading="acting === confirmDelete?.id" @click="remove">删除</UiButton>
       </template>
     </UiModal>
+
+    <UiConfirm
+      :model-value="Boolean(activateTarget)"
+      title="启用流程版本"
+      :message="`确定启用「${activateTarget?.name}」v${activateTarget?.version}？启用后该校新生将按此版本办理报到。`"
+      hint="其它已发布版本会被归档，已产生进度的新生会按新版本重建待办，且没有一键回滚。"
+      confirm-text="确认启用"
+      :loading="acting === activateTarget?.id"
+      @update:model-value="activateTarget = null"
+      @confirm="runActivate"
+    />
   </div>
 </template>

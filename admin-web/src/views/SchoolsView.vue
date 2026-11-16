@@ -9,6 +9,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import ImportPackDialog from '@/components/ImportPackDialog.vue'
 import SchoolWizard from '@/components/SchoolWizard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiConfirm from '@/components/ui/UiConfirm.vue'
 import { api } from '@/lib/api'
 import {
   loadSchools, schoolState, schoolStatusLabel, schoolStatusTone, setSchool,
@@ -23,6 +24,7 @@ const importOpen = ref(false)
 const loading = ref(false)
 const menuFor = ref<string>('')
 const acting = ref(false)
+const confirmAction = ref<{ kind: 'suspend' | 'delete'; school: SchoolOption } | null>(null)
 
 const dialog = reactive({
   type: '' as '' | 'clone' | 'admin' | 'reset',
@@ -111,8 +113,17 @@ async function confirmDialog(): Promise<void> {
   }
 }
 
-async function removeSchool(school: SchoolOption): Promise<void> {
+function askDelete(school: SchoolOption): void {
   menuFor.value = ''
+  confirmAction.value = { kind: 'delete', school }
+}
+
+function askSuspend(school: SchoolOption): void {
+  menuFor.value = ''
+  confirmAction.value = { kind: 'suspend', school }
+}
+
+async function removeSchool(school: SchoolOption): Promise<void> {
   acting.value = true
   try {
     await api.del(`/admin/schools/${school.id}`)
@@ -123,6 +134,15 @@ async function removeSchool(school: SchoolOption): Promise<void> {
   } finally {
     acting.value = false
   }
+}
+
+/** 停用与删除都需要二次确认：一个让全校立即只读，一个是硬删除。 */
+async function runConfirm(): Promise<void> {
+  const action = confirmAction.value
+  if (!action || acting.value) return
+  if (action.kind === 'suspend') await changeStatus(action.school, 'suspended')
+  else await removeSchool(action.school)
+  confirmAction.value = null
 }
 
 function enter(school: SchoolOption): void {
@@ -225,13 +245,13 @@ onMounted(load)
                 <button
                   v-else
                   class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-amber-700 hover:bg-amber-50"
-                  @click="changeStatus(s, 'suspended')"
+                  @click="askSuspend(s)"
                 >
                   <Lock class="h-3.5 w-3.5" /> 停用学校
                 </button>
                 <button
                   class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-red-600 hover:bg-red-50"
-                  @click="removeSchool(s)"
+                  @click="askDelete(s)"
                 >
                   删除学校
                 </button>
@@ -312,7 +332,7 @@ onMounted(load)
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">初始密码</span>
-            <input v-model="dialog.password" class="field" maxlength="64" autocomplete="new-password" placeholder="至少 8 位字母与数字" />
+            <input v-model="dialog.password" type="password" class="field" maxlength="64" autocomplete="new-password" placeholder="至少 8 位字母与数字" />
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[12px] font-medium text-ink-800">姓名</span>
@@ -326,5 +346,25 @@ onMounted(load)
         </div>
       </div>
     </div>
+
+    <UiConfirm
+      :model-value="Boolean(confirmAction)"
+      :title="confirmAction?.kind === 'delete' ? '删除学校' : '停用学校'"
+      :message="
+        confirmAction?.kind === 'delete'
+          ? `确定删除「${confirmAction?.school.name}」？该校的校区、院系、流程、地图与知识库配置将一并删除。`
+          : `确定停用「${confirmAction?.school.name}」？停用后该校管理端与新生端都将进入只读，无法提交任何数据。`
+      "
+      :hint="
+        confirmAction?.kind === 'delete'
+          ? '该操作为硬删除，不可恢复，也没有回收站。仅当校内没有新生时才允许执行。'
+          : '可随时在列表中重新启用，数据不会丢失。'
+      "
+      :confirm-text="confirmAction?.kind === 'delete' ? '确认删除' : '确认停用'"
+      :danger="confirmAction?.kind === 'delete'"
+      :loading="acting"
+      @update:model-value="confirmAction = null"
+      @confirm="runConfirm"
+    />
   </div>
 </template>

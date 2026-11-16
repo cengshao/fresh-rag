@@ -64,9 +64,22 @@ function toggleDep(code: string): void {
   patch({ depends_on: Array.from(set) })
 }
 
+/** 取已有 key 的最大序号 +1，避免删除中间项后与现存 key 冲突。 */
+function nextKey(prefix: string, keys: string[]): string {
+  const used = new Set(keys)
+  let index = 1
+  while (used.has(`${prefix}_${index}`)) index += 1
+  return `${prefix}_${index}`
+}
+
 function addFormField(): void {
   const list = [...(props.node.form_fields || [])]
-  list.push({ key: `field_${list.length + 1}`, label: '', type: 'text', required: false })
+  list.push({
+    key: nextKey('field', list.map((f) => String(f.key || ''))),
+    label: '',
+    type: 'text',
+    required: false,
+  })
   patch({ form_fields: list })
 }
 
@@ -84,7 +97,13 @@ function removeFormField(index: number): void {
 
 function addMaterial(): void {
   const list = [...(props.node.required_materials || [])]
-  list.push({ key: `material_${list.length + 1}`, label: '', accept: 'image', max_count: 2, required: true })
+  list.push({
+    key: nextKey('material', list.map((m) => String(m.key || ''))),
+    label: '',
+    accept: 'image',
+    max_count: 2,
+    required: true,
+  })
   patch({ required_materials: list })
 }
 
@@ -102,7 +121,7 @@ function removeMaterial(index: number): void {
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-5" :class="readonly ? 'pointer-events-none opacity-65' : ''">
     <!-- 基础 -->
     <section>
       <p class="eyebrow mb-2.5">基础信息</p>
@@ -290,7 +309,7 @@ function removeMaterial(index: number): void {
       <div class="grid grid-cols-2 gap-3">
         <UiField
           :model-value="(node.config?.amount as number) ?? null"
-          :field="{ key: 'amount', label: '默认应缴金额', type: 'number', suffix: '元' }"
+          :field="{ key: 'amount', label: '默认应缴金额', type: 'number', suffix: '元', min: 0, max: 1000000, step: 0.01 }"
           @update:model-value="patch({ config: { ...node.config, amount: $event } })"
         />
         <UiField
@@ -300,7 +319,7 @@ function removeMaterial(index: number): void {
         />
       </div>
       <!-- 收费项目需要节点已保存（有 id）才能挂上去 -->
-      <FeeItemsEditor v-if="node.id" :node-id="node.id" />
+      <FeeItemsEditor v-if="node.id && !readonly" :node-id="node.id" />
       <p v-else class="mt-2 text-[11px] text-amber-600">先保存流程，再配置分项收费规则</p>
     </section>
 

@@ -3,7 +3,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { api, type Paged } from '@/lib/api'
-import { pushToast, reportError } from '@/lib/store'
+import { reportError, toast } from '@/lib/toast'
 
 interface FeeRow {
   name: string
@@ -19,11 +19,13 @@ const rows = ref<FeeRow[]>([])
 const majors = ref<{ id: string; name: string }[]>([])
 const loading = ref(false)
 const saving = ref(false)
+const loadError = ref(false)
 
 const ROOM_TYPES = ['', '四人间', '六人间', '八人间']
 
 async function load(): Promise<void> {
   loading.value = true
+  loadError.value = false
   try {
     const [fees, list] = await Promise.all([
       api.get<
@@ -38,7 +40,7 @@ async function load(): Promise<void> {
       >(`/admin/payments/fees/${props.nodeId}`),
       api.get<Paged<{ id: string; name: string }>>('/admin/school/majors', {
         page: 1,
-        size: 200,
+        size: 100,
       }),
     ])
     rows.value = fees.map((f) => ({
@@ -51,6 +53,7 @@ async function load(): Promise<void> {
     majors.value = list.items.map((m) => ({ id: m.id, name: m.name }))
   } catch (err) {
     reportError(err, '加载收费项目失败')
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -71,6 +74,8 @@ function removeRow(index: number): void {
 }
 
 async function save(): Promise<void> {
+  // 加载失败时 rows 并非服务端真实数据，直接保存会覆盖删除既有规则
+  if (loadError.value) return
   saving.value = true
   try {
     await api.put(`/admin/payments/fees/${props.nodeId}`, {
@@ -85,7 +90,7 @@ async function save(): Promise<void> {
           sort_order: index,
         })),
     })
-    pushToast('收费项目已保存')
+    toast.success('收费项目已保存')
     await load()
   } catch (err) {
     reportError(err, '收费项目保存失败')
@@ -111,6 +116,12 @@ watch(() => props.nodeId, load)
     </div>
 
     <p v-if="loading" class="text-[11px] text-slateish-400">加载中…</p>
+
+    <div v-else-if="loadError" class="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-[11px] text-red-600">
+      收费项目加载失败，为避免覆盖既有配置，保存已禁用。
+      <button class="ml-1 underline" @click="load">重试</button>
+    </div>
+
     <p v-else-if="!rows.length" class="rounded-lg bg-ink-900/[0.03] px-3 py-2 text-[11px] text-slateish-500">
       未配置收费项时，按上方「应缴金额」统一收取。配置多条后按学生专业与宿舍类型匹配求和。
     </p>
@@ -165,7 +176,7 @@ watch(() => props.nodeId, load)
     <button
       v-if="rows.length"
       class="mt-2 w-full rounded-lg bg-ink-900 py-1.5 text-[11.5px] text-white transition hover:bg-ink-800 disabled:opacity-50"
-      :disabled="saving"
+      :disabled="saving || loadError"
       @click="save"
     >
       {{ saving ? '保存中…' : '保存收费项目' }}

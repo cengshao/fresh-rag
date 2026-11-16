@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, watch } from 'vue'
 import { ChevronLeft, ChevronRight, Inbox } from 'lucide-vue-next'
 import type { ColumnSpec } from '@/lib/types'
 
@@ -19,9 +20,20 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'update:page': [page: number] }>()
 
+const pages = computed(() => Math.max(1, Math.ceil((props.total || 0) / (props.size || 20))))
+
 function totalPages(): number {
-  return Math.max(1, Math.ceil((props.total || 0) / (props.size || 20)))
+  return pages.value
 }
+
+// 筛选/删除会让 total 变小，若还停在越界页，用户既看不到数据也没有翻页条可退回
+watch(
+  () => [props.total, props.page],
+  () => {
+    if (props.page > pages.value) emit('update:page', pages.value)
+  },
+  { flush: 'post' },
+)
 
 function cellValue(row: Record<string, unknown>, key: string): unknown {
   return row[key]

@@ -20,11 +20,13 @@ const selected = ref<SchoolBrief | null>(null)
 const pickerOpen = ref(false)
 const studentNo = ref('')
 const password = ref('')
-const consent = ref(true)
+const consent = ref(false)
 const showPwd = ref(false)
 const loading = ref(false)
 const error = ref('')
 const fieldErrors = ref<FormErrors>({})
+// 改密成功后会带 ?changed=1 回到登录页，给一句明确反馈，避免继续试旧密码
+const changedNotice = ref(route.query.changed === '1')
 
 function clearError(key: string): void {
   if (!fieldErrors.value[key]) return
@@ -200,6 +202,13 @@ async function submit(): Promise<void> {
           </span>
           <ChevronRight class="h-4 w-4 shrink-0 text-muted-400" />
         </button>
+
+        <p
+          v-if="changedNotice"
+          class="mt-4 rounded-xl border border-teal-100 bg-teal-50 px-3.5 py-2.5 text-[12px] text-teal-700"
+        >
+          密码已修改，请使用新密码登录。
+        </p>
 
         <form class="mt-4 space-y-3.5" @submit.prevent="submit">
           <label class="block">

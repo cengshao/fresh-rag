@@ -395,7 +395,7 @@ async function copyPassword(): Promise<void> {
               </label>
               <label class="block">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">初始密码</span>
-                <input v-model="form.admin_password" class="field" maxlength="64" placeholder="至少 8 位字母与数字" />
+                <input v-model="form.admin_password" type="password" class="field" maxlength="64" placeholder="至少 8 位字母与数字" />
               </label>
               <label class="block sm:col-span-2">
                 <span class="mb-1.5 block text-[12px] font-medium text-ink-800">管理员姓名</span>

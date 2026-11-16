@@ -9,6 +9,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { api, type Paged } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { currentCampus } from '@/lib/campus'
 import { CHECKIN_STATUS, PROGRESS_STATUS, formatDateTime, truncate } from '@/lib/format'
 import { shouldShowNodeReview } from '@/lib/review'
@@ -28,6 +29,9 @@ const rows = ref<Student[]>([])
 const total = ref(0)
 const page = ref(1)
 const loading = ref(true)
+const loadError = ref(false)
+const canWrite = computed(() => hasPerm('student:write'))
+const canReview = computed(() => hasPerm('student:review'))
 const keyword = ref('')
 const deptFilter = ref('')
 const statusFilter = ref('')
@@ -83,6 +87,7 @@ const statCards = computed(() => [
 
 async function load(): Promise<void> {
   loading.value = true
+  loadError.value = false
   try {
     const data = await api.get<Paged<Student>>('/admin/students', {
       page: page.value,
@@ -96,6 +101,7 @@ async function load(): Promise<void> {
     total.value = data.total
   } catch (err) {
     reportError(err, '加载新生列表失败')
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -381,14 +387,26 @@ async function undoImport(): Promise<void> {
 }
 
 function downloadTemplate(): void {
-  api.download('/admin/students/import-template', {}, '新生导入模板.xlsx')
+  void api.download('/admin/students/import-template', {}, '新生导入模板.xlsx').catch((err) => {
+    reportError(err, '下载模板失败')
+  })
 }
 
 function exportList(): void {
-  api.download('/admin/students/export', { campus_id: currentCampus.value?.id }, '新生报到情况.xlsx')
+  void api
+    .download('/admin/students/export', { campus_id: currentCampus.value?.id }, '新生报到情况.xlsx')
+    .catch((err) => reportError(err, '导出失败'))
 }
 
-watch([() => currentCampus.value?.id, page, deptFilter, statusFilter], load)
+watch([() => currentCampus.value?.id, page, deptFilter, statusFilter], (now, before) => {
+  const filtersChanged =
+    before && (now[0] !== before[0] || now[2] !== before[2] || now[3] !== before[3])
+  if (filtersChanged && page.value !== 1) {
+    page.value = 1
+    return
+  }
+  void load()
+})
 onMounted(() => {
   load()
   loadMeta()
@@ -402,7 +420,7 @@ onMounted(() => {
       title="新生管理"
       description="导入新生名单、查看报到进度、审核材料与现场核验。身份证号等敏感信息已加密存储并脱敏展示。"
     >
-      <UiButton variant="outline" size="sm" @click="downloadTemplate">
+      <UiButton v-if="canWrite" variant="outline" size="sm" @click="downloadTemplate">
         <template #icon><FileSpreadsheet class="h-3.5 w-3.5" /></template>
         导入模板
       </UiButton>
@@ -410,7 +428,7 @@ onMounted(() => {
         <template #icon><Download class="h-3.5 w-3.5" /></template>
         导出
       </UiButton>
-      <UiButton size="sm" @click="openImport">
+      <UiButton v-if="canWrite" size="sm" @click="openImport">
         <template #icon><Upload class="h-3.5 w-3.5" /></template>
         导入名单
       </UiButton>
@@ -448,7 +466,13 @@ onMounted(() => {
         <span class="ml-auto text-xs text-slateish-500">共 {{ total }} 名新生</span>
       </header>
 
+      <div v-if="loadError" class="flex flex-col items-center gap-2 px-4 py-16 text-center">
+        <p class="text-sm font-medium text-ink-800">加载新生列表失败</p>
+        <p class="text-xs text-slateish-400">可能是网络中断或当前账号权限不足</p>
+        <UiButton size="sm" variant="outline" @click="load">重新加载</UiButton>
+      </div>
       <DataTable
+        v-else
         :columns="columns"
         :rows="rows as unknown as Record<string, unknown>[]"
         :loading="loading"
@@ -493,7 +517,7 @@ onMounted(() => {
             详情
           </button>
           <button
-            v-if="(row as unknown as Student).activated_at"
+            v-if="(row as unknown as Student).activated_at && canWrite"
             class="rounded-md px-2 py-1 text-[12px] text-amber-700 transition hover:bg-amber-50"
             @click="resetTarget = row as unknown as Student"
           >
@@ -619,7 +643,7 @@ onMounted(() => {
                         必填材料全部通过后，环节自动核验
                       </span>
                       <UiButton
-                        v-if="pendingMaterials.length"
+                        v-if="pendingMaterials.length && canReview"
                         size="sm"
                         variant="outline"
                         :loading="approvingAll"
@@ -655,7 +679,7 @@ onMounted(() => {
                         >
                           {{ m.status === 'approved' ? '已通过' : m.status === 'rejected' ? '已驳回' : '待审核' }}
                         </UiBadge>
-                        <template v-if="m.status === 'pending'">
+                        <template v-if="m.status === 'pending' && canReview">
                           <button
                             class="rounded p-1 text-emerald-600 hover:bg-emerald-50 disabled:opacity-40"
                             :disabled="approvingAll"

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /** 消息群发：全校/院系/个人三档受众 + 一键催办。 */
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { BellRing, Send, Users } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiConfirm from '@/components/ui/UiConfirm.vue'
 import { api } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { reportError, toast } from '@/lib/toast'
 import { lengthProblem } from '@shared/validation'
 
@@ -20,8 +22,13 @@ interface SentItem {
 
 const list = ref<SentItem[]>([])
 const total = ref(0)
+const page = ref(1)
+const loadingMore = ref(false)
+const loadError = ref(false)
 const sending = ref(false)
 const reminding = ref(false)
+const confirmTarget = ref<'send' | 'remind' | null>(null)
+const canWrite = computed(() => hasPerm('notice:write'))
 const departments = ref<{ id: string; name: string }[]>([])
 
 const form = reactive({
@@ -51,13 +58,29 @@ const CATEGORY_LABEL: Record<string, string> = {
   system: '系统',
 }
 
-async function load(): Promise<void> {
+async function load(append = false): Promise<void> {
+  loadError.value = false
   try {
-    const data = await api.get<{ items: SentItem[]; total: number }>('/admin/messages', { size: 30 })
-    list.value = data.items
+    const data = await api.get<{ items: SentItem[]; total: number }>('/admin/messages', {
+      page: page.value,
+      size: 30,
+    })
+    list.value = append ? [...list.value, ...data.items] : data.items
     total.value = data.total
   } catch (err) {
     reportError(err, '读取消息失败')
+    loadError.value = true
+  }
+}
+
+async function loadMore(): Promise<void> {
+  if (loadingMore.value || list.value.length >= total.value) return
+  loadingMore.value = true
+  page.value += 1
+  try {
+    await load(true)
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -71,11 +94,15 @@ async function loadDepartments(): Promise<void> {
   }
 }
 
-async function submit(): Promise<void> {
+function submit(): void {
   if (!validate()) {
     toast.error('请检查填写内容', errors.title || errors.body || errors.department_id)
     return
   }
+  confirmTarget.value = 'send'
+}
+
+async function doSend(): Promise<void> {
   sending.value = true
   try {
     await api.post('/admin/messages', {
@@ -93,10 +120,15 @@ async function submit(): Promise<void> {
     reportError(err, '发送失败')
   } finally {
     sending.value = false
+    confirmTarget.value = null
   }
 }
 
-async function remind(): Promise<void> {
+function remind(): void {
+  confirmTarget.value = 'remind'
+}
+
+async function doRemind(): Promise<void> {
   reminding.value = true
   try {
     const res = await api.post<{ sent: number; message: string }>('/admin/messages/remind')
@@ -106,7 +138,13 @@ async function remind(): Promise<void> {
     reportError(err, '催办失败')
   } finally {
     reminding.value = false
+    confirmTarget.value = null
   }
+}
+
+async function runConfirm(): Promise<void> {
+  if (confirmTarget.value === 'send') await doSend()
+  else if (confirmTarget.value === 'remind') await doRemind()
 }
 
 onMounted(() => {
@@ -122,7 +160,7 @@ onMounted(() => {
       title="消息与催办"
       description="给全校、某个院系或单个新生推送站内消息。学生登录后会在消息中心与首页看到未读提醒。"
     >
-      <UiButton variant="outline" :loading="reminding" @click="remind">
+      <UiButton v-if="canWrite" variant="outline" :loading="reminding" @click="remind">
         <template #icon><BellRing class="h-3.5 w-3.5" /></template>
         一键催办未开始的新生
       </UiButton>
@@ -190,7 +228,7 @@ onMounted(() => {
               {{ errors.department_id }}
             </span>
           </label>
-          <UiButton block :loading="sending" @click="submit">
+          <UiButton v-if="canWrite" block :loading="sending" @click="submit">
             <template #icon><Send class="h-3.5 w-3.5" /></template>
             发送
           </UiButton>
@@ -205,7 +243,11 @@ onMounted(() => {
           </span>
         </div>
         <div class="max-h-[560px] overflow-y-auto">
-          <p v-if="!list.length" class="px-5 py-14 text-center text-[12px] text-slateish-400">
+          <div v-if="loadError" class="flex flex-col items-center gap-2 px-5 py-12 text-center">
+            <p class="text-[12.5px] font-medium text-ink-800">读取消息失败</p>
+            <UiButton size="sm" variant="outline" @click="load()">重新加载</UiButton>
+          </div>
+          <p v-else-if="!list.length" class="px-5 py-14 text-center text-[12px] text-slateish-400">
             还没有发送过消息
           </p>
           <div
@@ -226,8 +268,32 @@ onMounted(() => {
               · {{ item.created_at.slice(5, 16).replace('T', ' ') }}
             </p>
           </div>
+          <div v-if="list.length < total" class="px-5 py-3 text-center">
+            <UiButton size="sm" variant="outline" :loading="loadingMore" @click="loadMore">
+              加载更多（已显示 {{ list.length }}/{{ total }}）
+            </UiButton>
+          </div>
         </div>
       </section>
     </div>
+
+    <UiConfirm
+      :model-value="Boolean(confirmTarget)"
+      :title="confirmTarget === 'send' ? '发送消息' : '一键催办'"
+      :message="
+        confirmTarget === 'send'
+          ? `确定向${form.audience === 'all' ? '全校新生' : '指定院系'}发送「${form.title}」？`
+          : '将向所有未开始报到的新生发送催办消息。'
+      "
+      :hint="
+        confirmTarget === 'send'
+          ? '站内消息发送后无法撤回，请确认标题与正文无误。'
+          : '学生会在消息中心与首页收到未读提醒。'
+      "
+      :confirm-text="confirmTarget === 'send' ? '确认发送' : '确认催办'"
+      :loading="sending || reminding"
+      @update:model-value="confirmTarget = null"
+      @confirm="runConfirm"
+    />
   </div>
 </template>

@@ -175,7 +175,7 @@ onMounted(load)
             <input
               v-model="form.contact"
               inputmode="tel"
-              maxlength="11"
+              maxlength="20"
               class="field num"
               :class="fieldErrors.contact ? 'field-error' : ''"
               :aria-invalid="Boolean(fieldErrors.contact)"

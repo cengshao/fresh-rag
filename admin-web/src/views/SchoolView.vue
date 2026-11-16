@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { Building2, CalendarRange, Save, Smartphone } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import CrudSection from '@/components/CrudSection.vue'
@@ -7,6 +8,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiField from '@/components/ui/UiField.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import { ApiError, api } from '@/lib/api'
+import { hasPerm } from '@/lib/auth'
 import { loadCampuses } from '@/lib/campus'
 import { formatDate } from '@/lib/format'
 import { reportError, toast } from '@/lib/toast'
@@ -31,7 +33,6 @@ interface SchoolForm {
   welcome_text: string
   service_hours: string
   hotline: string
-  is_active: boolean
 }
 
 const tab = ref<'basic' | 'campus'>('basic')
@@ -39,6 +40,9 @@ const form = ref<SchoolForm | null>(null)
 const snapshot = ref('')
 const loading = ref(true)
 const saving = ref(false)
+const loadError = ref(false)
+const canWrite = computed(() => hasPerm('school:write'))
+const canWriteCampus = computed(() => hasPerm('campus:write'))
 const serverErrors = ref<Record<string, string>>({})
 const clientErrors = ref<Record<string, string>>({})
 
@@ -97,7 +101,6 @@ const basicFields: FieldSpec[] = [
   },
   { key: 'intro', label: '学校简介', type: 'textarea', rows: 4, span: 12, maxLength: 3000 },
   { key: 'welcome_text', label: '欢迎语', type: 'textarea', rows: 3, span: 12, hint: '显示在 H5 首页欢迎卡', maxLength: 300 },
-  { key: 'is_active', label: '启用状态', type: 'switch' },
 ]
 
 const campusFields: FieldSpec[] = [
@@ -168,11 +171,11 @@ async function load(): Promise<void> {
       welcome_text: (data.welcome_text as string) || '',
       service_hours: (data.service_hours as string) || '',
       hotline: (data.hotline as string) || '',
-      is_active: Boolean(data.is_active ?? true),
     }
     snapshot.value = JSON.stringify(form.value)
   } catch (err) {
     reportError(err, '加载学校信息失败')
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -210,6 +213,11 @@ async function save(): Promise<void> {
   }
 }
 
+onBeforeRouteLeave(() => {
+  if (!dirty.value) return true
+  return window.confirm('学校信息还有未保存的修改，确定离开吗？')
+})
+
 onMounted(load)
 </script>
 
@@ -221,7 +229,7 @@ onMounted(load)
       description="这里填写的内容会出现在新生 H5 首页、登录页与 AI 助手的话术中，是整套迎新系统的基础信息。"
     >
       <UiBadge v-if="dirty" tone="amber" dot>有未保存修改</UiBadge>
-      <UiButton v-if="tab === 'basic'" :loading="saving" @click="save">
+      <UiButton v-if="tab === 'basic' && canWrite" :loading="saving" @click="save">
         <template #icon><Save class="h-3.5 w-3.5" /></template>
         保存配置
       </UiButton>
@@ -247,6 +255,11 @@ onMounted(load)
       <section class="card p-6">
         <div v-if="loading" class="space-y-4">
           <div v-for="i in 6" :key="i" class="skeleton h-10 w-full" />
+        </div>
+        <div v-else-if="loadError" class="flex flex-col items-center gap-2 py-10 text-center">
+          <p class="text-sm font-medium text-ink-800">加载学校信息失败</p>
+          <p class="text-xs text-slateish-400">可能是网络中断或当前账号没有学校读取权限</p>
+          <UiButton size="sm" variant="outline" @click="load">重新加载</UiButton>
         </div>
         <div v-else-if="form" class="grid grid-cols-12 gap-4">
           <div
@@ -313,6 +326,7 @@ onMounted(load)
       :fields="campusFields"
       :defaults="{ is_main: false, is_active: true, map_provider: 'amap', zoom: 16 }"
       empty-hint="添加校区后即可配置院系、宿舍、报到点与校园地图。"
+      :can-write="canWriteCampus"
       :badge-map="{ is_main: { true: { label: '主校区', tone: 'blue' } } }"
       @changed="loadCampuses(true)"
     />
