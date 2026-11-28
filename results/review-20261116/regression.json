@@ -1,0 +1,230 @@
+[
+  {
+    "id": "D01",
+    "name": "流程编排页无模块错误且正常渲染",
+    "pass": true,
+    "detail": "0 个失败请求"
+  },
+  {
+    "id": "D08",
+    "name": "已发布流程进入只读：顶部提示 + 保存禁用",
+    "pass": true,
+    "detail": "提示=true 保存禁用=true"
+  },
+  {
+    "id": "D05",
+    "name": "删除学校先弹确认，取消后无删除请求",
+    "pass": true,
+    "detail": "弹窗=true 写请求=无"
+  },
+  {
+    "id": "D06",
+    "name": "停用学校先弹确认，取消后无状态变更请求",
+    "pass": true,
+    "detail": "弹窗=true 写请求=无"
+  },
+  {
+    "id": "D10",
+    "name": "学校信息不再出现无效的「启用状态」开关",
+    "pass": true,
+    "detail": "已移除"
+  },
+  {
+    "id": "D29",
+    "name": "有未保存修改时离开页面会二次确认",
+    "pass": true,
+    "detail": "学校信息还有未保存的修改，确定离开吗？"
+  },
+  {
+    "id": "D09",
+    "name": "释放床位先弹确认，取消后无释放请求",
+    "pass": true,
+    "detail": "弹窗=true 释放请求=0"
+  },
+  {
+    "id": "D16",
+    "name": "平台超管仍可见导入按钮（权限未误杀）",
+    "pass": true,
+    "detail": "按钮数=1"
+  },
+  {
+    "id": "D19",
+    "name": "切换筛选后回到第 1 页",
+    "pass": true,
+    "detail": "请求 page=1"
+  },
+  {
+    "id": "D16",
+    "name": "辅导员看不到导入/重置等写按钮",
+    "pass": true,
+    "detail": "导入按钮数=0"
+  },
+  {
+    "id": "D15",
+    "name": "辅导员可进消息页但无发送按钮（notice:read 通过、write 收口）",
+    "pass": true,
+    "detail": "页面可读=true 发送按钮=0"
+  },
+  {
+    "id": "D16",
+    "name": "辅导员可看学校信息但无保存按钮（campus:read 放开、school:write 收口）",
+    "pass": true,
+    "detail": "保存按钮=0"
+  },
+  {
+    "id": "D12",
+    "name": "登录页同意框默认不勾选",
+    "pass": true,
+    "detail": "checked=false"
+  },
+  {
+    "id": "D13",
+    "name": "身份证支持粘贴 18 位并保留（不再截成前 6 位）",
+    "pass": true,
+    "detail": "maxlength=18 值长度=18"
+  },
+  {
+    "id": "D03",
+    "name": "字段报错后输入框仍在且错误只出现一次",
+    "pass": true,
+    "detail": "输入框 4→4，错误 1 次"
+  },
+  {
+    "id": "D11",
+    "name": "粘贴 +86 号码正确清洗为 11 位",
+    "pass": true,
+    "detail": "实际 \"13800138000\""
+  },
+  {
+    "id": "D14",
+    "name": "报到码倒计时归零后自动重新获取",
+    "pass": true,
+    "detail": "接口调用 3 次"
+  },
+  {
+    "id": "D28",
+    "name": "行程回填失败时保存被拦截，不发写请求",
+    "pass": true,
+    "detail": "POST=0 提示=true"
+  },
+  {
+    "id": "D28",
+    "name": "行程页失败后可重试恢复（不再永久锁死）",
+    "pass": true,
+    "detail": "登记到站信息 填写到站信息后，学校可安排接站班车与志愿者；如需接站请勾选「需要接站」。 到站时间 * 交通方式 火车 高"
+  },
+  {
+    "id": "D25",
+    "name": "学生端首页接口故障时显示错误提示与重试",
+    "pass": true,
+    "detail": "加载失败，可能是网络中断，请重试 重新加载 闽工院 搜索 报到流程 材料上传 选宿舍 缴费 校园地图 绿色通道 到站登记 AI 问答 0 % 已办 0/0 环节"
+  },
+  {
+    "id": "D04",
+    "name": "收费项相关接口：size=100 可用、size=200 被拒（前端已改用 100）",
+    "pass": true,
+    "detail": "100→200 200→422"
+  },
+  {
+    "id": "D02",
+    "name": "两端 typecheck 使用 vue-tsc -b",
+    "pass": true,
+    "detail": "vue-tsc -b / vue-tsc -b"
+  },
+  {
+    "id": "D26",
+    "name": "删除材料保留二次确认",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D27",
+    "name": "单选无选项时回退为文本输入",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D19",
+    "name": "分页组件保留越界回退",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D20",
+    "name": "字段/材料 key 使用唯一序号",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D21",
+    "name": "缴费金额带上下限",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D18",
+    "name": "流式问答有 finally 复位",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D23",
+    "name": "三处密码输入框均为 password 类型",
+    "pass": true,
+    "detail": "命中 3/3"
+  },
+  {
+    "id": "D30",
+    "name": "大屏轮询有并发锁",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D17",
+    "name": "消息页接口故障显示错误态而非「没有发送过消息」",
+    "pass": true,
+    "detail": "错误态"
+  },
+  {
+    "id": "D17",
+    "name": "回收站接口故障显示错误态而非「回收站是空的」",
+    "pass": true,
+    "detail": "错误态"
+  },
+  {
+    "id": "D10",
+    "name": "学校信息保存链路未被表单改动破坏",
+    "pass": true,
+    "detail": "迎 迎新中枢 FRESHMAN OS 平台运营 平台总览 学校管理 本校运营 数据概览 学校配置 学校信息 组织架构 迎"
+  },
+  {
+    "id": "D07",
+    "name": "辅导员可读取校区列表（campus:read 已生效）",
+    "pass": true,
+    "detail": "HTTP 200"
+  },
+  {
+    "id": "D07",
+    "name": "内置 dept_admin 已声明 campus:read",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D22",
+    "name": "消息列表保留「加载更多」入口",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D22",
+    "name": "加载更多失败会回退页码",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "id": "D24",
+    "name": "流程删除确认按钮带 loading 防重",
+    "pass": true,
+    "detail": ""
+  }
+]

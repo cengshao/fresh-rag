@@ -1,0 +1,128 @@
+[
+  {
+    "group": "导航",
+    "name": "未登录访问受保护页跳登录并带 redirect",
+    "pass": true,
+    "detail": "#/login?redirect=/students"
+  },
+  {
+    "group": "导航",
+    "name": "未知路由回落登录",
+    "pass": true,
+    "detail": "#/login?redirect=/"
+  },
+  {
+    "group": "权限",
+    "name": "平台超管未选校时租户页回平台总览",
+    "pass": true,
+    "detail": "#/platform"
+  },
+  {
+    "group": "表单",
+    "name": "管理端登录空提交给出字段级提示且不跳转",
+    "pass": true,
+    "detail": "请输入管理员账号 | #/login"
+  },
+  {
+    "group": "表单",
+    "name": "错误账号密码提示且停留登录页",
+    "pass": true,
+    "detail": "用户名或密码错误 | #/login"
+  },
+  {
+    "group": "权限",
+    "name": "辅导员可进「新生管理」",
+    "pass": true,
+    "detail": "#/students"
+  },
+  {
+    "group": "权限",
+    "name": "辅导员侧边栏无「账号权限」",
+    "pass": true,
+    "detail": "已隐藏"
+  },
+  {
+    "group": "权限",
+    "name": "辅导员直连 /#/system 被重定向",
+    "pass": true,
+    "detail": "#/"
+  },
+  {
+    "group": "权限",
+    "name": "辅导员直连 /#/org 被重定向（缺 org:read）",
+    "pass": true,
+    "detail": "#/"
+  },
+  {
+    "group": "空态",
+    "name": "新生管理搜索无结果给出空态而非空白表格",
+    "pass": true,
+    "detail": "迎 迎新中枢 FRESHMAN OS 平台运营 平台总览 学校管理 本校运营 数据概览 学校配置 学校信息 组织架构 迎新现场 扫码核销 现场大屏 宿舍床位 申请与接站 报表与预警 消息与催办 迎新业务 迎新流程 校园地图 新生管理 智能服"
+  },
+  {
+    "group": "异常",
+    "name": "列表接口 500 时页面不白屏且有错误提示",
+    "pass": true,
+    "detail": "迎 迎新中枢 FRESHMAN OS 平台运营 平台总览 学校管理 本校运营 数据概览 学校配置 学校信息 组织架构 迎新现场 扫码核销 现场大屏 宿舍床位 申请与接站 报表与预警 消息与催办 迎新业务 迎新流程 校园地图 新生管理 智能服务 知识库 公告与 FAQ 系统 账号与"
+  },
+  {
+    "group": "页面",
+    "name": "流程编排页可正常渲染",
+    "pass": true,
+    "detail": "迎 迎新中枢 FRESHMAN OS 平台运营 平台总览 学校管理 本校运营 数据概览 学校配置 学校信息 组织架构 迎新现场 扫码核销 现场大屏 宿舍床位 申请与接站 报表与预警 | "
+  },
+  {
+    "group": "导航",
+    "name": "学生端未登录跳登录",
+    "pass": true,
+    "detail": "#/login?redirect=/flow"
+  },
+  {
+    "group": "表单",
+    "name": "学生登录未选学校给提示",
+    "pass": true,
+    "detail": "FRESHMAN CHECK-IN 迎新多校平台 欢迎你，新同学。选择学校后登录，即可办理报到、查看校园地图并向 AI 助手提问。 报到 以学校通知为准 起 线上办理免排队 新生登录 先选择学校，再输"
+  },
+  {
+    "group": "表单",
+    "name": "字段报错后输入框仍在（NodeView 回归）",
+    "pass": true,
+    "detail": "输入框 4→4"
+  },
+  {
+    "group": "表单",
+    "name": "同一条错误只渲染一次",
+    "pass": true,
+    "detail": "出现 1 次"
+  },
+  {
+    "group": "边界",
+    "name": "手机号超长输入截断为 11 位",
+    "pass": true,
+    "detail": "实际 \"12345678901\""
+  },
+  {
+    "group": "表单",
+    "name": "非法手机号提示格式错误",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "group": "表单",
+    "name": "合法手机号错误提示消失",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "group": "表单",
+    "name": "绿色通道说明少于 10 字被拦截",
+    "pass": true,
+    "detail": "绿色通道申请 家庭经济困难新生可申请缓交学费与住宿费，先办理报到入学。审核通过后缴费环节自动解锁。 填写申请 困难类型 低保家庭 建档立卡 孤儿/事实无人抚养 残疾学生 突发变故 其他 情况说明 至少 10 个字，最多 500 字 2/50"
+  },
+  {
+    "group": "响应式",
+    "name": "320px 宽学生端无横向溢出",
+    "pass": true,
+    "detail": "无溢出"
+  }
+]

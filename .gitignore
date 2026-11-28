@@ -74,9 +74,11 @@ coverage.xml
 
 # 运行日志
 *.log
-# 审查证据需要随报告提交
+# 审查证据：只入库可读的日志与结论，截图（40 张 PNG）随报告单独交付
+results/review-*/*
 !results/review-*/*.log
 !results/review-*/*.txt
+!results/review-*/*.json
 
 # 根目录调试截图（子目录里的资源图不受影响）
 /*.png
@@ -95,3 +97,10 @@ results/deployed-*.png
 
 # 个人实验报告（每次按学号姓名改名，随交付单独提交，不入库）
 docs/软件工程实验-*.docx
+
+# 论文与答辩个人素材（合计 90MB 级，随交付单独提交）
+docs/论文/
+答辩材料/
+
+# 临时参考资料（抓取的网页与 arXiv 原文）
+.tmp_refs/
