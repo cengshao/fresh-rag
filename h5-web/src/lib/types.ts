@@ -216,6 +216,13 @@ export interface ChatAction {
   path: string
 }
 
+/** 后端 meta.degraded：模型调用失败时链路会降级，但回答照常产出，必须让用户看见 */
+export interface ChatDegraded {
+  degraded: boolean
+  reason: string
+  provider: string
+}
+
 export interface ChatBubble {
   id: string
   role: 'user' | 'assistant'
@@ -227,4 +234,25 @@ export interface ChatBubble {
   isFallback?: boolean
   messageId?: string
   feedback?: number
+  degraded?: ChatDegraded
+}
+
+/** GET /student/chat/sessions */
+export interface ChatSessionBrief {
+  id: string
+  title: string
+  message_count: number
+  created_at: string | null
+}
+
+/** GET /student/chat/sessions/{id}/messages */
+export interface ChatMessageRecord {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  citations: ChatCitation[]
+  latency_ms: number
+  is_fallback: boolean
+  feedback: number
+  created_at: string | null
 }

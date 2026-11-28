@@ -33,6 +33,8 @@ from app.services.audit import log_action
 SerializeHook = Callable[[Any, Any], None]
 # 更新前后钩子：拿到 ORM 对象与本次提交的字段，用于快照、联动重算等场景
 UpdateHook = Callable[[AsyncSession, Any, dict[str, Any]], Awaitable[None]]
+# 提交后钩子：只拿到 school_id，用于「写库已经生效，去重建派生数据」这类副作用
+AfterCommitHook = Callable[[uuid.UUID | None], Awaitable[None]]
 
 
 def build_crud_router(
@@ -58,6 +60,7 @@ def build_crud_router(
     before_save: Callable[[AsyncSession, dict[str, Any]], Awaitable[None]] | None = None,
     before_update: UpdateHook | None = None,
     after_update: UpdateHook | None = None,
+    after_commit: AfterCommitHook | None = None,
     tenant_school_field: str | None = "school_id",
     tenant_parent: tuple[str, Any] | None = None,
     recycle: bool = False,
@@ -216,6 +219,8 @@ def build_crud_router(
             user=user, request=request, school_id=tenant.school_id,
         )
         await db.commit()
+        if after_commit:
+            await after_commit(tenant.school_id)
         await db.refresh(obj)
         return _out(obj)
 
@@ -255,6 +260,8 @@ def build_crud_router(
             school_id=tenant.school_id,
         )
         await db.commit()
+        if after_commit:
+            await after_commit(tenant.school_id)
         await db.refresh(obj)
         return _out(obj)
 
@@ -289,6 +296,8 @@ def build_crud_router(
             user=user, request=request, school_id=tenant.school_id,
         )
         await db.commit()
+        if after_commit:
+            await after_commit(tenant.school_id)
         return {
             "success": True,
             "message": "已移入回收站" if recycle_id else "已删除",

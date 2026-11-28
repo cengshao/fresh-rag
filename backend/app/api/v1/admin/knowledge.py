@@ -33,6 +33,7 @@ from app.schemas.knowledge import (
 )
 from app.services.audit import log_action
 from app.services.chat_service import answer_once, chat_stats
+from app.services.faq_index import sync_school_faq_index
 
 router = APIRouter(prefix="/knowledge", tags=["管理端-知识库"])
 
@@ -303,6 +304,29 @@ async def ask_test(
         question=payload.question, school_id=tenant.school_id, campus_id=campus_id,
         top_k=payload.top_k,
     )
+
+
+@router.post("/faq-sync", summary="把后台 FAQ 重建进问答索引")
+async def sync_faq_index(
+    request: Request,
+    user: User = Depends(require_perms("knowledge:write")),
+    tenant: TenantContext = Depends(get_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    """FAQ 是维护成本最低的语料：后台改完不该还要人记得「去同步一下」。
+
+    正常路径由 FAQ 增删改自动触发；这个接口用于批量导入后补跑、或索引失败后重建。
+    """
+    if tenant.school_id is None:
+        raise ValidationError("请先选择学校")
+    tenant.ensure_writable()
+    result = await sync_school_faq_index(tenant.school_id)
+    await log_action(
+        db, action="sync", module="knowledge", target="faq",
+        detail=result, user=user, request=request, school_id=tenant.school_id,
+    )
+    await db.commit()
+    return result
 
 
 @router.get("/stats", response_model=KbStats, summary="知识库统计")

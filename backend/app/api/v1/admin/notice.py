@@ -25,6 +25,7 @@ from app.schemas.notice import (
     NoticeUpdate,
 )
 from app.services.audit import log_action
+from app.services.faq_index import schedule_faq_index
 
 router = APIRouter(prefix="/notice", tags=["管理端-公告配置"])
 
@@ -151,11 +152,18 @@ async def delete_notice(
     return {"success": True, "recycle_id": str(entry.id)}
 
 
+async def _resync_faq_index(school_id: uuid.UUID | None) -> None:
+    """FAQ 增删改后重建问答索引：交给后台任务，不让管理员等 embedding。"""
+    schedule_faq_index(school_id)
+
+
 router.include_router(
     build_crud_router(
         model=Faq, out_schema=FaqOut, create_schema=FaqCreate, update_schema=FaqUpdate,
         prefix="/faqs", tag="常见问题", module="notice", perm_read="notice:read",
         perm_write="notice:write", search_fields=("question", "answer", "keywords"),
         has_category=True, has_status=False, campus_scoped=True, recycle=True,
+        # FAQ 是问答语料的一部分：写完立刻在后台重建索引，管理员不用记得点同步
+        after_commit=_resync_faq_index,
     )
 )

@@ -22,6 +22,8 @@ os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["STUDENT_REQUIRE_ACTIVATION"] = "false"
 # 强制改密由专门用例 monkeypatch 打开；其余用例直接登录，避免每个用例先改密
 os.environ["ENFORCE_PASSWORD_CHANGE"] = "false"
+# FAQ 自动重建索引会起后台任务，跨请求生命周期跑到测试事件循环关闭之后；测试里改显式同步
+os.environ["FAQ_AUTO_INDEX"] = "false"
 os.environ["UPLOAD_DIR"] = str(_TMP / "uploads")
 os.environ["LOG_DIR"] = str(_TMP / "logs")
 os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789abcdef"

@@ -191,6 +191,31 @@ async def _index(target: str) -> None:
             print(f"{doc.title}: {doc.status}")
 
 
+async def _faq_index(target: str) -> int:
+    """把后台 FAQ 重建进问答索引；target 为 school_id 或 all。"""
+    from sqlalchemy import select
+
+    from app.db.init_db import init_db
+    from app.db.session import SessionFactory
+    from app.models import School
+    from app.services.faq_index import sync_school_faq_index
+
+    await init_db()
+    async with SessionFactory() as db:
+        if target == "all":
+            ids = list((await db.execute(select(School.id))).scalars().all())
+        else:
+            ids = [uuid.UUID(target)]
+
+    failed = 0
+    for school_id in ids:
+        result = await sync_school_faq_index(school_id)
+        print(json.dumps(result, ensure_ascii=False))
+        if result.get("failed") or result.get("error"):
+            failed += 1
+    return 1 if failed else 0
+
+
 async def _import_schools(
     directory: str, only: str | None, dry_run: bool, update: bool, report: str | None,
     admin_password: str | None = None,
@@ -495,6 +520,9 @@ def main(argv: list[str] | None = None) -> int:
     p_index = sub.add_parser("index", help="建立文档索引")
     p_index.add_argument("target", help="文档 ID 或 all/pending")
 
+    p_faq = sub.add_parser("faq-index", help="把后台常见问题重建进问答索引")
+    p_faq.add_argument("--school", default="all", help="学校 ID 或 all")
+
     p_eval = sub.add_parser("evaluate", help="运行 RAG 评测")
     p_eval.add_argument("--dataset", default="tests/rag_eval.jsonl")
     p_eval.add_argument("--campus-id", default=None)
@@ -534,6 +562,8 @@ def main(argv: list[str] | None = None) -> int:
         asyncio.run(_create_admin(args.username, args.password, args.school_code))
     elif args.command == "index":
         asyncio.run(_index(args.target))
+    elif args.command == "faq-index":
+        return asyncio.run(_faq_index(args.school))
     elif args.command == "evaluate":
         asyncio.run(_evaluate(args.dataset, args.campus_id, args.config))
     elif args.command == "experiment":

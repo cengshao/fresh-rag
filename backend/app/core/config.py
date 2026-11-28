@@ -118,6 +118,9 @@ class Settings(BaseSettings):
     SCORE_THRESHOLD: float = 0.18
     # 可回答性判定：检索到「相关但没有答案」的片段时拒答，而不是硬拼一段回答
     RAG_ABSTAIN_ENABLED: bool = True
+    # FAQ 增删改后是否自动重建问答索引。测试与批量导入时关掉，改由显式同步触发，
+    # 避免后台任务跨请求生命周期运行（测试里会撞到事件循环已关闭）。
+    FAQ_AUTO_INDEX: bool = True
     # 查询实词在片段中的覆盖率下限（低于则判定为答非所问）。
     # 0.12 是 60 条五层样本上的平衡点：完全无关的问题覆盖率为 0，同义改写通常 ≥ 0.2
     RAG_ABSTAIN_COVERAGE: float = 0.12
