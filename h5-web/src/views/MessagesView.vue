@@ -99,8 +99,8 @@ onMounted(load)
 <template>
   <div class="min-h-full bg-paper pb-4">
     <header class="flex items-center gap-2 px-4 pb-1 pt-4">
-      <h1 class="text-[17px] font-semibold text-ink-900">消息中心</h1>
-      <span v-if="unread" class="chip bg-[rgb(229_72_77_/_0.09)] text-[10px] text-[#E5484D] tnum">
+      <h1 class="text-lg font-semibold text-ink-900">消息中心</h1>
+      <span v-if="unread" class="chip bg-[rgb(229_72_77_/_0.09)] text-xs text-[#E5484D] tnum">
         {{ unread }} 条未读
       </span>
     </header>
@@ -109,7 +109,7 @@ onMounted(load)
       <button
         v-for="t in TABS"
         :key="t.key"
-        class="rounded-full px-3 py-1.5 text-[12px] transition"
+        class="rounded-full px-3 py-1.5 text-xs transition"
         :class="tab === t.key ? 'bg-ink-900 text-white' : 'bg-white text-muted-500'"
         @click="tab = t.key; load()"
       >
@@ -118,8 +118,8 @@ onMounted(load)
     </div>
 
     <div class="mt-3 space-y-2 px-4">
-      <p v-if="loading" class="py-10 text-center text-[12px] text-muted-400">加载中…</p>
-      <p v-else-if="!items.length" class="py-16 text-center text-[12px] text-muted-400">
+      <p v-if="loading" class="py-10 text-center text-xs text-muted-400">加载中…</p>
+      <p v-else-if="!items.length" class="py-16 text-center text-xs text-muted-400">
         暂无消息，学校发布通知后会出现在这里
       </p>
 
@@ -138,28 +138,28 @@ onMounted(load)
           </span>
           <div class="min-w-0 flex-1">
             <div class="flex items-start gap-2">
-              <p class="min-w-0 flex-1 text-[13px]" :class="msg.is_read ? 'text-muted-600' : 'font-medium text-ink-900'">
+              <p class="min-w-0 flex-1 text-sm" :class="msg.is_read ? 'text-muted-600' : 'font-medium text-ink-900'">
                 {{ msg.title }}
               </p>
               <span class="num shrink-0 text-xs text-muted-500">{{ fmt(msg.created_at) }}</span>
               <span v-if="!msg.is_read" class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
             </div>
             <p
-              class="mt-1 text-[11.5px] leading-relaxed text-muted-500"
+              class="mt-1 text-xs leading-relaxed text-muted-500"
               :class="openId === msg.id ? '' : 'line-clamp-2'"
             >
               {{ msg.body || '点击查看详情' }}
             </p>
             <div v-if="openId === msg.id" class="mt-2 flex items-center justify-between">
-              <span class="text-[11.5px] text-muted-500">{{ msg.sender_name }}</span>
+              <span class="text-xs text-muted-500">{{ msg.sender_name }}</span>
               <button
                 v-if="msg.link_type"
-                class="rounded-lg bg-brand-500 px-3 py-1 text-[11.5px] text-white"
+                class="rounded-lg bg-brand-500 px-3 py-1 text-xs text-white"
                 @click.stop="go(msg)"
               >
                 去办理
               </button>
-              <span v-else class="flex items-center gap-1 text-[10.5px] text-teal-600">
+              <span v-else class="flex items-center gap-1 text-xs text-teal-600">
                 <CheckCheck class="h-3 w-3" /> 已读
               </span>
             </div>

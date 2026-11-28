@@ -140,7 +140,7 @@ onMounted(load)
 
     <div class="mt-5 flex flex-wrap items-center gap-2">
       <button
-        class="rounded-lg border px-3 py-1.5 text-[12px] transition"
+        class="rounded-lg border px-3 py-1.5 text-xs transition"
         :class="!building ? 'border-brand-300 bg-brand-50 text-brand-600' : 'border-paper-line bg-white text-slateish-500'"
         @click="building = ''"
       >
@@ -149,24 +149,24 @@ onMounted(load)
       <button
         v-for="b in buildings"
         :key="b"
-        class="rounded-lg border px-3 py-1.5 text-[12px] transition"
+        class="rounded-lg border px-3 py-1.5 text-xs transition"
         :class="building === b ? 'border-brand-300 bg-brand-50 text-brand-600' : 'border-paper-line bg-white text-slateish-500'"
         @click="building = b"
       >
         {{ b }}
       </button>
-      <input v-model="keyword" class="field ml-auto w-40 py-1.5 text-[12px]" maxlength="20" placeholder="搜索房间号" />
+      <input v-model="keyword" class="field ml-auto w-40 py-1.5 text-xs" maxlength="20" placeholder="搜索房间号" />
     </div>
 
     <div v-if="loadError" class="card mt-4 flex flex-col items-center gap-2 px-6 py-14 text-center">
-      <p class="text-[13px] font-medium text-ink-800">读取床位失败</p>
-      <p class="text-[11.5px] text-slateish-400">可能是网络中断或权限不足</p>
+      <p class="text-sm font-medium text-ink-800">读取床位失败</p>
+      <p class="text-xs text-slateish-400">可能是网络中断或权限不足</p>
       <UiButton size="sm" variant="outline" @click="load">重新加载</UiButton>
     </div>
 
     <div v-else-if="!rooms.length" class="card mt-4 px-6 py-14 text-center">
-      <p class="text-[13px] text-slateish-500">还没有房间数据</p>
-      <p class="mt-1 text-[11.5px] text-slateish-400">
+      <p class="text-sm text-slateish-500">还没有房间数据</p>
+      <p class="mt-1 text-xs text-slateish-400">
         点击右上角「按楼栋生成床位」，会按每栋楼 6 层、每层 6 间、每间 4 床生成，可再手工调整。
       </p>
     </div>
@@ -175,11 +175,11 @@ onMounted(load)
       <article v-for="room in rooms" :key="room.room_id" class="card p-4">
         <div class="flex items-start justify-between">
           <div>
-            <p class="text-[13px] font-medium text-ink-900">{{ room.building_name }} · {{ room.room_no }}</p>
+            <p class="text-sm font-medium text-ink-900">{{ room.building_name }} · {{ room.room_no }}</p>
             <p class="mt-0.5 text-xs text-slateish-500">{{ room.floor }} 层 · {{ room.room_type }}</p>
           </div>
           <span
-            class="tag text-[10px]"
+            class="tag text-xs"
             :class="room.occupied >= room.capacity ? 'bg-red-50 text-red-600' : 'bg-teal-50 text-teal-700'"
           >
             {{ room.occupied }}/{{ room.capacity }}
@@ -189,7 +189,7 @@ onMounted(load)
           <button
             v-for="bed in room.beds"
             :key="bed.id"
-            class="group flex h-[52px] flex-col items-center justify-center rounded-lg border text-[10.5px] transition"
+            class="group flex h-[52px] flex-col items-center justify-center rounded-lg border text-xs transition"
             :class="
               bed.status === 'occupied'
                 ? 'border-brand-200 bg-brand-50/70 text-brand-700 hover:border-red-200 hover:bg-red-50 hover:text-red-600'
@@ -202,7 +202,7 @@ onMounted(load)
           >
             <BedDouble class="h-3.5 w-3.5" />
             <span class="num mt-0.5">{{ bed.bed_no }}</span>
-            <span v-if="bed.student_name" class="max-w-full truncate px-0.5 text-[9.5px]">
+            <span v-if="bed.student_name" class="max-w-full truncate px-0.5 text-2xs">
               {{ bed.student_name.slice(0, 3) }}
             </span>
           </button>

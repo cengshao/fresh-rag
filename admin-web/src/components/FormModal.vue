@@ -139,13 +139,13 @@ function submit(): void {
     <form class="grid grid-cols-12 gap-4" @submit.prevent="submit">
       <p
         v-if="serverSummary"
-        class="col-span-12 rounded-lg bg-red-50 px-3 py-2 text-[12px] leading-relaxed text-red-600"
+        class="col-span-12 rounded-lg bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-600"
       >
         {{ serverSummary }}
       </p>
       <p
         v-else-if="clientSummary"
-        class="col-span-12 rounded-lg bg-red-50 px-3 py-2 text-[12px] leading-relaxed text-red-600"
+        class="col-span-12 rounded-lg bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-600"
       >
         {{ clientSummary }}
       </p>
@@ -167,7 +167,7 @@ function submit(): void {
         :open="advancedHasError || undefined"
         class="col-span-12 rounded-xl border border-paper-line bg-paper-soft/40 px-3.5 py-3"
       >
-        <summary class="cursor-pointer text-[12.5px] font-medium text-slateish-600">
+        <summary class="cursor-pointer text-sm font-medium text-slateish-600">
           高级设置（信息中心填写，不确定请保持默认）
         </summary>
         <div class="mt-3 grid grid-cols-12 gap-4">

@@ -87,7 +87,7 @@ onMounted(load)
   <div>
     <div
       v-if="loadError"
-      class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-600"
+      class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-600"
     >
       <span>概览数据加载失败，下方指标可能显示为 0，请勿据此判断迎新进度。</span>
       <button class="underline" @click="load">重新加载</button>
@@ -163,7 +163,7 @@ onMounted(load)
       <section class="card p-5 xl:col-span-2">
         <header class="mb-4 flex items-start justify-between">
           <div>
-            <h3 class="text-[15px] font-semibold text-ink-900">近 7 天报到趋势</h3>
+            <h3 class="text-base font-semibold text-ink-900">近 7 天报到趋势</h3>
             <p class="mt-0.5 text-xs text-slateish-400">按新生完成全部环节的时间统计</p>
           </div>
           <UiBadge tone="blue" dot>实时</UiBadge>
@@ -176,7 +176,7 @@ onMounted(load)
         <div class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-brand-500/10 blur-2xl" />
         <header class="relative flex items-start justify-between">
           <div>
-            <h3 class="text-[15px] font-semibold text-ink-900">生效中的迎新流程</h3>
+            <h3 class="text-base font-semibold text-ink-900">生效中的迎新流程</h3>
             <p class="mt-0.5 text-xs text-slateish-400">新生打开 H5 即按此流程办理</p>
           </div>
           <UiBadge :tone="data?.active_flow.id ? 'green' : 'amber'" dot>
@@ -185,7 +185,7 @@ onMounted(load)
         </header>
 
         <div v-if="data?.active_flow.id" class="relative mt-4">
-          <p class="display text-[17px] text-ink-900">{{ data.active_flow.name }}</p>
+          <p class="display text-lg text-ink-900">{{ data.active_flow.name }}</p>
           <p class="mt-1 text-xs text-slateish-400">
             v{{ data.active_flow.version }} · {{ data.active_flow.nodes }} 个环节
           </p>
@@ -231,7 +231,7 @@ onMounted(load)
       <section class="card overflow-hidden">
         <header class="flex items-center justify-between border-b border-paper-line px-5 py-3.5">
           <div>
-            <h3 class="text-[15px] font-semibold text-ink-900">待处理事项</h3>
+            <h3 class="text-base font-semibold text-ink-900">待处理事项</h3>
             <p class="mt-0.5 text-xs text-slateish-400">材料审核与现场核验等待你处理</p>
           </div>
           <UiButton variant="ghost" size="sm" @click="router.push('/students')">全部</UiButton>
@@ -246,7 +246,7 @@ onMounted(load)
             class="flex items-center justify-between gap-3 px-5 py-3"
           >
             <div class="min-w-0">
-              <p class="truncate text-[13px] font-medium text-ink-800">
+              <p class="truncate text-sm font-medium text-ink-800">
                 {{ m.student_name }} · {{ m.label }}
               </p>
               <p class="mt-0.5 text-xs text-slateish-500">材料待审核 · 学号 {{ m.student_no }}</p>
@@ -259,7 +259,7 @@ onMounted(load)
             class="flex items-center justify-between gap-3 px-5 py-3"
           >
             <div class="min-w-0">
-              <p class="truncate text-[13px] font-medium text-ink-800">
+              <p class="truncate text-sm font-medium text-ink-800">
                 {{ n.student_name }} · {{ n.node_name || '环节核验' }}
               </p>
               <p class="mt-0.5 text-xs text-slateish-500">
@@ -274,17 +274,17 @@ onMounted(load)
       <section class="card overflow-hidden">
         <header class="flex items-center justify-between border-b border-paper-line px-5 py-3.5">
           <div>
-            <h3 class="text-[15px] font-semibold text-ink-900">最近操作</h3>
+            <h3 class="text-base font-semibold text-ink-900">最近操作</h3>
             <p class="mt-0.5 text-xs text-slateish-400">关键配置变更均已留痕</p>
           </div>
           <UiButton variant="ghost" size="sm" @click="router.push('/system')">审计日志</UiButton>
         </header>
         <ul v-if="data?.recent_audit.length" class="divide-y divide-paper-line/70">
           <li v-for="log in data.recent_audit" :key="log.id" class="flex items-center gap-3 px-5 py-2.5">
-            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink-900/[0.04] text-[10px] font-medium text-slateish-500">
+            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-ink-900/[0.04] text-xs font-medium text-slateish-500">
               {{ log.username.slice(0, 1).toUpperCase() }}
             </span>
-            <p class="min-w-0 flex-1 truncate text-[12px] text-slateish-600">
+            <p class="min-w-0 flex-1 truncate text-xs text-slateish-600">
               <span class="font-medium text-ink-800">{{ log.username }}</span>
               {{ log.action }} · {{ log.target || log.module }}
             </p>
@@ -302,7 +302,7 @@ onMounted(load)
       </section>
     </div>
 
-    <div v-if="!hasCampus" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-700">
+    <div v-if="!hasCampus" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
       当前账号没有校区查看权限，或该校尚未创建校区。
       <button class="ml-1 font-medium underline" @click="router.push('/school')">去添加</button>
     </div>

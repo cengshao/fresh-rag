@@ -242,7 +242,7 @@ onMounted(load)
           { key: 'campus', label: '校区管理', icon: CalendarRange },
         ]"
         :key="t.key"
-        class="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition"
+        class="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium transition"
         :class="tab === t.key ? 'bg-brand-50 text-brand-600' : 'text-slateish-500 hover:text-ink-800'"
         @click="tab = t.key as 'basic' | 'campus'"
       >
@@ -279,7 +279,7 @@ onMounted(load)
 
       <aside class="space-y-4">
         <div class="card overflow-hidden">
-          <div class="flex items-center gap-1.5 border-b border-paper-line px-4 py-2.5 text-[12px] text-slateish-500">
+          <div class="flex items-center gap-1.5 border-b border-paper-line px-4 py-2.5 text-xs text-slateish-500">
             <Smartphone class="h-3.5 w-3.5" />
             H5 首页效果预览
           </div>
@@ -291,24 +291,24 @@ onMounted(load)
               }"
             >
               <div class="absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/15 blur-xl" />
-              <p class="text-[10px] uppercase tracking-[0.2em] text-white/60">{{ form?.short_name || '启大' }} · 迎新</p>
-              <p class="display mt-1 text-[17px] leading-snug">
+              <p class="text-xs uppercase tracking-[0.2em] text-white/60">{{ form?.short_name || '启大' }} · 迎新</p>
+              <p class="display mt-1 text-lg leading-snug">
                 {{ form?.welcome_text?.slice(0, 26) || '欢迎你，新同学！' }}
               </p>
-              <div class="mt-3 flex items-center justify-between text-[10px] text-white/70">
+              <div class="mt-3 flex items-center justify-between text-xs text-white/70">
                 <span>{{ formatDate(form?.report_start) }} 起报到</span>
                 <span class="rounded-full bg-white/15 px-2 py-0.5">倒计时 12 天</span>
               </div>
             </div>
-            <p class="mt-3 text-[11px] leading-relaxed text-slateish-400">
+            <p class="mt-3 text-xs leading-relaxed text-slateish-400">
               欢迎语、主题色与报到日期会直接决定新生第一屏的观感，建议控制在 30 字以内。
             </p>
           </div>
         </div>
 
         <div class="card p-4">
-          <p class="text-[12px] font-medium text-ink-800">配置提示</p>
-          <ul class="mt-2 space-y-1.5 text-[11px] leading-relaxed text-slateish-500">
+          <p class="text-xs font-medium text-ink-800">配置提示</p>
+          <ul class="mt-2 space-y-1.5 text-xs leading-relaxed text-slateish-500">
             <li>· 迎新热线会作为 AI 回答无法命中时的兜底联系方式。</li>
             <li>· 报到日期用于首页倒计时，跨日期会自动重新计算。</li>
             <li>· 校徽与封面建议使用正方形与 16:9 图片，可直接点「上传图片」。</li>

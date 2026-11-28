@@ -126,11 +126,11 @@ onMounted(load)
       <ul v-else class="divide-y divide-paper-line/70">
         <li v-for="item in items" :key="item.id" class="flex flex-wrap items-center gap-3 px-5 py-3">
           <div class="min-w-0 flex-1">
-            <p class="flex items-center gap-2 text-[13px] font-medium text-ink-900">
+            <p class="flex items-center gap-2 text-sm font-medium text-ink-900">
               <UiBadge tone="slate">{{ item.label }}</UiBadge>
               <span class="truncate">{{ item.name }}</span>
             </p>
-            <p class="mt-0.5 text-[11.5px] text-slateish-500">
+            <p class="mt-0.5 text-xs text-slateish-500">
               {{ item.deleted_by || '未知操作人' }} · {{ formatDateTime(item.deleted_at) }}
             </p>
           </div>
@@ -153,17 +153,17 @@ onMounted(load)
 
     <div v-if="softItems.length" class="card mt-4 overflow-hidden">
       <div class="border-b border-paper-line/70 px-5 py-3">
-        <p class="text-[13px] font-medium text-ink-900">已删除的新生与管理员</p>
-        <p class="mt-0.5 text-[11.5px] text-slateish-500">恢复后账号重新启用，原学号/用户名和密码保持不变。</p>
+        <p class="text-sm font-medium text-ink-900">已删除的新生与管理员</p>
+        <p class="mt-0.5 text-xs text-slateish-500">恢复后账号重新启用，原学号/用户名和密码保持不变。</p>
       </div>
       <ul class="divide-y divide-paper-line/70">
         <li v-for="item in softItems" :key="`${item.kind}-${item.id}`" class="flex flex-wrap items-center gap-3 px-5 py-3">
           <div class="min-w-0 flex-1">
-            <p class="flex items-center gap-2 text-[13px] font-medium text-ink-900">
+            <p class="flex items-center gap-2 text-sm font-medium text-ink-900">
               <UiBadge tone="amber">{{ item.label }}</UiBadge>
               <span class="truncate">{{ item.name }}</span>
             </p>
-            <p class="mt-0.5 text-[11.5px] text-slateish-500">
+            <p class="mt-0.5 text-xs text-slateish-500">
               删除于 {{ formatDateTime(item.deleted_at) }}
             </p>
           </div>
@@ -175,7 +175,7 @@ onMounted(load)
       </ul>
     </div>
 
-    <p class="mt-3 text-[11.5px] leading-relaxed text-slateish-500">
+    <p class="mt-3 text-xs leading-relaxed text-slateish-500">
       回收站不是长期备份：彻底删除后不可恢复。恢复地图路线前，请确认它引用的点位仍然存在。
     </p>
 

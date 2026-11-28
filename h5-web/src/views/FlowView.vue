@@ -41,14 +41,14 @@ onMounted(load)
   <div class="min-h-screen">
     <div
       v-if="loadError"
-      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11.5px] text-red-600"
+      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-xs text-red-600"
     >
       <span>加载失败，可能是网络中断，请重试</span>
       <button class="shrink-0 underline" @click="load">重新加载</button>
     </div>
 
     <header class="sticky top-0 z-20 border-b border-paper-line bg-white/92 px-5 py-3 backdrop-blur">
-      <h1 class="text-[16px] font-semibold text-ink-900">报到流程</h1>
+      <h1 class="text-lg font-semibold text-ink-900">报到流程</h1>
       <p class="mt-0.5 text-xs text-muted-500">{{ data?.template_name || '2026 级新生报到流程' }}</p>
     </header>
 
@@ -74,15 +74,15 @@ onMounted(load)
               />
             </svg>
             <div class="absolute inset-0 grid place-items-center">
-              <p class="num text-[17px] font-semibold">{{ percent }}%</p>
+              <p class="num text-lg font-semibold">{{ percent }}%</p>
             </div>
           </div>
           <div class="relative min-w-0">
-            <p class="text-[11px] text-white/65">已完成 {{ completed }} / {{ total }} 个环节</p>
-            <p class="display mt-1 text-[19px] leading-tight">
+            <p class="text-xs text-white/65">已完成 {{ completed }} / {{ total }} 个环节</p>
+            <p class="display mt-1 text-xl leading-tight">
               {{ percent >= 100 ? '报到已完成，祝大学生活愉快' : percent > 0 ? '继续完成剩余环节' : '从信息确认开始吧' }}
             </p>
-            <p class="mt-1 text-[11px] leading-relaxed text-white/60">
+            <p class="mt-1 text-xs leading-relaxed text-white/60">
               {{ percent >= 100 ? '可在「我的」中查看提交记录' : '按顺序办理，前置环节完成后才会解锁下一项' }}
             </p>
           </div>
@@ -110,7 +110,7 @@ onMounted(load)
             @click="open(item.node_id, item.blocked_by.length > 0)"
           >
             <div
-              class="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-semibold"
+              class="relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-semibold"
               :class="
                 item.status === 'completed' || item.status === 'verified'
                   ? 'bg-teal-500 text-white'
@@ -128,7 +128,7 @@ onMounted(load)
 
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
-                <p class="truncate text-[14px] font-semibold text-ink-900">{{ item.name }}</p>
+                <p class="truncate text-base font-semibold text-ink-900">{{ item.name }}</p>
                 <span
                   v-if="NODE_TYPE[item.node_type] && NODE_TYPE[item.node_type] !== item.name"
                   class="chip shrink-0 bg-ink-900/[0.05] text-muted-500"
@@ -136,7 +136,7 @@ onMounted(load)
                   {{ NODE_TYPE[item.node_type] }}
                 </span>
               </div>
-              <p class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-500">
+              <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-500">
                 {{ item.description }}
               </p>
 
@@ -151,10 +151,10 @@ onMounted(load)
                 <span v-if="item.checkin_point_name" class="truncate">{{ item.checkin_point_name }}</span>
               </div>
 
-              <p v-if="item.blocked_by.length" class="mt-1.5 text-[10px] text-amber-600">
+              <p v-if="item.blocked_by.length" class="mt-1.5 text-xs text-amber-600">
                 需先完成：{{ item.blocked_by.join('、') }}
               </p>
-              <p v-else-if="item.reject_reason" class="mt-1.5 rounded-lg bg-red-50 px-2 py-1 text-[10px] leading-relaxed text-red-600">
+              <p v-else-if="item.reject_reason" class="mt-1.5 rounded-lg bg-red-50 px-2 py-1 text-xs leading-relaxed text-red-600">
                 驳回原因：{{ item.reject_reason }}
               </p>
             </div>

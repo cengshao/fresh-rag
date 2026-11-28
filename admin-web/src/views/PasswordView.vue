@@ -90,18 +90,18 @@ async function submit(): Promise<void> {
         </span>
         <div>
           <p class="eyebrow">首次登录</p>
-          <h1 class="display text-[22px] text-ink-900">请先修改初始密码</h1>
+          <h1 class="display text-xl text-ink-900">请先修改初始密码</h1>
         </div>
       </div>
 
-      <p class="mb-6 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-700">
+      <p class="mb-6 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700">
         <ShieldCheck class="mt-0.5 h-3.5 w-3.5 shrink-0" />
         初始密码由管理员设置或系统生成，修改后才能进入后台。新密码需同时包含字母与数字，至少 8 位。
       </p>
 
       <form class="space-y-4" @submit.prevent="submit">
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">当前密码</span>
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">当前密码</span>
           <input
             v-model="oldPassword"
             type="password"
@@ -111,12 +111,12 @@ async function submit(): Promise<void> {
             autocomplete="current-password"
             @blur="errors.oldPassword = checkOld()"
           />
-          <span v-if="errors.oldPassword" class="mt-1 block text-[11px] text-red-500">
+          <span v-if="errors.oldPassword" class="mt-1 block text-xs text-red-500">
             {{ errors.oldPassword }}
           </span>
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">新密码</span>
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">新密码</span>
           <input
             v-model="newPassword"
             type="password"
@@ -126,12 +126,12 @@ async function submit(): Promise<void> {
             autocomplete="new-password"
             @blur="errors.newPassword = checkNew()"
           />
-          <span v-if="errors.newPassword" class="mt-1 block text-[11px] text-red-500">
+          <span v-if="errors.newPassword" class="mt-1 block text-xs text-red-500">
             {{ errors.newPassword }}
           </span>
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">确认新密码</span>
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">确认新密码</span>
           <input
             v-model="confirmPassword"
             type="password"
@@ -141,13 +141,13 @@ async function submit(): Promise<void> {
             autocomplete="new-password"
             @blur="errors.confirmPassword = checkConfirm()"
           />
-          <span v-if="errors.confirmPassword" class="mt-1 block text-[11px] text-red-500">
+          <span v-if="errors.confirmPassword" class="mt-1 block text-xs text-red-500">
             {{ errors.confirmPassword }}
           </span>
         </label>
 
-        <p v-if="hint && !errors.newPassword" class="text-[11px] text-amber-600">{{ hint }}</p>
-        <p v-if="error" class="text-[12px] text-red-500">{{ error }}</p>
+        <p v-if="hint && !errors.newPassword" class="text-xs text-amber-600">{{ hint }}</p>
+        <p v-if="error" class="text-xs text-red-500">{{ error }}</p>
 
         <UiButton type="submit" block size="lg" :loading="loading" :disabled="!canSubmit">
           保存并重新登录

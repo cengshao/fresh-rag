@@ -143,14 +143,14 @@ function removeMaterial(index: number): void {
     <!-- 依赖 -->
     <section>
       <p class="eyebrow mb-2">前置依赖</p>
-      <p class="mb-2 text-[11px] leading-relaxed text-slateish-400">
+      <p class="mb-2 text-xs leading-relaxed text-slateish-400">
         只有前置环节完成后，新生才能办理本环节。系统会在保存时检测环路。
       </p>
       <div class="flex flex-wrap gap-1.5">
         <button
           v-for="n in others"
           :key="n.code"
-          class="rounded-md border px-2 py-1 text-[11px] transition"
+          class="rounded-md border px-2 py-1 text-xs transition"
           :class="
             (node.depends_on || []).includes(n.code)
               ? 'border-brand-300 bg-brand-50 text-brand-600'
@@ -168,7 +168,7 @@ function removeMaterial(index: number): void {
     <section v-if="node.node_type === 'form' || node.form_fields.length">
       <div class="mb-2 flex items-center justify-between">
         <p class="eyebrow">表单字段</p>
-        <button class="btn-ghost px-1.5 py-1 text-[11px]" @click="addFormField">
+        <button class="btn-ghost px-1.5 py-1 text-xs" @click="addFormField">
           <Plus class="h-3 w-3" /> 添加字段
         </button>
       </div>
@@ -185,7 +185,7 @@ function removeMaterial(index: number): void {
             <GripVertical class="h-3.5 w-3.5 shrink-0 text-slateish-400" />
             <input
               :value="field.label"
-              class="field py-1 text-[12px]"
+              class="field py-1 text-xs"
               maxlength="40"
               placeholder="字段名称，如 手机号"
               @input="updateFormField(idx, 'label', ($event.target as HTMLInputElement).value)"
@@ -193,14 +193,14 @@ function removeMaterial(index: number): void {
             <input
               v-if="advanced"
               :value="field.key"
-              class="field w-28 py-1 font-mono text-[11px]"
+              class="field w-28 py-1 font-mono text-xs"
               maxlength="30"
               placeholder="key"
               @input="updateFormField(idx, 'key', ($event.target as HTMLInputElement).value)"
             />
             <select
               :value="field.type"
-              class="field w-24 cursor-pointer py-1 text-[11px]"
+              class="field w-24 cursor-pointer py-1 text-xs"
               @change="updateFormField(idx, 'type', ($event.target as HTMLSelectElement).value)"
             >
               <option value="text">文本</option>
@@ -225,7 +225,7 @@ function removeMaterial(index: number): void {
           <input
             v-if="field.type === 'radio'"
             :value="(field.options || []).join('、')"
-            class="field mt-2 py-1 text-[11px]"
+            class="field mt-2 py-1 text-xs"
             maxlength="300"
             placeholder="选项，用顿号分隔"
             @input="
@@ -237,7 +237,7 @@ function removeMaterial(index: number): void {
             "
           />
         </div>
-        <p v-if="node.form_fields.some((f) => !String(f.label || '').trim())" class="text-[11px] text-red-500">
+        <p v-if="node.form_fields.some((f) => !String(f.label || '').trim())" class="text-xs text-red-500">
           有字段还没填名称，新生端会显示为空白项
         </p>
       </div>
@@ -247,7 +247,7 @@ function removeMaterial(index: number): void {
     <section v-if="node.node_type === 'material' || node.required_materials.length">
       <div class="mb-2 flex items-center justify-between">
         <p class="eyebrow">所需材料</p>
-        <button class="btn-ghost px-1.5 py-1 text-[11px]" @click="addMaterial">
+        <button class="btn-ghost px-1.5 py-1 text-xs" @click="addMaterial">
           <Plus class="h-3 w-3" /> 添加材料
         </button>
       </div>
@@ -262,7 +262,7 @@ function removeMaterial(index: number): void {
         >
           <input
             :value="mat.label"
-            class="field py-1 text-[12px]"
+            class="field py-1 text-xs"
             maxlength="40"
             placeholder="材料名称，如 录取通知书"
             @input="updateMaterial(idx, 'label', ($event.target as HTMLInputElement).value)"
@@ -270,14 +270,14 @@ function removeMaterial(index: number): void {
           <input
             v-if="advanced"
             :value="mat.key"
-            class="field w-28 py-1 font-mono text-[11px]"
+            class="field w-28 py-1 font-mono text-xs"
             maxlength="30"
             placeholder="key"
             @input="updateMaterial(idx, 'key', ($event.target as HTMLInputElement).value)"
           />
           <select
             :value="mat.accept"
-            class="field w-24 cursor-pointer py-1 text-[11px]"
+            class="field w-24 cursor-pointer py-1 text-xs"
             @change="updateMaterial(idx, 'accept', ($event.target as HTMLSelectElement).value)"
           >
             <option value="image">图片</option>
@@ -297,7 +297,7 @@ function removeMaterial(index: number): void {
             <Trash2 class="h-3.5 w-3.5" />
           </button>
         </div>
-        <p v-if="node.required_materials.some((m) => !String(m.label || '').trim())" class="text-[11px] text-red-500">
+        <p v-if="node.required_materials.some((m) => !String(m.label || '').trim())" class="text-xs text-red-500">
           有材料还没填名称，新生端会看到空材料项
         </p>
       </div>
@@ -320,13 +320,13 @@ function removeMaterial(index: number): void {
       </div>
       <!-- 收费项目需要节点已保存（有 id）才能挂上去 -->
       <FeeItemsEditor v-if="node.id && !readonly" :node-id="node.id" />
-      <p v-else class="mt-2 text-[11px] text-amber-600">先保存流程，再配置分项收费规则</p>
+      <p v-else class="mt-2 text-xs text-amber-600">先保存流程，再配置分项收费规则</p>
     </section>
 
     <div class="flex items-center justify-between border-t border-paper-line pt-3">
       <UiBadge tone="slate">{{ NODE_TYPE[node.node_type]?.hint || '自定义环节' }}</UiBadge>
       <button
-        class="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-red-500 transition hover:bg-red-50"
+        class="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-red-500 transition hover:bg-red-50"
         @click="emit('remove')"
       >
         <Trash2 class="h-3.5 w-3.5" />

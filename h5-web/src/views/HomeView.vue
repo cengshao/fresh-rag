@@ -56,19 +56,19 @@ const schoolName = computed(
 )
 const campusName = computed(() => String(data.value?.campus?.name || ''))
 
-/** 8 个业务入口：材料/缴费按当前环节打「必办」，其余按待办数打角标 */
+/** 8 个业务入口：只有「报到流程」用校色实底作为主入口，其余走中性浅底；角标按待办状态打 */
 const services = computed<ServiceItem[]>(() => {
   const mustDo = badges.value?.must_do || []
   const materialBadge = badges.value?.pending_materials
   return [
     { key: 'flow', label: '报到流程', icon: ClipboardList, to: '/flow', primary: true, badge: mustDo.includes('flow') ? '必办' : undefined },
-    { key: 'material', label: '材料上传', icon: Upload, to: '/flow', hue: '#F97316', badge: materialBadge ? String(materialBadge) : undefined },
-    { key: 'dorm', label: '选宿舍', icon: BedDouble, to: '/dorm', hue: '#0EA5E9' },
-    { key: 'payment', label: '缴费', icon: CreditCard, to: '/flow', hue: '#22C55E', badge: mustDo.includes('payment') ? '必办' : undefined },
-    { key: 'map', label: '校园地图', icon: MapIcon, to: '/map', hue: '#8B5CF6' },
-    { key: 'request', label: '绿色通道', icon: HeartHandshake, to: '/request', hue: '#EC4899', badge: badges.value?.pending_requests ? String(badges.value.pending_requests) : undefined },
-    { key: 'arrival', label: '到站登记', icon: Train, to: '/arrival', hue: '#14B8A6' },
-    { key: 'chat', label: 'AI 问答', icon: Sparkles, to: '/chat', hue: '#6366F1' },
+    { key: 'material', label: '材料上传', icon: Upload, to: '/flow', badge: materialBadge ? String(materialBadge) : undefined },
+    { key: 'dorm', label: '选宿舍', icon: BedDouble, to: '/dorm' },
+    { key: 'payment', label: '缴费', icon: CreditCard, to: '/flow', badge: mustDo.includes('payment') ? '必办' : undefined },
+    { key: 'map', label: '校园地图', icon: MapIcon, to: '/map' },
+    { key: 'request', label: '绿色通道', icon: HeartHandshake, to: '/request', badge: badges.value?.pending_requests ? String(badges.value.pending_requests) : undefined },
+    { key: 'arrival', label: '到站登记', icon: Train, to: '/arrival' },
+    { key: 'chat', label: 'AI 问答', icon: Sparkles, to: '/chat' },
   ]
 })
 
@@ -85,10 +85,10 @@ const feeAmount = computed(() => Number(payNode.value?.config?.amount || 0))
 const feeChannel = computed(() => String(payNode.value?.config?.pay_channel || '线上支付 / 现场缴费'))
 
 const railItems = computed<RailItem[]>(() => [
-  { key: 'canteen', label: '食堂', hint: '报到日延长营业', icon: UtensilsCrossed, hue: '#F59E0B', to: '/map' },
-  { key: 'clinic', label: '校医院', hint: '体检与就诊', icon: Stethoscope, hue: '#10B981', to: '/map' },
-  { key: 'hotline', label: '迎新热线', hint: hotline.value || '以学校公布为准', icon: Phone, hue: '#3B82F6' },
-  { key: 'fee', label: '缴费说明', hint: feeAmount.value ? `应缴 ¥${feeAmount.value.toLocaleString()}` : '线上与现场', icon: Wallet, hue: '#8B5CF6' },
+  { key: 'canteen', label: '食堂', hint: '报到日延长营业', icon: UtensilsCrossed, to: '/map' },
+  { key: 'clinic', label: '校医院', hint: '体检与就诊', icon: Stethoscope, to: '/map' },
+  { key: 'hotline', label: '迎新热线', hint: hotline.value || '以学校公布为准', icon: Phone },
+  { key: 'fee', label: '缴费说明', hint: feeAmount.value ? `应缴 ¥${feeAmount.value.toLocaleString()}` : '线上与现场', icon: Wallet },
 ])
 
 function onRailSelect(item: RailItem): void {
@@ -142,7 +142,7 @@ onMounted(load)
   <div class="min-h-screen bg-paper pb-4">
     <div
       v-if="loadError"
-      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11.5px] text-red-600"
+      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-xs text-red-600"
     >
       <span>加载失败，可能是网络中断，请重试</span>
       <button class="shrink-0 underline" @click="load">重新加载</button>
@@ -186,9 +186,9 @@ onMounted(load)
     <section class="mt-2.5 px-4">
       <div class="card overflow-hidden">
         <button class="flex w-full items-center gap-2 px-3.5 py-3" @click="flowOpen = !flowOpen">
-          <h3 class="flex-1 text-left text-[12.5px] font-semibold text-ink-900">
+          <h3 class="flex-1 text-left text-sm font-semibold text-ink-900">
             我的报到流程
-            <span class="ml-1 text-[11px] font-normal text-muted-400 tnum">
+            <span class="ml-1 text-xs font-normal text-muted-400 tnum">
               {{ data?.progress?.completed ?? 0 }}/{{ data?.progress?.total ?? 0 }}
             </span>
           </h3>
@@ -218,8 +218,8 @@ onMounted(load)
                             : 'rgb(17 17 16 / 0.18)',
                     }"
                   />
-                  <span class="min-w-0 flex-1 truncate text-[12px] text-ink-800">{{ item.name }}</span>
-                  <span class="shrink-0 text-[11.5px] text-muted-500">
+                  <span class="min-w-0 flex-1 truncate text-xs text-ink-800">{{ item.name }}</span>
+                  <span class="shrink-0 text-xs text-muted-500">
                     {{ PROGRESS[item.status]?.label || item.status }}
                   </span>
                 </button>
@@ -246,14 +246,14 @@ onMounted(load)
       </template>
 
       <div v-if="hotline" class="rounded-2xl bg-paper-soft px-4 py-4 text-center">
-        <p class="text-[11px] text-muted-500">学校迎新热线</p>
-        <p class="num mt-1 text-[24px] font-semibold tracking-wide text-ink-900">{{ hotline }}</p>
+        <p class="text-xs text-muted-500">学校迎新热线</p>
+        <p class="num mt-1 text-2xl font-semibold tracking-wide text-ink-900">{{ hotline }}</p>
       </div>
-      <div v-else class="rounded-2xl bg-amber-50 px-4 py-3.5 text-[11.5px] leading-relaxed text-amber-700">
+      <div v-else class="rounded-2xl bg-amber-50 px-4 py-3.5 text-xs leading-relaxed text-amber-700">
         学校暂未公布迎新热线。可先在「AI 助手」中提问，或到报到点咨询辅导员与迎新志愿者。
       </div>
 
-      <ul class="mt-3 space-y-1.5 text-[11.5px] leading-relaxed text-muted-600">
+      <ul class="mt-3 space-y-1.5 text-xs leading-relaxed text-muted-600">
         <li>· 账号激活、材料审核、缴费状态等问题均可致电咨询。</li>
         <li>· 报到高峰时段线路较忙，建议先看「通知公告」里的常见问题。</li>
       </ul>
@@ -301,17 +301,17 @@ onMounted(load)
       </template>
 
       <div class="rounded-2xl bg-gradient-to-br from-ink-800 to-ink-950 px-4 py-4 text-white">
-        <p class="text-[11px] text-white/60">应缴金额</p>
-        <p class="num mt-1 text-[26px] font-semibold leading-none">
+        <p class="text-xs text-white/60">应缴金额</p>
+        <p class="num mt-1 text-3xl font-semibold leading-none">
           <template v-if="feeAmount">¥ {{ feeAmount.toLocaleString() }}</template>
-          <span v-else class="font-sans text-[15px] font-medium text-white/85">以学校通知为准</span>
+          <span v-else class="font-sans text-base font-medium text-white/85">以学校通知为准</span>
         </p>
-        <p class="mt-2 text-[11px] text-white/55">
+        <p class="mt-2 text-xs text-white/55">
           {{ feeChannel }}<span v-if="paid" class="ml-2 text-emerald-300">已缴费登记</span>
         </p>
       </div>
 
-      <ul class="mt-3 space-y-2 text-[11.5px] leading-relaxed text-muted-600">
+      <ul class="mt-3 space-y-2 text-xs leading-relaxed text-muted-600">
         <li>· 缴费入口在「报到流程」的「{{ payNode?.name || '费用缴纳' }}」环节，按页面提示完成即可。</li>
         <li>· 报到当天也可在报到点财务窗口现场缴费，现场缴费后由老师登记。</li>
         <li>· 已申请绿色通道（助学贷款、缓缴）的同学，可先办理入学，缴费时间以学校通知为准。</li>

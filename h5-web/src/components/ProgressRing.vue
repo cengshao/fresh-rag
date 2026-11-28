@@ -44,8 +44,8 @@ const offset = computed(
       </defs>
     </svg>
     <div class="absolute inset-0 grid place-items-center text-center leading-none">
-      <p class="num text-[17px] font-semibold text-white">{{ label ?? `${value}%` }}</p>
-      <p v-if="sub" class="mt-0.5 text-[9px] text-white/60">{{ sub }}</p>
+      <p class="num text-lg font-semibold text-white">{{ label ?? `${value}%` }}</p>
+      <p v-if="sub" class="mt-0.5 text-2xs text-white/60">{{ sub }}</p>
     </div>
   </div>
 </template>

@@ -204,7 +204,7 @@ onMounted(loadRefs)
           <button
             v-for="t in tabs"
             :key="t.key"
-            class="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition"
+            class="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium transition"
             :class="tab === t.key ? 'bg-brand-50 text-brand-600' : 'text-slateish-500 hover:text-ink-800'"
             @click="tab = t.key"
           >
@@ -216,7 +216,7 @@ onMounted(loadRefs)
         <select
           v-if="tab === 'majors'"
           v-model="selectedDept"
-          class="cursor-pointer rounded-lg border border-paper-line bg-white px-3 py-1.5 text-[13px] text-ink-800 focus:border-brand-300 focus:outline-none"
+          class="cursor-pointer rounded-lg border border-paper-line bg-white px-3 py-1.5 text-sm text-ink-800 focus:border-brand-300 focus:outline-none"
         >
           <option value="">全部院系</option>
           <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>

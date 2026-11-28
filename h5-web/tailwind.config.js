@@ -32,6 +32,23 @@ export default {
         teal: { 400: '#33D2BE', 500: '#00C2A8', 600: '#00A08B' },
         muted: { 400: '#73736C', 500: '#5E5E58', 600: '#4a4a46' },
       },
+      /**
+       * 字号档位：只允许 6 档正文 + 2 档展示数字，共 8 个值。
+       * 2xs 11 / xs 12 / sm 13 / base 15 / lg 17 / xl 20 / 2xl 24 / 3xl 28
+       * - 禁止再写 text-[12.5px] 这类就近微调；不够用说明是层级没想清楚，不是字号不够多。
+       * - 每档带固定行高，避免同一字号在不同位置行距不一致（12px 行高 18px 与原继承值一致）。
+       * - xl/2xl/3xl 只用于页标题与关键数字，正文区不出现。
+       */
+      fontSize: {
+        '2xs': ['11px', { lineHeight: '1.3' }],
+        xs: ['12px', { lineHeight: '1.5' }],
+        sm: ['13px', { lineHeight: '1.45' }],
+        base: ['15px', { lineHeight: '1.45' }],
+        lg: ['17px', { lineHeight: '1.4' }],
+        xl: ['20px', { lineHeight: '1.35' }],
+        '2xl': ['24px', { lineHeight: '1.3' }],
+        '3xl': ['28px', { lineHeight: '1.25' }],
+      },
       fontFamily: {
         sans: ['"PingFang SC"', '"Microsoft YaHei"', '"Noto Sans SC"', 'system-ui', 'sans-serif'],
         display: ['"Songti SC"', '"Noto Serif SC"', '"Source Han Serif SC"', 'Georgia', 'serif'],

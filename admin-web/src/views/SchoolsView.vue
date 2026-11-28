@@ -177,8 +177,8 @@ onMounted(load)
     </PageHeader>
 
     <div v-if="!schools.length && !loading" class="card px-6 py-16 text-center">
-      <p class="text-[13px] text-slateish-500">系统内还没有学校</p>
-      <p class="mx-auto mt-1.5 max-w-md text-[12px] text-slateish-400">
+      <p class="text-sm text-slateish-500">系统内还没有学校</p>
+      <p class="mx-auto mt-1.5 max-w-md text-xs text-slateish-400">
         新建第一所学校时，建议选择「模板初始化」，系统会自动生成示例院系、报到流程与常见问题，再进入校内调整。
       </p>
       <UiButton class="mt-5" @click="wizardOpen = true">
@@ -201,13 +201,13 @@ onMounted(load)
         <div class="p-4 pl-4">
           <div class="flex items-start gap-3">
             <span
-              class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 text-[15px] font-semibold text-white"
+              class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 text-base font-semibold text-white"
             >
               {{ s.short_name?.slice(0, 1) || s.name.slice(0, 1) }}
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
-                <p class="truncate text-[14px] font-semibold text-ink-900">{{ s.name }}</p>
+                <p class="truncate text-base font-semibold text-ink-900">{{ s.name }}</p>
                 <Lock v-if="s.status === 'suspended' || s.status === 'archived'" class="h-3 w-3 shrink-0 text-slate-400" />
               </div>
               <p class="num mt-0.5 truncate text-xs text-slateish-500">
@@ -225,32 +225,32 @@ onMounted(load)
                 v-if="menuFor === s.id"
                 class="absolute right-0 top-full z-30 mt-1 w-44 animate-fade-in overflow-hidden rounded-lg border border-paper-line bg-white py-1 shadow-pop"
               >
-                <button class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-ink-800 hover:bg-brand-50" @click="enter(s)">
+                <button class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-ink-800 hover:bg-brand-50" @click="enter(s)">
                   <ArrowRight class="h-3.5 w-3.5" /> 进入该校
                 </button>
-                <button class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-ink-800 hover:bg-brand-50" @click="openDialog('clone', s)">
+                <button class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-ink-800 hover:bg-brand-50" @click="openDialog('clone', s)">
                   <Layers class="h-3.5 w-3.5" /> 克隆配置
                 </button>
-                <button class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-ink-800 hover:bg-brand-50" @click="openDialog('admin', s)">
+                <button class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-ink-800 hover:bg-brand-50" @click="openDialog('admin', s)">
                   <UserPlus class="h-3.5 w-3.5" /> 分配管理员
                 </button>
                 <div class="my-1 h-px bg-paper-line/70" />
                 <button
                   v-if="s.status !== 'active'"
-                  class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-teal-700 hover:bg-teal-50"
+                  class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-teal-700 hover:bg-teal-50"
                   @click="changeStatus(s, 'active')"
                 >
                   <KeyRound class="h-3.5 w-3.5" /> 启用学校
                 </button>
                 <button
                   v-else
-                  class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-amber-700 hover:bg-amber-50"
+                  class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-amber-700 hover:bg-amber-50"
                   @click="askSuspend(s)"
                 >
                   <Lock class="h-3.5 w-3.5" /> 停用学校
                 </button>
                 <button
-                  class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] text-red-600 hover:bg-red-50"
+                  class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-red-600 hover:bg-red-50"
                   @click="askDelete(s)"
                 >
                   删除学校
@@ -267,24 +267,24 @@ onMounted(load)
           <dl class="mt-3.5 grid grid-cols-4 gap-1 border-t border-paper-line/60 pt-3">
             <div>
               <dt class="text-xs text-slateish-500">校区</dt>
-              <dd class="num text-[15px] font-semibold text-ink-900">{{ s.campus_count ?? 0 }}</dd>
+              <dd class="num text-base font-semibold text-ink-900">{{ s.campus_count ?? 0 }}</dd>
             </div>
             <div>
               <dt class="text-xs text-slateish-500">院系</dt>
-              <dd class="num text-[15px] font-semibold text-ink-900">{{ s.department_count ?? 0 }}</dd>
+              <dd class="num text-base font-semibold text-ink-900">{{ s.department_count ?? 0 }}</dd>
             </div>
             <div>
               <dt class="text-xs text-slateish-500">新生</dt>
-              <dd class="num text-[15px] font-semibold text-ink-900">{{ s.student_count ?? 0 }}</dd>
+              <dd class="num text-base font-semibold text-ink-900">{{ s.student_count ?? 0 }}</dd>
             </div>
             <div>
               <dt class="text-xs text-slateish-500">文档</dt>
-              <dd class="num text-[15px] font-semibold text-ink-900">{{ s.document_count ?? 0 }}</dd>
+              <dd class="num text-base font-semibold text-ink-900">{{ s.document_count ?? 0 }}</dd>
             </div>
           </dl>
 
           <button
-            class="mt-3 flex w-full items-center justify-center gap-1 rounded-lg border border-paper-line py-1.5 text-[12px] font-medium text-ink-800 transition hover:border-brand-200 hover:text-brand-600"
+            class="mt-3 flex w-full items-center justify-center gap-1 rounded-lg border border-paper-line py-1.5 text-xs font-medium text-ink-800 transition hover:border-brand-200 hover:text-brand-600"
             @click="enter(s)"
           >
             进入该校后台
@@ -305,14 +305,14 @@ onMounted(load)
       @click.self="closeDialog"
     >
       <div class="w-full max-w-[420px] animate-fade-up rounded-xl2 bg-white p-5 shadow-pop">
-        <h3 class="text-[15px] font-semibold text-ink-900">
+        <h3 class="text-base font-semibold text-ink-900">
           {{ dialog.type === 'clone' ? '克隆配置' : '分配管理员' }}
           <span class="text-slateish-400">· {{ dialog.school?.name }}</span>
         </h3>
 
         <div v-if="dialog.type === 'clone'" class="mt-4 space-y-3">
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">来源学校</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">来源学校</span>
             <select v-model="dialog.sourceId" class="field">
               <option value="">请选择</option>
               <option v-for="o in sourceOptions.filter((x) => x.id !== dialog.school?.id)" :key="o.id" :value="o.id">
@@ -320,22 +320,22 @@ onMounted(load)
               </option>
             </select>
           </label>
-          <p class="text-[11px] leading-relaxed text-slateish-400">
+          <p class="text-xs leading-relaxed text-slateish-400">
             将复制院系专业、宿舍与报到点、流程模板（草稿）、地图点位与路线、FAQ 与公告；密钥类配置不会复制。
           </p>
         </div>
 
         <div v-else class="mt-4 space-y-3">
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">账号</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">账号</span>
             <input v-model="dialog.username" class="field num" maxlength="64" placeholder="例如 ljut_admin" />
           </label>
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">初始密码</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">初始密码</span>
             <input v-model="dialog.password" type="password" class="field" maxlength="64" autocomplete="new-password" placeholder="至少 8 位字母与数字" />
           </label>
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">姓名</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">姓名</span>
             <input v-model="dialog.name" class="field" maxlength="40" placeholder="留空则自动生成" />
           </label>
         </div>

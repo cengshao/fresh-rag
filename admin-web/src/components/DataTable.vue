@@ -49,7 +49,7 @@ function cellValue(row: Record<string, unknown>, key: string): unknown {
             <th
               v-for="col in columns"
               :key="col.key"
-              class="whitespace-nowrap px-4 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-slateish-500"
+              class="whitespace-nowrap px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slateish-500"
               :class="col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'"
               :style="col.width ? { width: col.width } : undefined"
             >
@@ -96,7 +96,7 @@ function cellValue(row: Record<string, unknown>, key: string): unknown {
                 class="px-4 py-3 align-middle text-ink-800"
                 :class="[
                   col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left',
-                  col.mono ? 'num text-[13px]' : '',
+                  col.mono ? 'num text-sm' : '',
                 ]"
               >
                 <slot :name="`cell-${col.key}`" :row="row" :value="cellValue(row, col.key)">

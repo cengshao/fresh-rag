@@ -223,21 +223,21 @@ async function copyPassword(): Promise<void> {
         <div class="border-b border-paper-line/70 px-6 py-4">
           <div class="flex items-center justify-between">
             <p class="eyebrow">NEW SCHOOL</p>
-            <button class="text-[12px] text-slateish-400 hover:text-ink-800" @click="emit('close')">关闭</button>
+            <button class="text-xs text-slateish-400 hover:text-ink-800" @click="emit('close')">关闭</button>
           </div>
-          <h2 class="display mt-1 text-[20px] text-ink-900">
+          <h2 class="display mt-1 text-xl text-ink-900">
             {{ result ? '创建完成' : '新建学校' }}
           </h2>
           <ol v-if="!result" class="mt-4 flex items-center gap-2">
             <li v-for="(label, i) in STEPS" :key="label" class="flex flex-1 items-center gap-2">
               <span
-                class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition"
+                class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold transition"
                 :class="i < step ? 'bg-teal-500 text-white' : i === step ? 'bg-brand-500 text-white' : 'bg-paper-line text-slateish-400'"
               >
                 <Check v-if="i < step" class="h-3 w-3" />
                 <template v-else>{{ i + 1 }}</template>
               </span>
-              <span class="hidden text-[12px] sm:block" :class="i === step ? 'text-ink-900' : 'text-slateish-400'">
+              <span class="hidden text-xs sm:block" :class="i === step ? 'text-ink-900' : 'text-slateish-400'">
                 {{ label }}
               </span>
               <span v-if="i < STEPS.length - 1" class="h-px flex-1 bg-paper-line" />
@@ -251,22 +251,22 @@ async function copyPassword(): Promise<void> {
             <div class="flex items-center gap-3 rounded-xl border border-teal-100 bg-teal-50/60 px-4 py-3">
               <CheckCircle2 class="h-5 w-5 text-teal-600" />
               <div>
-                <p class="text-[13px] font-medium text-teal-800">{{ result.school_name }} 已创建</p>
-                <p class="text-[11px] text-teal-700/80">可立即切换进入该校，开始配置迎新流程与地图</p>
+                <p class="text-sm font-medium text-teal-800">{{ result.school_name }} 已创建</p>
+                <p class="text-xs text-teal-700/80">可立即切换进入该校，开始配置迎新流程与地图</p>
               </div>
             </div>
             <dl v-if="Object.keys(result.stats || {}).length" class="grid grid-cols-3 gap-2">
               <div v-for="(v, k) in result.stats" :key="k" class="rounded-lg border border-paper-line bg-paper-soft px-3 py-2">
                 <dt class="text-xs text-slateish-500">{{ STAT_LABELS[k] || k }}</dt>
-                <dd class="num text-[16px] font-semibold text-ink-900">{{ v }}</dd>
+                <dd class="num text-lg font-semibold text-ink-900">{{ v }}</dd>
               </div>
             </dl>
             <div v-if="result.admin?.username" class="rounded-xl border border-amber-100 bg-amber-50/70 px-4 py-3">
-              <p class="text-[12px] font-medium text-amber-800">首任管理员账号（密码仅显示一次）</p>
+              <p class="text-xs font-medium text-amber-800">首任管理员账号（密码仅显示一次）</p>
               <div class="mt-1.5 flex flex-wrap items-center gap-3">
-                <span class="num text-[13px] text-ink-900">{{ result.admin.username }}</span>
-                <span class="num text-[13px] text-ink-900">/ {{ result.admin.password }}</span>
-                <button class="btn-outline !py-1 text-[11px]" @click="copyPassword">
+                <span class="num text-sm text-ink-900">{{ result.admin.username }}</span>
+                <span class="num text-sm text-ink-900">/ {{ result.admin.password }}</span>
+                <button class="btn-outline !py-1 text-xs" @click="copyPassword">
                   <Copy class="h-3 w-3" />
                   复制密码
                 </button>
@@ -274,8 +274,8 @@ async function copyPassword(): Promise<void> {
             </div>
 
             <div class="rounded-xl border border-paper-line bg-paper-soft/60 px-4 py-3">
-              <p class="text-[12.5px] font-medium text-ink-900">接下来做什么</p>
-              <ol class="mt-1.5 space-y-1 text-[12px] leading-relaxed text-slateish-500">
+              <p class="text-sm font-medium text-ink-900">接下来做什么</p>
+              <ol class="mt-1.5 space-y-1 text-xs leading-relaxed text-slateish-500">
                 <li>1. 进入该校，在「学校信息」补全校区与报到时间。</li>
                 <li>2. 在「组织架构」建立院系、专业、宿舍与报到点。</li>
                 <li>3. 在「校园地图」上传底图并校准，在「迎新流程」启用流程。</li>
@@ -292,56 +292,56 @@ async function copyPassword(): Promise<void> {
           <template v-else>
             <div v-if="step === 0" class="grid gap-4 sm:grid-cols-2">
               <label class="block sm:col-span-2">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">学校全称 *</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">学校全称 *</span>
                 <input v-model="form.name" class="field" maxlength="60" placeholder="例如：临江理工大学" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">简称</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">简称</span>
                 <input v-model="form.short_name" class="field" maxlength="20" placeholder="例如：临理工" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">学校代码 *</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">学校代码 *</span>
                 <input v-model="form.code" class="field num uppercase" maxlength="40" placeholder="LJUT" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">主题色</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">主题色</span>
                 <div class="flex items-center gap-2">
                   <input v-model="form.theme_color" type="color" class="h-9 w-12 cursor-pointer rounded-lg border border-paper-line bg-white p-1" />
                   <input v-model="form.theme_color" class="field num" maxlength="9" />
                 </div>
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">迎新热线</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">迎新热线</span>
                 <input v-model="form.hotline" class="field" maxlength="40" placeholder="025-8888 0000" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">报到开始日期</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">报到开始日期</span>
                 <input v-model="form.report_start" type="date" class="field" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">报到结束日期</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">报到结束日期</span>
                 <input v-model="form.report_end" type="date" class="field" />
               </label>
             </div>
 
             <div v-else-if="step === 1" class="grid gap-4 sm:grid-cols-2">
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区名称 *</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">校区名称 *</span>
                 <input v-model="form.campus_name" class="field" maxlength="60" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区地址</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">校区地址</span>
                 <input v-model="form.campus_address" class="field" maxlength="120" placeholder="江苏省南京市江宁区…" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区中心经度 *</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">校区中心经度 *</span>
                 <input v-model.number="form.longitude" type="number" step="0.000001" class="field num" placeholder="如 118.618" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">校区中心纬度 *</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">校区中心纬度 *</span>
                 <input v-model.number="form.latitude" type="number" step="0.000001" class="field num" placeholder="如 24.873" />
               </label>
-              <p class="text-[12px] leading-relaxed text-slateish-500 sm:col-span-2">
+              <p class="text-xs leading-relaxed text-slateish-500 sm:col-span-2">
                 用于地图默认位置和导航。可在地图软件里搜索学校，复制坐标；建校后也可以在「校园地图」中把某个点位设为校区中心。
               </p>
             </div>
@@ -358,18 +358,18 @@ async function copyPassword(): Promise<void> {
                   <component :is="m.icon" class="h-4 w-4 text-brand-500" />
                 </span>
                 <span class="min-w-0">
-                  <span class="block text-[13px] font-medium text-ink-900">{{ m.label }}</span>
-                  <span class="mt-0.5 block text-[11px] leading-relaxed text-slateish-500">{{ m.desc }}</span>
+                  <span class="block text-sm font-medium text-ink-900">{{ m.label }}</span>
+                  <span class="mt-0.5 block text-xs leading-relaxed text-slateish-500">{{ m.desc }}</span>
                 </span>
                 <Check v-if="form.init_mode === m.key" class="ml-auto h-4 w-4 shrink-0 text-brand-500" />
               </button>
 
               <div v-if="form.init_mode === 'template'" class="mt-3 space-y-1.5">
-                <span class="block text-[12px] font-medium text-ink-800">模板类型</span>
+                <span class="block text-xs font-medium text-ink-800">模板类型</span>
                 <button
                   v-for="t in TEMPLATE_OPTIONS"
                   :key="t.key"
-                  class="flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12px] transition"
+                  class="flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition"
                   :class="form.template_key === t.key ? 'border-brand-300 bg-brand-50/60 text-brand-700' : 'border-paper-line text-slateish-500'"
                   @click="form.template_key = t.key"
                 >
@@ -380,7 +380,7 @@ async function copyPassword(): Promise<void> {
               </div>
 
               <label v-if="form.init_mode === 'clone'" class="mt-3 block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">来源学校 *</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">来源学校 *</span>
                 <select v-model="form.clone_from_school_id" class="field">
                   <option value="">请选择已配置好的学校</option>
                   <option v-for="s in otherSchools" :key="s.id" :value="s.id">{{ s.name }}</option>
@@ -390,15 +390,15 @@ async function copyPassword(): Promise<void> {
 
             <div v-else class="grid gap-4 sm:grid-cols-2">
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">管理员账号</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">管理员账号</span>
                 <input v-model="form.admin_username" class="field num" maxlength="64" placeholder="例如 ljut_admin" />
               </label>
               <label class="block">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">初始密码</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">初始密码</span>
                 <input v-model="form.admin_password" type="password" class="field" maxlength="64" placeholder="至少 8 位字母与数字" />
               </label>
               <label class="block sm:col-span-2">
-                <span class="mb-1.5 block text-[12px] font-medium text-ink-800">管理员姓名</span>
+                <span class="mb-1.5 block text-xs font-medium text-ink-800">管理员姓名</span>
                 <input v-model="form.admin_name" class="field" maxlength="40" placeholder="例如：临理工迎新管理员" />
               </label>
               <p
@@ -413,14 +413,14 @@ async function copyPassword(): Promise<void> {
               </p>
             </div>
 
-            <p v-if="error" class="mt-4 rounded-lg border border-red-100 bg-red-50/80 px-3 py-2 text-[12px] text-red-600">
+            <p v-if="error" class="mt-4 rounded-lg border border-red-100 bg-red-50/80 px-3 py-2 text-xs text-red-600">
               {{ error }}
             </p>
           </template>
         </div>
 
         <div class="flex items-center justify-between border-t border-paper-line/70 px-6 py-3.5">
-          <button v-if="!result" class="btn-ghost text-[12px]" :disabled="step === 0" @click="back">
+          <button v-if="!result" class="btn-ghost text-xs" :disabled="step === 0" @click="back">
             <ArrowLeft class="h-3.5 w-3.5" />
             上一步
           </button>
@@ -445,23 +445,23 @@ async function copyPassword(): Promise<void> {
           class="mt-3 overflow-hidden rounded-xl p-5 text-white transition-colors duration-300"
           :style="{ background: `linear-gradient(135deg, ${previewColor}, #00C2A8)` }"
         >
-          <p class="text-[10px] uppercase tracking-[0.2em] text-white/70">FRESHMAN CHECK-IN</p>
-          <p class="mt-3 text-[18px] font-semibold">{{ form.name || '学校名称' }}</p>
-          <p class="mt-1 text-[11px] text-white/75">{{ form.hotline || '迎新热线' }}</p>
-          <div class="mt-5 rounded-lg bg-white/15 px-3 py-2 text-[11px]">
+          <p class="text-xs uppercase tracking-[0.2em] text-white/70">FRESHMAN CHECK-IN</p>
+          <p class="mt-3 text-xl font-semibold">{{ form.name || '学校名称' }}</p>
+          <p class="mt-1 text-xs text-white/75">{{ form.hotline || '迎新热线' }}</p>
+          <div class="mt-5 rounded-lg bg-white/15 px-3 py-2 text-xs">
             新生登录卡片预览
           </div>
         </div>
         <div class="mt-3 rounded-xl border border-paper-line bg-white p-3">
           <div class="flex items-center gap-2">
             <span
-              class="grid h-8 w-8 place-items-center rounded-lg text-[12px] font-semibold text-white"
+              class="grid h-8 w-8 place-items-center rounded-lg text-xs font-semibold text-white"
               :style="{ background: previewColor }"
             >
               {{ (form.short_name || form.name || '校').slice(0, 1) }}
             </span>
             <div class="min-w-0">
-              <p class="truncate text-[12px] font-medium text-ink-900">{{ form.name || '学校名称' }}</p>
+              <p class="truncate text-xs font-medium text-ink-900">{{ form.name || '学校名称' }}</p>
               <p class="num truncate text-xs text-slateish-500">{{ form.code || 'CODE' }}</p>
             </div>
           </div>

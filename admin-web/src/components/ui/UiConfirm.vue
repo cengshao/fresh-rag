@@ -38,7 +38,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean]; confirm: [] }>
     <p class="text-sm leading-relaxed text-slateish-600">{{ message }}</p>
     <p
       v-if="hint"
-      class="mt-2 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-700"
+      class="mt-2 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700"
     >
       {{ hint }}
     </p>

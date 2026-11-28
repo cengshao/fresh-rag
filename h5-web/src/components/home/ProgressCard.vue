@@ -38,20 +38,20 @@ const offset = computed(
             class="transition-[stroke-dashoffset] duration-700 ease-out"
           />
         </svg>
-        <span class="absolute inset-0 grid place-items-center text-[12px] font-semibold text-ink-900 tnum">
-          {{ percent }}<span class="text-[8px]">%</span>
+        <span class="absolute inset-0 grid place-items-center text-xs font-semibold text-ink-900 tnum">
+          {{ percent }}<span class="text-2xs">%</span>
         </span>
       </div>
 
       <div class="min-w-0 flex-1">
-        <p class="text-[13px] font-medium text-ink-900 pretty">
+        <p class="text-sm font-medium text-ink-900 pretty">
           已办 <span class="tnum">{{ completed }}/{{ total }}</span> 环节
         </p>
         <p v-if="countdownText" class="mt-0.5 text-xs text-muted-500 pretty">{{ countdownText }}</p>
       </div>
 
       <button
-        class="tap flex shrink-0 items-center gap-0.5 rounded-full bg-brand-50 px-3 py-1.5 text-[11.5px] font-medium text-brand-600"
+        class="tap flex shrink-0 items-center gap-0.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-600"
         @click="emit('action')"
       >
         {{ actionLabel || '继续办理' }}

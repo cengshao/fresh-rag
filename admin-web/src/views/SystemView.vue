@@ -419,7 +419,7 @@ onMounted(async () => {
             { key: 'audit', label: '审计日志', icon: ScrollText },
           ]"
           :key="t.key"
-          class="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition"
+          class="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium transition"
           :class="tab === t.key ? 'bg-brand-50 text-brand-600' : 'text-slateish-500 hover:text-ink-800'"
           @click="tab = t.key as 'users' | 'roles' | 'audit'"
         >
@@ -444,7 +444,7 @@ onMounted(async () => {
         @update:page="userPage = $event"
       >
         <template #cell-last_login_at="{ row }">
-          <span class="num text-[12px] text-slateish-500">
+          <span class="num text-xs text-slateish-500">
             {{ (row as unknown as AdminUser).last_login_at ? formatDateTime((row as unknown as AdminUser).last_login_at) : '从未登录' }}
           </span>
         </template>
@@ -490,14 +490,14 @@ onMounted(async () => {
         <div class="flex items-start justify-between">
           <div>
             <div class="flex items-center gap-2">
-              <h3 class="text-[15px] font-semibold text-ink-900">{{ role.name }}</h3>
+              <h3 class="text-base font-semibold text-ink-900">{{ role.name }}</h3>
               <UiBadge v-if="role.is_builtin" tone="slate">内置</UiBadge>
             </div>
             <p class="num mt-0.5 text-xs text-slateish-500">{{ role.code }} · {{ role.user_count }} 个账号</p>
           </div>
           <UiBadge tone="blue">{{ role.permissions.length }} 项权限</UiBadge>
         </div>
-        <p class="mt-2 text-[12px] leading-relaxed text-slateish-500">{{ role.description || '未填写角色说明' }}</p>
+        <p class="mt-2 text-xs leading-relaxed text-slateish-500">{{ role.description || '未填写角色说明' }}</p>
         <div class="mt-3 flex flex-wrap gap-1">
           <span
             v-for="p in role.permissions.slice(0, 8)"
@@ -514,7 +514,7 @@ onMounted(async () => {
           查看权限
         </UiButton>
       </article>
-      <div class="card px-5 py-4 text-[11px] leading-relaxed text-slateish-500 md:col-span-2">
+      <div class="card px-5 py-4 text-xs leading-relaxed text-slateish-500 md:col-span-2">
         权限决定菜单和操作范围。学校管理员只能查看；平台运营可以调整非超级管理员角色，调整后对应账号重新登录生效。
       </div>
     </div>
@@ -522,7 +522,7 @@ onMounted(async () => {
     <!-- 审计 -->
     <section v-else class="card overflow-hidden">
       <header class="flex items-center gap-2 border-b border-paper-line px-4 py-3">
-        <select v-model="logModule" class="field w-40 cursor-pointer py-1.5 text-[13px]">
+        <select v-model="logModule" class="field w-40 cursor-pointer py-1.5 text-sm">
           <option value="">全部模块</option>
           <option value="auth">登录认证</option>
           <option value="school">学校信息</option>
@@ -563,10 +563,10 @@ onMounted(async () => {
 
     <!-- 系统信息（技术参数，默认折叠） -->
     <details class="card mt-4 px-5 py-3.5">
-      <summary class="cursor-pointer text-[12.5px] text-slateish-500">
+      <summary class="cursor-pointer text-sm text-slateish-500">
         系统运行信息（高级，供信息中心排查问题）
       </summary>
-      <div class="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11.5px] text-slateish-500">
+      <div class="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slateish-500">
         <span>版本 <b class="text-ink-800">{{ info.version || '—' }}</b></span>
         <span>环境 <b class="text-ink-800">{{ info.env || '—' }}</b></span>
         <span>检索服务 <b class="text-ink-800">{{ info.vector_backend || '—' }}</b></span>
@@ -604,7 +604,7 @@ onMounted(async () => {
         @input="resetError = ''"
         @blur="resetError = newPassword ? passwordProblem(newPassword) : ''"
       />
-      <p v-if="resetError" class="mt-1 text-[11px] text-red-500">{{ resetError }}</p>
+      <p v-if="resetError" class="mt-1 text-xs text-red-500">{{ resetError }}</p>
       <p class="mt-2 text-xs text-slateish-500">重置后该账号首次登录会被要求修改密码。</p>
       <template #footer>
         <UiButton variant="ghost" @click="resetTarget = null">取消</UiButton>
@@ -631,11 +631,11 @@ onMounted(async () => {
     >
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <section v-for="group in groupedPermissions" :key="group.module" class="rounded-xl border border-paper-line p-3">
-          <p class="mb-1.5 text-[12px] font-medium text-ink-900">{{ group.label }}</p>
+          <p class="mb-1.5 text-xs font-medium text-ink-900">{{ group.label }}</p>
           <label
             v-for="item in group.items"
             :key="item.code"
-            class="flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-[12px] hover:bg-paper-soft"
+            class="flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-xs hover:bg-paper-soft"
             :class="canEditMatrix ? '' : 'cursor-default'"
           >
             <input
@@ -647,7 +647,7 @@ onMounted(async () => {
             />
             <span class="min-w-0">
               <span class="text-ink-800">{{ item.name }}</span>
-              <span v-if="PERMISSION_HELP[item.code]" class="mt-0.5 block text-[11px] leading-relaxed text-slateish-500">
+              <span v-if="PERMISSION_HELP[item.code]" class="mt-0.5 block text-xs leading-relaxed text-slateish-500">
                 {{ PERMISSION_HELP[item.code] }}
               </span>
             </span>

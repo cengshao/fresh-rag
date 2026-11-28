@@ -163,7 +163,7 @@ defineExpose({ load })
   <section class="card overflow-hidden">
     <header class="flex flex-wrap items-center justify-between gap-3 border-b border-paper-line px-5 py-4">
       <div>
-        <h3 class="text-[15px] font-semibold text-ink-900">{{ entityName }}</h3>
+        <h3 class="text-base font-semibold text-ink-900">{{ entityName }}</h3>
         <p v-if="subtitle" class="mt-0.5 text-xs text-slateish-400">{{ subtitle }}</p>
       </div>
       <div class="flex items-center gap-2">
@@ -171,7 +171,7 @@ defineExpose({ load })
           <Search class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slateish-400" />
           <input
             v-model="keyword"
-            class="field w-52 py-1.5 pl-8 text-[13px]"
+            class="field w-52 py-1.5 pl-8 text-sm"
             maxlength="40"
             :placeholder="`搜索${entityName}`"
             @input="onSearch"

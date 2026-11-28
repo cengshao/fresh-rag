@@ -147,7 +147,7 @@ function rowTone(item: PackResult): string {
 <template>
   <UiModal v-model="visible" title="导入学校数据包" subtitle="先校验、后写入；管理员密码只在导入结果里出现一次" width="lg">
     <div class="space-y-4">
-      <p class="rounded-lg bg-paper-soft px-3 py-2 text-[11px] leading-relaxed text-slateish-500">
+      <p class="rounded-lg bg-paper-soft px-3 py-2 text-xs leading-relaxed text-slateish-500">
         压缩包解压后应是「每所学校一个目录」，目录内包含
         <code class="rounded bg-white px-1">meta.json</code> 与可选的
         <code class="rounded bg-white px-1">departments.csv</code>、
@@ -170,24 +170,24 @@ function rowTone(item: PackResult): string {
         <input type="file" accept=".zip,application/zip" class="hidden" @change="onPick" />
         <FileArchive v-if="file" class="h-6 w-6 text-brand-500" />
         <Upload v-else class="h-6 w-6 text-slateish-400" />
-        <span v-if="file" class="text-[13px] font-medium text-ink-900">{{ file.name }}</span>
+        <span v-if="file" class="text-sm font-medium text-ink-900">{{ file.name }}</span>
         <span v-if="file" class="num text-xs text-slateish-500">{{ humanSize(file.size) }}</span>
-        <span v-else class="text-[12px] text-slateish-500">点击选择或拖拽 zip 到此处</span>
+        <span v-else class="text-xs text-slateish-500">点击选择或拖拽 zip 到此处</span>
       </label>
 
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="flex items-start gap-2 rounded-lg border border-paper-line px-3 py-2.5">
           <input v-model="update" type="checkbox" class="mt-0.5" />
           <span>
-            <span class="block text-[12px] font-medium text-ink-800">覆盖已存在的学校</span>
+            <span class="block text-xs font-medium text-ink-800">覆盖已存在的学校</span>
             <span class="block text-xs text-slateish-500">不勾选时已存在的学校整体跳过</span>
           </span>
         </label>
         <label class="block rounded-lg border border-paper-line px-3 py-2.5">
-          <span class="mb-1 block text-[12px] font-medium text-ink-800">管理员初始密码</span>
+          <span class="mb-1 block text-xs font-medium text-ink-800">管理员初始密码</span>
           <input
             v-model="adminPassword"
-            class="field py-1 text-[12px]"
+            class="field py-1 text-xs"
             maxlength="64"
             placeholder="留空则随机生成"
             autocomplete="new-password"
@@ -213,12 +213,12 @@ function rowTone(item: PackResult): string {
           class="rounded-lg border border-paper-line px-3 py-2.5"
         >
           <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded px-1.5 py-0.5 text-[10px] font-medium" :class="rowTone(item)">
+            <span class="rounded px-1.5 py-0.5 text-xs font-medium" :class="rowTone(item)">
               {{ PACK_STATUS_LABEL[item.status] }}
             </span>
-            <span class="text-[13px] font-medium text-ink-900">{{ item.name || item.code }}</span>
+            <span class="text-sm font-medium text-ink-900">{{ item.name || item.code }}</span>
             <span class="num text-xs text-slateish-500">{{ item.code }}</span>
-            <span v-if="hasWarnings(item)" class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">
+            <span v-if="hasWarnings(item)" class="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700">
               有待确认项
             </span>
           </div>
@@ -228,29 +228,29 @@ function rowTone(item: PackResult): string {
               {{ name }} {{ sectionText(section) || '—' }}
             </span>
           </div>
-          <p v-for="err in item.errors.slice(0, 3)" :key="err" class="mt-1 text-[11px] text-red-500">
+          <p v-for="err in item.errors.slice(0, 3)" :key="err" class="mt-1 text-xs text-red-500">
             {{ err }}
           </p>
         </div>
 
         <div v-if="admins.length" class="rounded-xl border border-amber-100 bg-amber-50/70 px-3 py-3">
-          <p class="text-[12px] font-medium text-amber-800">本次创建的管理员（密码仅显示一次）</p>
+          <p class="text-xs font-medium text-amber-800">本次创建的管理员（密码仅显示一次）</p>
           <div
             v-for="admin in admins"
             :key="admin.username"
-            class="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-900"
+            class="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-900"
           >
             <CheckCircle2 class="h-3.5 w-3.5 text-teal-600" />
             <span class="num">{{ admin.code }}</span>
             <span class="num font-medium">{{ admin.username }}</span>
             <span class="num">/ {{ admin.password }}</span>
-            <span v-if="admin.generated" class="rounded bg-white px-1.5 py-0.5 text-[10px] text-amber-700">随机生成</span>
-            <button class="btn-outline !py-0.5 text-[10px]" @click="copy(`${admin.username} / ${admin.password}`)">
+            <span v-if="admin.generated" class="rounded bg-white px-1.5 py-0.5 text-xs text-amber-700">随机生成</span>
+            <button class="btn-outline !py-0.5 text-xs" @click="copy(`${admin.username} / ${admin.password}`)">
               <Copy class="h-3 w-3" />
               复制
             </button>
           </div>
-          <p class="mt-2 text-[10px] text-amber-700">首次登录会强制修改密码，请及时转交。</p>
+          <p class="mt-2 text-xs text-amber-700">首次登录会强制修改密码，请及时转交。</p>
         </div>
       </div>
     </div>

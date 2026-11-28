@@ -481,8 +481,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3"
     >
       <div class="min-w-0 flex-1">
-        <p class="text-[12.5px] font-medium text-amber-800">{{ calibration.label }}</p>
-        <p class="mt-0.5 text-[11px] leading-relaxed text-amber-700">{{ calibration.hint }}</p>
+        <p class="text-sm font-medium text-amber-800">{{ calibration.label }}</p>
+        <p class="mt-0.5 text-xs leading-relaxed text-amber-700">{{ calibration.hint }}</p>
       </div>
       <UiButton size="sm" :disabled="!canWrite" @click="calibrating = true">立即校准</UiButton>
     </div>
@@ -496,14 +496,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <section class="card flex max-h-[640px] flex-col overflow-hidden">
         <div class="flex items-center gap-1 border-b border-paper-line p-2">
           <button
-            class="flex-1 rounded-md px-3 py-1.5 text-[13px] font-medium transition"
+            class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition"
             :class="tab === 'points' ? 'bg-brand-50 text-brand-600' : 'text-slateish-500'"
             @click="tab = 'points'"
           >
             点位 {{ points.length }}
           </button>
           <button
-            class="flex-1 rounded-md px-3 py-1.5 text-[13px] font-medium transition"
+            class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition"
             :class="tab === 'routes' ? 'bg-brand-50 text-brand-600' : 'text-slateish-500'"
             @click="tab = 'routes'"
           >
@@ -514,7 +514,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <div v-if="tab === 'points'" class="flex min-h-0 flex-1 flex-col">
           <div class="relative px-2.5 py-2">
             <Search class="pointer-events-none absolute left-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slateish-400" />
-            <input v-model="keyword" class="field py-1.5 pl-8 text-[12px]" placeholder="搜索点位名称" />
+            <input v-model="keyword" class="field py-1.5 pl-8 text-xs" placeholder="搜索点位名称" />
           </div>
           <ul class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
             <li v-for="p in filteredPoints" :key="p.id">
@@ -528,7 +528,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 @click="selectedId = p.id"
               >
                 <span class="flex items-center justify-between gap-2">
-                  <span class="truncate text-[13px] font-medium text-ink-900">{{ p.name }}</span>
+                  <span class="truncate text-sm font-medium text-ink-900">{{ p.name }}</span>
                   <span class="tag shrink-0 bg-ink-900/[0.05] text-xs text-slateish-500">
                     {{ POINT_CATEGORY[p.category] || p.category }}
                   </span>
@@ -538,7 +538,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 </span>
               </button>
             </li>
-            <li v-if="!filteredPoints.length" class="px-2 py-8 text-center text-[12px] text-slateish-400">
+            <li v-if="!filteredPoints.length" class="px-2 py-8 text-center text-xs text-slateish-400">
               还没有点位，点击右上角「新增点位」
             </li>
           </ul>
@@ -552,7 +552,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <p class="truncate text-[13px] font-medium text-ink-900">{{ r.name }}</p>
+                <p class="truncate text-sm font-medium text-ink-900">{{ r.name }}</p>
                 <p class="mt-0.5 truncate text-xs text-slateish-500">
                   {{ r.from_point_name || '起点' }} → {{ r.to_point_name || '终点' }}
                 </p>
@@ -579,20 +579,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               </button>
             </div>
           </div>
-          <div v-if="!routes.length" class="px-2 py-8 text-center text-[12px] leading-relaxed text-slateish-400">
+          <div v-if="!routes.length" class="px-2 py-8 text-center text-xs leading-relaxed text-slateish-400">
             还没有推荐路线<br />建议至少绘制「南门 → 报到点」和「报到点 → 宿舍」两条
           </div>
         </div>
 
         <div v-if="tab === 'points'" class="border-t border-paper-line p-2">
           <button
-            class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-brand-200 bg-brand-50/40 px-3 py-2 text-[12px] text-brand-600 transition hover:bg-brand-50"
+            class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-brand-200 bg-brand-50/40 px-3 py-2 text-xs text-brand-600 transition hover:bg-brand-50"
             @click="picking = !picking"
           >
             <Crosshair class="h-3.5 w-3.5" />
             {{ picking ? '请在地图上点击位置（Esc 取消）' : '在地图上取点新增' }}
           </button>
-          <p class="mt-1.5 text-center text-[10px] leading-relaxed text-slateish-400">
+          <p class="mt-1.5 text-center text-xs leading-relaxed text-slateish-400">
             {{
               canMovePoints
                 ? '已校准：可直接拖动地图上的圆点微调位置'
@@ -628,11 +628,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <div>
               <div class="flex items-center gap-2">
                 <MapPin class="h-4 w-4 text-brand-500" />
-                <h3 class="text-[15px] font-semibold text-ink-900">{{ selectedPoint.name }}</h3>
+                <h3 class="text-base font-semibold text-ink-900">{{ selectedPoint.name }}</h3>
                 <UiBadge tone="blue">{{ POINT_CATEGORY[selectedPoint.category] || selectedPoint.category }}</UiBadge>
                 <UiBadge v-if="selectedPoint.is_key_point" tone="teal">重点</UiBadge>
               </div>
-              <p class="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-slateish-500">
+              <p class="mt-1.5 max-w-2xl text-xs leading-relaxed text-slateish-500">
                 {{ selectedPoint.description || '暂无描述，建议补充图文说明，便于新生理解该地点的用途。' }}
               </p>
               <div class="mt-2 flex flex-wrap gap-3 text-xs text-slateish-500">
@@ -689,22 +689,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <UiModal v-model="keyModal" title="地图服务配置（高级）" subtitle="由学校信息中心或平台运营提供，不清楚请保持留空" width="md">
       <div class="space-y-4">
-        <p class="rounded-lg bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-700">
+        <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700">
           使用校园平面图时不需要填这里。只有接入高德真实地图才需要 Key；填错会导致地图加载失败。
         </p>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">地图服务 Key（JS API）</span>
-          <input v-model="keyDraft.js_key" class="field font-mono text-[12px]" maxlength="120" placeholder="由信息中心提供" />
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">地图服务 Key（JS API）</span>
+          <input v-model="keyDraft.js_key" class="field font-mono text-xs" maxlength="120" placeholder="由信息中心提供" />
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">安全密钥</span>
-          <input v-model="keyDraft.security_code" class="field font-mono text-[12px]" maxlength="120" placeholder="与 Key 配套，由信息中心提供" />
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">安全密钥</span>
+          <input v-model="keyDraft.security_code" class="field font-mono text-xs" maxlength="120" placeholder="与 Key 配套，由信息中心提供" />
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">路线计算 Key（可选）</span>
-          <input v-model="keyDraft.web_key" class="field font-mono text-[12px]" maxlength="120" placeholder="留空则由系统本地估算距离" />
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">路线计算 Key（可选）</span>
+          <input v-model="keyDraft.web_key" class="field font-mono text-xs" maxlength="120" placeholder="留空则由系统本地估算距离" />
         </label>
-        <p class="rounded-lg bg-paper-soft px-3 py-2 text-[12px] leading-relaxed text-slateish-500">
+        <p class="rounded-lg bg-paper-soft px-3 py-2 text-xs leading-relaxed text-slateish-500">
           未配置时系统使用等比投影示意图，仍可完成点位录入与路线校对；配置后自动切换为高德真实地图。
         </p>
       </div>
@@ -730,7 +730,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </p>
       <p
         v-if="currentCampus?.map_prev_bounds"
-        class="num mt-3 rounded-lg bg-paper-soft px-3 py-2 text-[11px] leading-relaxed text-slateish-500"
+        class="num mt-3 rounded-lg bg-paper-soft px-3 py-2 text-xs leading-relaxed text-slateish-500"
       >
         上一次范围：经度 {{ currentCampus.map_prev_bounds.min_lng.toFixed(6) }} ~
         {{ currentCampus.map_prev_bounds.max_lng.toFixed(6) }}，纬度

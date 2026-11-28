@@ -455,17 +455,17 @@ onMounted(() => {
           <Search class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slateish-400" />
           <input
             v-model="keyword"
-            class="field w-56 py-1.5 pl-8 text-[13px]"
+            class="field w-56 py-1.5 pl-8 text-sm"
             maxlength="40"
             placeholder="学号 / 姓名 / 手机号"
             @input="onSearch"
           />
         </div>
-        <select v-model="deptFilter" class="field w-44 cursor-pointer py-1.5 text-[13px]">
+        <select v-model="deptFilter" class="field w-44 cursor-pointer py-1.5 text-sm">
           <option value="">全部院系</option>
           <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
         </select>
-        <select v-model="statusFilter" class="field w-36 cursor-pointer py-1.5 text-[13px]">
+        <select v-model="statusFilter" class="field w-36 cursor-pointer py-1.5 text-sm">
           <option value="">全部状态</option>
           <option value="not_started">未开始</option>
           <option value="in_progress">办理中</option>
@@ -519,14 +519,14 @@ onMounted(() => {
 
         <template #actions="{ row }">
           <button
-            class="rounded-md px-2 py-1 text-[12px] text-brand-600 transition hover:bg-brand-50"
+            class="rounded-md px-2 py-1 text-xs text-brand-600 transition hover:bg-brand-50"
             @click="openDetail(row as Record<string, unknown>)"
           >
             详情
           </button>
           <button
             v-if="(row as unknown as Student).activated_at && canWrite"
-            class="rounded-md px-2 py-1 text-[12px] text-amber-700 transition hover:bg-amber-50"
+            class="rounded-md px-2 py-1 text-xs text-amber-700 transition hover:bg-amber-50"
             @click="resetTarget = row as unknown as Student"
           >
             重置激活
@@ -569,7 +569,7 @@ onMounted(() => {
               </div>
 
               <template v-else>
-                <dl class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[12px]">
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                   <div><dt class="text-slateish-400">身份证号</dt><dd class="num mt-0.5 text-ink-800">{{ detail?.id_card_mask }}</dd></div>
                   <div><dt class="text-slateish-400">联系电话</dt><dd class="num mt-0.5 text-ink-800">{{ detail?.phone || '—' }}</dd></div>
                   <div><dt class="text-slateish-400">专业</dt><dd class="mt-0.5 text-ink-800">{{ detail?.major_name || '—' }}</dd></div>
@@ -593,19 +593,19 @@ onMounted(() => {
                     >
                       <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                          <p class="flex items-center gap-1.5 text-[12px] font-medium text-ink-800">
+                          <p class="flex items-center gap-1.5 text-xs font-medium text-ink-800">
                             <span class="num text-slateish-400">{{ item.order_no }}</span>
                             {{ item.name }}
-                            <span v-if="item.material_count" class="tag bg-ink-900/[0.04] text-[10px]">
+                            <span v-if="item.material_count" class="tag bg-ink-900/[0.04] text-xs">
                               {{ item.material_count }} 份材料
                             </span>
                           </p>
-                          <p v-if="item.reject_reason" class="mt-0.5 text-[11px] text-red-500">
+                          <p v-if="item.reject_reason" class="mt-0.5 text-xs text-red-500">
                             驳回原因：{{ item.reject_reason }}
                           </p>
                           <p
                             v-else-if="pendingByNode[item.node_id]"
-                            class="mt-0.5 text-[11px] text-amber-600"
+                            class="mt-0.5 text-xs text-amber-600"
                           >
                             还有 {{ pendingByNode[item.node_id] }} 份材料待审核，审核通过后本环节自动核验
                           </p>
@@ -647,7 +647,7 @@ onMounted(() => {
                   <div class="mb-2 flex items-center justify-between gap-2">
                     <p class="eyebrow">提交材料</p>
                     <div class="flex items-center gap-2">
-                      <span class="hidden text-[11px] text-slateish-400 sm:inline">
+                      <span class="hidden text-xs text-slateish-400 sm:inline">
                         必填材料全部通过后，环节自动核验
                       </span>
                       <UiButton
@@ -675,7 +675,7 @@ onMounted(() => {
                           :href="m.url || '#'"
                           target="_blank"
                           rel="noopener"
-                          class="truncate text-[12px] font-medium text-brand-600 hover:underline"
+                          class="truncate text-xs font-medium text-brand-600 hover:underline"
                         >
                           {{ m.label || m.file_name }}
                         </a>
@@ -725,41 +725,41 @@ onMounted(() => {
         <input
           type="file"
           accept=".xlsx,.csv"
-          class="field cursor-pointer py-2 text-[12px] file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-[12px] file:text-brand-600"
+          class="field cursor-pointer py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-xs file:text-brand-600"
           @change="pickImport"
         />
-        <div class="rounded-lg bg-paper-soft px-3 py-2.5 text-[12px] leading-relaxed text-slateish-500">
+        <div class="rounded-lg bg-paper-soft px-3 py-2.5 text-xs leading-relaxed text-slateish-500">
           必填列：<span class="num text-ink-800">学号、姓名</span>；可选列：性别、身份证号、手机号、院系、专业、班级、宿舍楼、房间号、床位号、生源地。
           学号已存在时按更新处理；院系、专业、宿舍楼必须先在组织架构中建好。
         </div>
 
-        <p v-if="previewing" class="text-[12px] text-brand-600">正在检查名单，请稍候…</p>
+        <p v-if="previewing" class="text-xs text-brand-600">正在检查名单，请稍候…</p>
 
         <div v-if="importView" class="rounded-lg border border-paper-line p-3">
-          <div class="flex flex-wrap gap-3 text-[13px]">
+          <div class="flex flex-wrap gap-3 text-sm">
             <span>总计 <b class="num">{{ importView.total }}</b></span>
             <span class="text-emerald-600">新增 <b class="num">{{ importView.created }}</b></span>
             <span class="text-brand-600">更新 <b class="num">{{ importView.updated }}</b></span>
             <span class="text-red-500">有问题 <b class="num">{{ importView.failed }}</b></span>
           </div>
-          <p class="mt-1 text-[11.5px] text-slateish-500">
+          <p class="mt-1 text-xs text-slateish-500">
             {{ importResult ? `正式导入完成，批次号 ${importResult.batch_id}` : '这是预检结果，还没有写入系统；有问题可以先改文件再重新选择。' }}
           </p>
-          <ul v-if="importView.errors.length" class="mt-2 max-h-36 space-y-1 overflow-y-auto text-[12px] text-red-600">
+          <ul v-if="importView.errors.length" class="mt-2 max-h-36 space-y-1 overflow-y-auto text-xs text-red-600">
             <li v-for="(e, i) in importView.errors" :key="i">
               第 {{ e.row }} 行<template v-if="e.student_no">（{{ e.student_no }}）</template>：{{ e.message }}
             </li>
           </ul>
           <button
             v-if="importView.errors.length"
-            class="mt-2 text-[12px] text-brand-600 underline-offset-2 hover:underline"
+            class="mt-2 text-xs text-brand-600 underline-offset-2 hover:underline"
             @click="downloadErrors"
           >
             下载完整错误清单（CSV）
           </button>
         </div>
 
-        <div v-if="importResult?.created" class="rounded-lg bg-teal-50 px-3 py-2 text-[12px] leading-relaxed text-teal-700">
+        <div v-if="importResult?.created" class="rounded-lg bg-teal-50 px-3 py-2 text-xs leading-relaxed text-teal-700">
           本次新建了 {{ importResult.created }} 名新生。如果名单选错了，可以撤销本次导入；已激活或已办理的新生会保留。
         </div>
       </div>
@@ -809,13 +809,13 @@ onMounted(() => {
       width="sm"
       @update:model-value="resetTarget = null"
     >
-      <p class="text-[12.5px] leading-relaxed text-slateish-600">
+      <p class="text-sm leading-relaxed text-slateish-600">
         将把
         <b class="text-ink-900">{{ resetTarget?.name }}</b>
         <span class="num">（{{ resetTarget?.student_no }}）</span>
         退回「名单已导入、未激活」状态：
       </p>
-      <ul class="mt-2.5 list-disc space-y-1 pl-4 text-[12px] leading-relaxed text-slateish-500">
+      <ul class="mt-2.5 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slateish-500">
         <li>密码恢复为初始密码（学号后 6 位 + Qm），当前登录会话立即失效</li>
         <li>学生需重新用「姓名 + 身份证后 6 位」激活并设置新密码</li>
         <li>报到进度、材料与床位不受影响</li>

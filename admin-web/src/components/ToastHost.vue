@@ -25,14 +25,14 @@ const toneMap = {
       >
         <component :is="iconMap[item.tone]" class="mt-0.5 h-4 w-4 shrink-0" :class="toneMap[item.tone]" />
         <div class="min-w-0 flex-1">
-          <p class="text-[13px] font-medium text-ink-900">{{ item.title }}</p>
-          <p v-if="item.description" class="mt-0.5 break-words text-[12px] leading-relaxed text-slateish-500">
+          <p class="text-sm font-medium text-ink-900">{{ item.title }}</p>
+          <p v-if="item.description" class="mt-0.5 break-words text-xs leading-relaxed text-slateish-500">
             {{ item.description }}
           </p>
         </div>
         <button
           v-if="item.action"
-          class="shrink-0 rounded-md px-2 py-1 text-[12px] font-medium text-brand-600 hover:bg-brand-50"
+          class="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50"
           @click="item.action.run(); dismiss(item.id)"
         >
           {{ item.action.label }}

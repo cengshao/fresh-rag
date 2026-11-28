@@ -45,13 +45,13 @@ function onInput(event: Event): void {
       maxlength="100"
       :placeholder="placeholder"
       enterkeyhint="search"
-      class="min-w-0 flex-1 bg-transparent text-[13px] text-ink-800 outline-none placeholder:text-muted-400"
+      class="min-w-0 flex-1 bg-transparent text-sm text-ink-800 outline-none placeholder:text-muted-400"
       :class="compact ? 'py-1' : 'py-1.5'"
       @input="onInput"
     />
     <button
       type="submit"
-      class="tap shrink-0 rounded-full px-3.5 text-[12.5px] font-medium text-white transition-transform"
+      class="tap shrink-0 rounded-full px-3.5 text-sm font-medium text-white transition-transform"
       :class="compact ? 'py-1.5' : 'py-2'"
       style="background: linear-gradient(135deg, rgb(var(--brand-400)), rgb(var(--brand-600)))"
     >

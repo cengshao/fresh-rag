@@ -92,10 +92,10 @@ async function onImagePicked(event: Event): Promise<void> {
 
 <template>
   <label class="block">
-    <span class="mb-1.5 flex items-baseline gap-1 text-[13px] font-medium text-ink-800">
+    <span class="mb-1.5 flex items-baseline gap-1 text-sm font-medium text-ink-800">
       {{ field.label }}
       <span v-if="field.required" class="text-red-500">*</span>
-      <span v-if="field.hint" class="ml-1 text-[11px] font-normal text-slateish-400">{{ field.hint }}</span>
+      <span v-if="field.hint" class="ml-1 text-xs font-normal text-slateish-400">{{ field.hint }}</span>
     </span>
 
     <textarea
@@ -191,7 +191,7 @@ async function onImagePicked(event: Event): Promise<void> {
         />
         <button
           type="button"
-          class="shrink-0 rounded-lg border border-paper-line bg-white px-3 text-[12px] font-medium text-ink-800 transition hover:border-brand-200 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+          class="shrink-0 rounded-lg border border-paper-line bg-white px-3 text-xs font-medium text-ink-800 transition hover:border-brand-200 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
           :disabled="uploading"
           @click.prevent.stop="pickImage"
         >
@@ -208,7 +208,7 @@ async function onImagePicked(event: Event): Promise<void> {
       <div v-if="preview" class="overflow-hidden rounded-lg border border-paper-line bg-paper-soft">
         <img :src="preview" alt="图片预览" class="block h-32 w-full object-contain" />
       </div>
-      <p class="text-[11px] leading-relaxed text-slateish-400">
+      <p class="text-xs leading-relaxed text-slateish-400">
         支持 JPG/PNG/WebP，单张不超过 8MB；上传成功后自动填入地址。
       </p>
     </div>
@@ -246,6 +246,6 @@ async function onImagePicked(event: Event): Promise<void> {
       </span>
     </div>
 
-    <p v-if="error" class="mt-1 text-[11px] text-red-500">{{ error }}</p>
+    <p v-if="error" class="mt-1 text-xs text-red-500">{{ error }}</p>
   </label>
 </template>

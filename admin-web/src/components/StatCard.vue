@@ -37,9 +37,9 @@ const barClass = {
     />
     <div class="relative flex items-start justify-between">
       <div>
-        <p class="text-[12px] font-medium text-slateish-500">{{ label }}</p>
+        <p class="text-xs font-medium text-slateish-500">{{ label }}</p>
         <p class="mt-2 flex items-baseline gap-1">
-          <span class="num text-[30px] leading-none font-semibold tracking-tight text-ink-900">{{ value }}</span>
+          <span class="num text-3xl leading-none font-semibold tracking-tight text-ink-900">{{ value }}</span>
           <span v-if="unit" class="text-xs text-slateish-400">{{ unit }}</span>
         </p>
         <p v-if="hint" class="mt-2 text-xs text-slateish-500">{{ hint }}</p>

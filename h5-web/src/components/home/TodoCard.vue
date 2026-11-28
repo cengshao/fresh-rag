@@ -35,17 +35,17 @@ const emit = defineEmits<{ action: [] }>()
       </span>
 
       <div class="min-w-0 flex-1">
-        <p class="truncate text-[12.5px] font-semibold text-ink-900">
+        <p class="truncate text-sm font-semibold text-ink-900">
           {{ done ? '报到流程已全部完成' : nodeName }}
         </p>
-        <p class="mt-0.5 truncate text-[10.5px] text-muted-500 pretty">
+        <p class="mt-0.5 truncate text-xs text-muted-500 pretty">
           {{ hint || (done ? '可在「我的」查看报到单与材料' : '预计几分钟完成，可随时中断继续') }}
         </p>
       </div>
 
       <span
         v-if="!done"
-        class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium text-white"
+        class="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium text-white"
         style="background: rgb(var(--brand-500))"
       >
         去办理

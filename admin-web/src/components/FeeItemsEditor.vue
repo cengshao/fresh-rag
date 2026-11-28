@@ -108,21 +108,21 @@ watch(() => props.nodeId, load)
     <div class="mb-2 flex items-center justify-between">
       <p class="eyebrow">收费项目</p>
       <button
-        class="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-brand-600 transition hover:bg-brand-50"
+        class="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-brand-600 transition hover:bg-brand-50"
         @click="addRow"
       >
         <Plus class="h-3 w-3" />新增
       </button>
     </div>
 
-    <p v-if="loading" class="text-[11px] text-slateish-400">加载中…</p>
+    <p v-if="loading" class="text-xs text-slateish-400">加载中…</p>
 
-    <div v-else-if="loadError" class="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-[11px] text-red-600">
+    <div v-else-if="loadError" class="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-600">
       收费项目加载失败，为避免覆盖既有配置，保存已禁用。
       <button class="ml-1 underline" @click="load">重试</button>
     </div>
 
-    <p v-else-if="!rows.length" class="rounded-lg bg-ink-900/[0.03] px-3 py-2 text-[11px] text-slateish-500">
+    <p v-else-if="!rows.length" class="rounded-lg bg-ink-900/[0.03] px-3 py-2 text-xs text-slateish-500">
       未配置收费项时，按上方「应缴金额」统一收取。配置多条后按学生专业与宿舍类型匹配求和。
     </p>
 
@@ -135,13 +135,13 @@ watch(() => props.nodeId, load)
         <div class="flex items-center gap-1.5">
           <input
             v-model="row.name"
-            class="field h-8 flex-1 text-[12px]"
+            class="field h-8 flex-1 text-xs"
             maxlength="40"
             placeholder="收费名称，如 学费 / 住宿费"
           />
           <input
             v-model="row.amount_yuan"
-            class="field h-8 w-24 text-right text-[12px]"
+            class="field h-8 w-24 text-right text-xs"
             type="number"
             min="0"
             step="0.01"
@@ -156,16 +156,16 @@ watch(() => props.nodeId, load)
           </button>
         </div>
         <div class="mt-1.5 flex items-center gap-1.5">
-          <select v-model="row.major_id" class="field h-7 flex-1 text-[11px]">
+          <select v-model="row.major_id" class="field h-7 flex-1 text-xs">
             <option value="">所有专业</option>
             <option v-for="m in majors" :key="m.id" :value="m.id">{{ m.name }}</option>
           </select>
-          <select v-model="row.room_type" class="field h-7 w-24 text-[11px]">
+          <select v-model="row.room_type" class="field h-7 w-24 text-xs">
             <option v-for="t in ROOM_TYPES" :key="t" :value="t">
               {{ t || '不限宿舍' }}
             </option>
           </select>
-          <label class="flex shrink-0 items-center gap-1 text-[11px] text-slateish-600">
+          <label class="flex shrink-0 items-center gap-1 text-xs text-slateish-600">
             <input v-model="row.exempt_for_aid" type="checkbox" class="h-3 w-3" />
             可减免
           </label>
@@ -175,7 +175,7 @@ watch(() => props.nodeId, load)
 
     <button
       v-if="rows.length"
-      class="mt-2 w-full rounded-lg bg-ink-900 py-1.5 text-[11.5px] text-white transition hover:bg-ink-800 disabled:opacity-50"
+      class="mt-2 w-full rounded-lg bg-ink-900 py-1.5 text-xs text-white transition hover:bg-ink-800 disabled:opacity-50"
       :disabled="saving || loadError"
       @click="save"
     >

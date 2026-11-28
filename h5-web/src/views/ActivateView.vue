@@ -112,13 +112,13 @@ async function submit(): Promise<void> {
     </div>
 
     <div class="relative px-6 pt-10 text-white">
-      <button class="mb-6 inline-flex items-center gap-1.5 text-[12px] text-white/70" @click="router.replace('/login')">
+      <button class="mb-6 inline-flex items-center gap-1.5 text-xs text-white/70" @click="router.replace('/login')">
         <ArrowLeft class="h-4 w-4" />
         返回登录
       </button>
-      <p class="text-[11px] uppercase tracking-[0.3em] text-white/50">First Activation</p>
-      <h1 class="display mt-3 text-[26px] leading-tight">激活你的报到账号</h1>
-      <p class="mt-2 max-w-[18rem] text-[12.5px] leading-relaxed text-white/60">
+      <p class="text-xs uppercase tracking-[0.3em] text-white/50">First Activation</p>
+      <h1 class="display mt-3 text-3xl leading-tight">激活你的报到账号</h1>
+      <p class="mt-2 max-w-[18rem] text-sm leading-relaxed text-white/60">
         学校已导入你的录取名单。用「学号 + 姓名 + 身份证后 6 位」认领账号，并设置只有你知道的密码。
       </p>
     </div>
@@ -133,7 +133,7 @@ async function submit(): Promise<void> {
         >
           <span
             v-if="selected"
-            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[12px] font-semibold text-white"
+            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-semibold text-white"
             :style="{ background: themeColor }"
           >
             {{ selected.short_name?.slice(0, 1) || selected.name.slice(0, 1) }}
@@ -142,7 +142,7 @@ async function submit(): Promise<void> {
             <SchoolIcon class="h-4 w-4" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-[13.5px] font-medium" :class="selected ? 'text-ink-900' : 'text-brand-600'">
+            <span class="block truncate text-sm font-medium" :class="selected ? 'text-ink-900' : 'text-brand-600'">
               {{ selected?.name || '请选择你就读的学校' }}
             </span>
             <span class="mt-0.5 block truncate text-xs text-muted-500">
@@ -154,7 +154,7 @@ async function submit(): Promise<void> {
 
         <form class="mt-4 space-y-3.5" @submit.prevent="submit">
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">学号</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">学号</span>
             <div class="relative">
               <IdCard class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-400" />
               <input
@@ -168,13 +168,13 @@ async function submit(): Promise<void> {
                 @input="clearError('studentNo')"
               />
             </div>
-            <span v-if="fieldErrors.studentNo" class="mt-1 block text-[11px] text-red-500">
+            <span v-if="fieldErrors.studentNo" class="mt-1 block text-xs text-red-500">
               {{ fieldErrors.studentNo }}
             </span>
           </label>
 
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">姓名</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">姓名</span>
             <input
               v-model="name"
               class="field"
@@ -185,11 +185,11 @@ async function submit(): Promise<void> {
               :class="fieldErrors.name ? 'field-error' : ''"
               @input="clearError('name')"
             />
-            <span v-if="fieldErrors.name" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.name }}</span>
+            <span v-if="fieldErrors.name" class="mt-1 block text-xs text-red-500">{{ fieldErrors.name }}</span>
           </label>
 
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">身份证后 6 位</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">身份证后 6 位</span>
             <input
               v-model="idCard"
               class="field num tracking-[0.2em]"
@@ -206,16 +206,16 @@ async function submit(): Promise<void> {
                 clearError('idCardLast6')
               "
             />
-            <span v-if="fieldErrors.idCardLast6" class="mt-1 block text-[11px] text-red-500">
+            <span v-if="fieldErrors.idCardLast6" class="mt-1 block text-xs text-red-500">
               {{ fieldErrors.idCardLast6 }}
             </span>
-            <span v-else class="mt-1 block text-[11.5px] text-muted-500">
+            <span v-else class="mt-1 block text-xs text-muted-500">
               只用于核对身份，不保存你输入的片段
             </span>
           </label>
 
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">设置密码</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">设置密码</span>
             <div class="relative">
               <LockKeyhole class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-400" />
               <input
@@ -230,13 +230,13 @@ async function submit(): Promise<void> {
                 @input="clearError('password')"
               />
             </div>
-            <span v-if="fieldErrors.password" class="mt-1 block text-[11px] text-red-500">
+            <span v-if="fieldErrors.password" class="mt-1 block text-xs text-red-500">
               {{ fieldErrors.password }}
             </span>
           </label>
 
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">确认密码</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">确认密码</span>
             <input
               v-model="confirm"
               type="password"
@@ -248,22 +248,22 @@ async function submit(): Promise<void> {
               :class="fieldErrors.confirm ? 'field-error' : ''"
               @input="clearError('confirm')"
             />
-            <span v-if="fieldErrors.confirm" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.confirm }}</span>
+            <span v-if="fieldErrors.confirm" class="mt-1 block text-xs text-red-500">{{ fieldErrors.confirm }}</span>
           </label>
 
           <label class="flex items-start gap-2 pt-0.5">
             <input v-model="consent" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-line text-brand-500" @change="clearError('consent')" />
-            <span class="text-[11px] leading-relaxed text-muted-500">
+            <span class="text-xs leading-relaxed text-muted-500">
               我已阅读并同意
               <button type="button" class="text-brand-600 underline" @click="consentOpen = true">《{{ consentTitle }}》</button>
               <span v-if="consentDoc" class="num ml-1 text-xs text-muted-500">v{{ consentDoc.version }}</span>
             </span>
           </label>
 
-          <p v-if="fieldErrors.consent" class="text-[11px] text-red-500">{{ fieldErrors.consent }}</p>
+          <p v-if="fieldErrors.consent" class="text-xs text-red-500">{{ fieldErrors.consent }}</p>
 
           <div v-if="error" class="rounded-lg bg-red-50 px-3 py-2">
-            <p class="text-[12px] leading-relaxed text-red-600">{{ error }}</p>
+            <p class="text-xs leading-relaxed text-red-600">{{ error }}</p>
           </div>
 
           <button type="submit" class="btn-primary" :disabled="loading">
@@ -281,7 +281,7 @@ async function submit(): Promise<void> {
         </div>
       </div>
 
-      <p class="mt-5 text-center text-[11.5px] text-white/70">
+      <p class="mt-5 text-center text-xs text-white/70">
         已经设置过密码？
         <button class="font-medium text-white underline" @click="router.replace('/login')">直接登录</button>
       </p>
@@ -302,12 +302,12 @@ async function submit(): Promise<void> {
       >
         <section class="flex max-h-[80vh] w-full flex-col rounded-t-[24px] bg-white">
           <header class="border-b border-paper-line/70 px-5 py-4">
-            <h2 class="text-[15px] font-semibold text-ink-900">{{ consentTitle }}</h2>
-            <p class="num mt-0.5 text-[11.5px] text-muted-500">
+            <h2 class="text-base font-semibold text-ink-900">{{ consentTitle }}</h2>
+            <p class="num mt-0.5 text-xs text-muted-500">
               版本 {{ consentDoc?.version || '—' }} · 更新于 {{ consentDoc?.updated_at || '—' }}
             </p>
           </header>
-          <div class="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap px-5 py-4 text-[12px] leading-relaxed text-muted-600">
+          <div class="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap px-5 py-4 text-xs leading-relaxed text-muted-600">
             {{ consentDoc?.content || '告知内容加载中，请稍后重试' }}
           </div>
           <footer class="border-t border-paper-line/70 px-5 py-3">

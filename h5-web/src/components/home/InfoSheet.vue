@@ -27,8 +27,8 @@ const emit = defineEmits<{ (e: 'close'): void }>()
               <slot name="icon" />
             </div>
             <div class="min-w-0 flex-1">
-              <h3 class="text-[16px] font-semibold text-ink-900">{{ title }}</h3>
-              <p v-if="subtitle" class="mt-0.5 text-[11.5px] leading-relaxed text-muted-500">
+              <h3 class="text-lg font-semibold text-ink-900">{{ title }}</h3>
+              <p v-if="subtitle" class="mt-0.5 text-xs leading-relaxed text-muted-500">
                 {{ subtitle }}
               </p>
             </div>

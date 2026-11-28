@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
 
     <!-- 离线状态条：现场断网时这里是唯一的「系统还能用多久」提示 -->
     <section
-      class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3.5 py-2.5 text-[12px]"
+      class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3.5 py-2.5 text-xs"
       :class="offline ? 'bg-amber-50 text-amber-700' : 'bg-paper-soft text-slateish-500'"
     >
       <span class="flex items-center gap-1.5 font-medium">
@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
               <ScanLine v-else class="h-14 w-14 animate-pulse text-brand-500" />
               <span v-if="!result" class="absolute inset-x-6 top-1/2 h-0.5 animate-pulse bg-brand-400/70" />
             </div>
-            <p class="mt-4 text-[12px] text-slateish-500">
+            <p class="mt-4 text-xs text-slateish-500">
               {{ result ? '已识别，请核对信息后核验环节' : '将二维码对准扫码枪，或在下方输入学号' }}
             </p>
 
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
                 <Hash class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slateish-400" />
                 <input
                   v-model="code"
-                  class="field pl-9 text-[15px] tracking-wide"
+                  class="field pl-9 text-base tracking-wide"
                   maxlength="2000"
                   placeholder="输入学号，或粘贴报到码"
                   autocomplete="off"
@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
               </UiButton>
             </form>
 
-            <p v-if="error" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-600">{{ error }}</p>
+            <p v-if="error" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{{ error }}</p>
           </div>
         </section>
 
@@ -390,26 +390,26 @@ onBeforeUnmount(() => {
         <section v-if="result" class="card animate-fade-up p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex items-center gap-3">
-              <span class="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 text-[16px] font-semibold text-white">
+              <span class="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-teal-500 text-lg font-semibold text-white">
                 {{ result.student.name.slice(0, 1) }}
               </span>
               <div>
-                <p class="text-[16px] font-semibold text-ink-900">
+                <p class="text-lg font-semibold text-ink-900">
                   {{ result.student.name }}
-                  <span class="num ml-1 text-[12px] font-normal text-slateish-400">{{ result.student.student_no }}</span>
+                  <span class="num ml-1 text-xs font-normal text-slateish-400">{{ result.student.student_no }}</span>
                 </p>
-                <p class="mt-0.5 text-[12px] text-slateish-500">
+                <p class="mt-0.5 text-xs text-slateish-500">
                   {{ result.student.department_name || '未分配院系' }} · {{ result.student.class_name || '未分班' }}
                 </p>
               </div>
             </div>
             <div class="text-right">
-              <p class="num text-[22px] font-semibold text-ink-900">{{ result.student.progress_percent }}%</p>
+              <p class="num text-xl font-semibold text-ink-900">{{ result.student.progress_percent }}%</p>
               <p class="text-xs text-slateish-500">已完成 {{ doneCount }} 个环节</p>
             </div>
           </div>
 
-          <div class="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-paper-soft px-3 py-2.5 text-[12px]">
+          <div class="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-paper-soft px-3 py-2.5 text-xs">
             <div>
               <p class="text-xs text-slateish-500">宿舍</p>
               <p class="mt-0.5 text-ink-800">{{ result.student.dorm_name || '未分配' }}</p>
@@ -429,15 +429,15 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="mt-4 space-y-2">
-            <p class="text-[12px] font-medium text-ink-800">待核验环节</p>
+            <p class="text-xs font-medium text-ink-800">待核验环节</p>
             <div
               v-for="node in pendingNodes"
               :key="node.node_id"
               class="flex items-center justify-between rounded-xl border border-paper-line px-3 py-2.5"
             >
               <div class="min-w-0">
-                <p class="truncate text-[13px] text-ink-900">{{ node.name }}</p>
-                <p class="mt-0.5 flex items-center gap-1 text-[11px]" :class="node.can_confirm ? 'text-teal-600' : 'text-slateish-400'">
+                <p class="truncate text-sm text-ink-900">{{ node.name }}</p>
+                <p class="mt-0.5 flex items-center gap-1 text-xs" :class="node.can_confirm ? 'text-teal-600' : 'text-slateish-400'">
                   <Clock class="h-3 w-3" />
                   {{ node.status_text }}
                   <span v-if="node.blocked_by.length"> · 待完成 {{ node.blocked_by.join('、') }}</span>
@@ -454,7 +454,7 @@ onBeforeUnmount(() => {
               </UiButton>
               <span v-else class="tag bg-teal-50 text-teal-700">已核验</span>
             </div>
-            <p v-if="!pendingNodes.length" class="rounded-lg bg-paper-soft px-3 py-3 text-center text-[12px] text-slateish-400">
+            <p v-if="!pendingNodes.length" class="rounded-lg bg-paper-soft px-3 py-3 text-center text-xs text-slateish-400">
               该新生没有需要人工核验的环节
             </p>
           </div>
@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
 
         <section v-else class="card px-5 py-10 text-center">
           <UserRound class="mx-auto h-8 w-8 text-slateish-300" />
-          <p class="mt-3 text-[13px] text-slateish-500">等待扫入第一位新生</p>
+          <p class="mt-3 text-sm text-slateish-500">等待扫入第一位新生</p>
           <p class="mt-1 text-xs text-slateish-500">核验成功后会自动记入下方记录，可连续处理下一位</p>
         </section>
       </div>
@@ -470,20 +470,20 @@ onBeforeUnmount(() => {
       <!-- 最近核销 -->
       <aside class="card flex max-h-[620px] flex-col overflow-hidden">
         <div class="flex items-center justify-between border-b border-paper-line/70 px-4 py-3">
-          <h2 class="text-[13px] font-semibold text-ink-900">最近核销</h2>
+          <h2 class="text-sm font-semibold text-ink-900">最近核销</h2>
           <span class="tag bg-paper-soft text-xs text-slateish-500">{{ recent.length }} 条</span>
         </div>
         <div class="flex-1 overflow-y-auto p-2">
-          <p v-if="!recent.length" class="py-8 text-center text-[12px] text-slateish-400">暂无记录</p>
+          <p v-if="!recent.length" class="py-8 text-center text-xs text-slateish-400">暂无记录</p>
           <div
             v-for="item in recent"
             :key="item.id"
             class="mb-1 rounded-lg px-2.5 py-2 hover:bg-brand-50/50"
           >
-            <p class="truncate text-[12.5px] text-ink-900">
+            <p class="truncate text-sm text-ink-900">
               {{ item.student_name }} · {{ item.node_name }}
             </p>
-            <p class="mt-0.5 truncate text-[11.5px] text-slateish-500">
+            <p class="mt-0.5 truncate text-xs text-slateish-500">
               {{ item.operator_name || '工作人员' }} · {{ fmtTime(item.created_at) }}
             </p>
           </div>

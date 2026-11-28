@@ -95,7 +95,7 @@ onMounted(load)
       <button class="rounded-lg p-1.5 text-muted-500 active:bg-ink-900/5" @click="router.back()">
         <ArrowLeft class="h-[18px] w-[18px]" />
       </button>
-      <h1 class="text-[16px] font-semibold text-ink-900">选择宿舍床位</h1>
+      <h1 class="text-lg font-semibold text-ink-900">选择宿舍床位</h1>
     </header>
 
     <div class="px-4 pt-3">
@@ -104,8 +104,8 @@ onMounted(load)
         <span class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-amber-50 text-amber-600">
           <Lock class="h-5 w-5" />
         </span>
-        <p class="mt-3 text-[14px] font-semibold text-ink-900">还没到选床位的时候</p>
-        <p class="mt-1.5 text-[11.5px] leading-relaxed text-muted-600">
+        <p class="mt-3 text-base font-semibold text-ink-900">还没到选床位的时候</p>
+        <p class="mt-1.5 text-xs leading-relaxed text-muted-600">
           {{ data.lock_reason || '请先完成报到流程中的前置环节，再来选择宿舍床位。' }}
         </p>
         <button class="btn-primary mt-4" @click="router.push('/flow')">去完成前置环节</button>
@@ -117,8 +117,8 @@ onMounted(load)
           <BedDouble class="h-5 w-5" />
         </span>
         <div class="min-w-0">
-          <p class="text-[13px] font-medium text-ink-900">已确认床位</p>
-          <p class="mt-0.5 text-[12px] text-muted-500">
+          <p class="text-sm font-medium text-ink-900">已确认床位</p>
+          <p class="mt-0.5 text-xs text-muted-500">
             {{ data.my_bed.building_name }} · {{ data.my_bed.room_no }} 房 {{ data.my_bed.bed_no }} 号床
           </p>
         </div>
@@ -127,7 +127,7 @@ onMounted(load)
 
       <p
         v-else-if="!data?.locked"
-        class="rounded-xl bg-amber-50 px-3 py-2.5 text-[11.5px] leading-relaxed text-amber-700"
+        class="rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-700"
       >
         床位先到先得，选中后为你锁定 15 分钟，超时自动释放。分配后可联系辅导员调整。
       </p>
@@ -141,8 +141,8 @@ onMounted(load)
           :class="activeBuilding === b.id ? 'border-brand-400 bg-brand-50/60' : 'border-paper-line bg-white'"
           @click="activeBuilding = b.id; activeRoom = ''"
         >
-          <p class="text-[12.5px] font-medium text-ink-900">{{ b.name }}</p>
-          <p class="mt-0.5 text-[11.5px] text-muted-500">空 {{ b.free_count }} 床 · {{ b.gender }}</p>
+          <p class="text-sm font-medium text-ink-900">{{ b.name }}</p>
+          <p class="mt-0.5 text-xs text-muted-500">空 {{ b.free_count }} 床 · {{ b.gender }}</p>
         </button>
       </div>
 
@@ -151,7 +151,7 @@ onMounted(load)
         <button
           v-for="r in building.rooms"
           :key="r.id"
-          class="shrink-0 rounded-lg border px-2.5 py-1.5 text-[11.5px]"
+          class="shrink-0 rounded-lg border px-2.5 py-1.5 text-xs"
           :class="activeRoom === r.id ? 'border-brand-400 text-brand-600' : 'border-paper-line bg-white text-muted-500'"
           @click="activeRoom = r.id"
         >
@@ -163,7 +163,7 @@ onMounted(load)
       <!-- 床位网格 -->
       <section v-if="room" class="card mt-3 p-4">
         <div class="flex items-center justify-between">
-          <p class="text-[12.5px] font-medium text-ink-900">
+          <p class="text-sm font-medium text-ink-900">
             {{ building?.name }} · {{ room.room_no }} 房 · {{ room.room_type }}
           </p>
           <span class="tag bg-paper-soft text-xs text-muted-500">空 {{ room.free_count }} / {{ room.capacity }}</span>
@@ -172,7 +172,7 @@ onMounted(load)
           <button
             v-for="bed in room.beds"
             :key="bed.id"
-            class="relative flex h-[62px] flex-col items-center justify-center rounded-xl border text-[11px] transition"
+            class="relative flex h-[62px] flex-col items-center justify-center rounded-xl border text-xs transition"
             :class="[
               bed.selectable
                 ? 'border-brand-200 bg-white text-ink-800 active:scale-[0.97]'
@@ -195,8 +195,8 @@ onMounted(load)
         </p>
       </section>
 
-      <p v-if="loading" class="mt-6 text-center text-[12px] text-muted-400">加载中…</p>
-      <p v-else-if="!data?.buildings.length && !data?.locked" class="mt-8 text-center text-[12px] text-muted-400">
+      <p v-if="loading" class="mt-6 text-center text-xs text-muted-400">加载中…</p>
+      <p v-else-if="!data?.buildings.length && !data?.locked" class="mt-8 text-center text-xs text-muted-400">
         学校暂未开放线上选床，请到报到点由老师分配
       </p>
     </div>
@@ -209,10 +209,10 @@ onMounted(load)
     >
       <div class="flex items-center gap-3">
         <div class="min-w-0 flex-1">
-          <p class="text-[12.5px] font-medium text-ink-900">
+          <p class="text-sm font-medium text-ink-900">
             {{ picked.building.name }} · {{ picked.room.room_no }} 房 {{ picked.bed.bed_no }} 号床
           </p>
-          <p class="mt-0.5 flex items-center gap-1 text-[11.5px] text-muted-500">
+          <p class="mt-0.5 flex items-center gap-1 text-xs text-muted-500">
             <ShieldCheck class="h-3 w-3" /> 确认后不可自行更改
           </p>
         </div>

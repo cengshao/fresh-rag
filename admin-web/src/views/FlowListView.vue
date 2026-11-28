@@ -167,8 +167,8 @@ onMounted(load)
       <div class="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50">
         <GitBranch class="h-5 w-5 text-brand-500" />
       </div>
-      <p class="mt-3 text-[15px] font-medium text-ink-900">还没有任何流程模板</p>
-      <p class="mt-1 max-w-md text-[13px] leading-relaxed text-slateish-500">
+      <p class="mt-3 text-base font-medium text-ink-900">还没有任何流程模板</p>
+      <p class="mt-1 max-w-md text-sm leading-relaxed text-slateish-500">
         新建一个流程，把「信息确认 → 材料上传 → 宿舍确认 → 费用缴纳 → 现场核验」等环节串起来，新生就能在手机上按步骤办理。
       </p>
       <UiButton class="mt-4" @click="createOpen = true">创建第一个流程</UiButton>
@@ -190,7 +190,7 @@ onMounted(load)
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <h3 class="truncate text-[15px] font-semibold text-ink-900">{{ tpl.name }}</h3>
+                  <h3 class="truncate text-base font-semibold text-ink-900">{{ tpl.name }}</h3>
                   <UiBadge v-if="tpl.is_active" tone="green" dot>生效中</UiBadge>
                 </div>
                 <p class="mt-1 num text-xs text-slateish-500">
@@ -202,7 +202,7 @@ onMounted(load)
               </UiBadge>
             </div>
 
-            <p class="mt-3 line-clamp-2 min-h-[34px] text-[12px] leading-relaxed text-slateish-500">
+            <p class="mt-3 line-clamp-2 min-h-[34px] text-xs leading-relaxed text-slateish-500">
               {{ tpl.description || '尚未填写流程说明' }}
             </p>
 
@@ -261,7 +261,7 @@ onMounted(load)
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <h3 class="truncate text-[14px] font-medium text-ink-900">{{ tpl.name }}</h3>
+                <h3 class="truncate text-base font-medium text-ink-900">{{ tpl.name }}</h3>
                 <p class="mt-0.5 num text-xs text-slateish-500">{{ tpl.code }} · v{{ tpl.version }}</p>
               </div>
               <UiBadge :tone="FLOW_STATUS[tpl.status]?.tone || 'slate'">

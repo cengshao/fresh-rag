@@ -118,12 +118,12 @@ onMounted(load)
     <div class="mt-5 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
       <section class="card overflow-hidden">
         <div class="flex items-center justify-between border-b border-paper-line/70 px-5 py-3.5">
-          <h2 class="text-[14px] font-semibold text-ink-900">院系完成率</h2>
+          <h2 class="text-base font-semibold text-ink-900">院系完成率</h2>
           <span class="tag bg-paper-soft text-xs text-slateish-500">{{ data?.departments.length ?? 0 }} 个院系</span>
         </div>
         <table class="w-full text-left">
           <thead>
-            <tr class="border-b border-paper-line/60 text-[11px] uppercase tracking-wider text-slateish-400">
+            <tr class="border-b border-paper-line/60 text-xs uppercase tracking-wider text-slateish-400">
               <th class="px-5 py-2 font-medium">院系</th>
               <th class="px-2 py-2 text-right font-medium">应到</th>
               <th class="px-2 py-2 text-right font-medium">已到</th>
@@ -133,10 +133,10 @@ onMounted(load)
           </thead>
           <tbody>
             <tr v-for="d in data?.departments || []" :key="d.department" class="border-b border-paper-line/50 last:border-0">
-              <td class="px-5 py-2.5 text-[12.5px] text-ink-900">{{ d.department }}</td>
-              <td class="num px-2 py-2.5 text-right text-[12.5px]">{{ d.total }}</td>
-              <td class="num px-2 py-2.5 text-right text-[12.5px] text-teal-700">{{ d.checked_in }}</td>
-              <td class="num px-2 py-2.5 text-right text-[12.5px]" :class="d.not_started ? 'text-amber-600' : 'text-slateish-400'">
+              <td class="px-5 py-2.5 text-sm text-ink-900">{{ d.department }}</td>
+              <td class="num px-2 py-2.5 text-right text-sm">{{ d.total }}</td>
+              <td class="num px-2 py-2.5 text-right text-sm text-teal-700">{{ d.checked_in }}</td>
+              <td class="num px-2 py-2.5 text-right text-sm" :class="d.not_started ? 'text-amber-600' : 'text-slateish-400'">
                 {{ d.not_started }}
               </td>
               <td class="px-5 py-2.5 text-right">
@@ -144,23 +144,23 @@ onMounted(load)
                   <div class="h-1.5 w-16 overflow-hidden rounded-full bg-ink-900/[0.06]">
                     <div class="h-full rounded-full bg-brand-500" :style="{ width: `${d.rate}%` }" />
                   </div>
-                  <span class="num w-10 text-right text-[11.5px] text-slateish-500">{{ d.rate }}%</span>
+                  <span class="num w-10 text-right text-xs text-slateish-500">{{ d.rate }}%</span>
                 </div>
               </td>
             </tr>
             <tr v-if="!data?.departments.length">
-              <td colspan="5" class="px-5 py-12 text-center text-[12px] text-slateish-400">导入新生名单后自动生成</td>
+              <td colspan="5" class="px-5 py-12 text-center text-xs text-slateish-400">导入新生名单后自动生成</td>
             </tr>
           </tbody>
         </table>
       </section>
 
       <section class="card p-5">
-        <h2 class="text-[14px] font-semibold text-ink-900">环节漏斗</h2>
+        <h2 class="text-base font-semibold text-ink-900">环节漏斗</h2>
         <p class="mt-0.5 text-xs text-slateish-500">每个环节已通过（核验/完成）的人数</p>
         <div class="mt-4 space-y-2.5">
           <div v-for="f in data?.funnel || []" :key="f.name">
-            <div class="flex items-center justify-between text-[12px]">
+            <div class="flex items-center justify-between text-xs">
               <span class="text-ink-800">{{ f.order_no }}. {{ f.name }}</span>
               <span class="num text-slateish-500">{{ f.done }}</span>
             </div>
@@ -171,7 +171,7 @@ onMounted(load)
               />
             </div>
           </div>
-          <p v-if="!data?.funnel.length" class="py-8 text-center text-[12px] text-slateish-400">暂无环节数据</p>
+          <p v-if="!data?.funnel.length" class="py-8 text-center text-xs text-slateish-400">暂无环节数据</p>
         </div>
       </section>
     </div>
@@ -180,12 +180,12 @@ onMounted(load)
       <div class="flex items-center justify-between border-b border-paper-line/70 px-5 py-3.5">
         <div class="flex items-center gap-2">
           <AlertTriangle class="h-4 w-4 text-amber-500" />
-          <h2 class="text-[14px] font-semibold text-ink-900">未报到预警</h2>
-          <span class="tag bg-amber-50 text-[10px] text-amber-700">{{ risk?.count ?? 0 }} 人</span>
+          <h2 class="text-base font-semibold text-ink-900">未报到预警</h2>
+          <span class="tag bg-amber-50 text-xs text-amber-700">{{ risk?.count ?? 0 }} 人</span>
           <span class="tag bg-paper-soft text-xs text-slateish-500">{{ risk?.stage }}</span>
         </div>
         <button
-          class="flex items-center gap-1 text-[11.5px]"
+          class="flex items-center gap-1 text-xs"
           :class="onlyRisk ? 'text-brand-600' : 'text-slateish-400'"
           @click="onlyRisk = !onlyRisk"
         >
@@ -196,7 +196,7 @@ onMounted(load)
       <div class="max-h-[360px] overflow-y-auto">
         <table class="w-full text-left">
           <thead class="sticky top-0 bg-white">
-            <tr class="border-b border-paper-line/60 text-[11px] uppercase tracking-wider text-slateish-400">
+            <tr class="border-b border-paper-line/60 text-xs uppercase tracking-wider text-slateish-400">
               <th class="px-5 py-2 font-medium">新生</th>
               <th class="px-3 py-2 font-medium">院系班级</th>
               <th class="px-3 py-2 font-medium">联系电话</th>
@@ -212,12 +212,12 @@ onMounted(load)
             >
               <td class="px-5 py-2.5">
                 <span class="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-amber-500 align-middle" />
-                <span class="text-[12.5px] text-ink-900">{{ s.name }}</span>
+                <span class="text-sm text-ink-900">{{ s.name }}</span>
                 <span class="num ml-1.5 text-xs text-slateish-500">{{ s.student_no }}</span>
               </td>
-              <td class="px-3 py-2.5 text-[12px] text-slateish-500">{{ s.department }} {{ s.class_name }}</td>
-              <td class="num px-3 py-2.5 text-[12px] text-slateish-500">{{ s.phone || '—' }}</td>
-              <td class="num px-3 py-2.5 text-right text-[12px]">{{ s.percent }}%</td>
+              <td class="px-3 py-2.5 text-xs text-slateish-500">{{ s.department }} {{ s.class_name }}</td>
+              <td class="num px-3 py-2.5 text-xs text-slateish-500">{{ s.phone || '—' }}</td>
+              <td class="num px-3 py-2.5 text-right text-xs">{{ s.percent }}%</td>
               <td class="px-5 py-2.5 text-right">
                 <span class="tag bg-paper-soft text-xs text-slateish-500">
                   {{ s.checkin_status === 'in_progress' ? '办理中' : '未开始' }}
@@ -225,7 +225,7 @@ onMounted(load)
               </td>
             </tr>
             <tr v-if="!riskRows.filter((x) => !onlyRisk || x.percent === 0).length">
-              <td colspan="5" class="px-5 py-12 text-center text-[12px] text-slateish-400">没有命中预警的新生</td>
+              <td colspan="5" class="px-5 py-12 text-center text-xs text-slateish-400">没有命中预警的新生</td>
             </tr>
           </tbody>
         </table>

@@ -171,10 +171,10 @@ onMounted(() => {
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,420px)_1fr]">
       <section class="card p-5">
-        <h2 class="text-[14px] font-semibold text-ink-900">发送新消息</h2>
+        <h2 class="text-base font-semibold text-ink-900">发送新消息</h2>
         <div class="mt-4 space-y-3">
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">标题</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">标题</span>
             <input
               v-model="form.title"
               class="field"
@@ -183,10 +183,10 @@ onMounted(() => {
               placeholder="例如：报到当天请携带录取通知书"
               @blur="errors.title = form.title.trim() ? lengthProblem(form.title, 4, 60, '消息标题') : '请填写消息标题'"
             />
-            <span v-if="errors.title" class="mt-1 block text-[11px] text-red-500">{{ errors.title }}</span>
+            <span v-if="errors.title" class="mt-1 block text-xs text-red-500">{{ errors.title }}</span>
           </label>
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">正文</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">正文</span>
             <textarea
               v-model="form.body"
               rows="4"
@@ -196,12 +196,12 @@ onMounted(() => {
               placeholder="说明时间、地点与注意事项"
               @blur="errors.body = form.body.trim() ? lengthProblem(form.body, 4, 2000, '正文') : '请填写正文'"
             />
-            <span v-if="errors.body" class="mt-1 block text-[11px] text-red-500">{{ errors.body }}</span>
-            <span class="mt-1 block text-right text-[10.5px] text-slateish-400">{{ form.body.length }}/2000</span>
+            <span v-if="errors.body" class="mt-1 block text-xs text-red-500">{{ errors.body }}</span>
+            <span class="mt-1 block text-right text-xs text-slateish-400">{{ form.body.length }}/2000</span>
           </label>
           <div class="grid grid-cols-2 gap-3">
             <label class="block">
-              <span class="mb-1.5 block text-[12px] font-medium text-ink-800">类型</span>
+              <span class="mb-1.5 block text-xs font-medium text-ink-800">类型</span>
               <select v-model="form.category" class="field">
                 <option value="notice">公告</option>
                 <option value="todo">待办</option>
@@ -210,7 +210,7 @@ onMounted(() => {
               </select>
             </label>
             <label class="block">
-              <span class="mb-1.5 block text-[12px] font-medium text-ink-800">受众</span>
+              <span class="mb-1.5 block text-xs font-medium text-ink-800">受众</span>
               <select v-model="form.audience" class="field">
                 <option value="all">全校新生</option>
                 <option value="dept">指定院系</option>
@@ -218,7 +218,7 @@ onMounted(() => {
             </label>
           </div>
           <label v-if="form.audience === 'dept'" class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">院系</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">院系</span>
             <select
               v-model="form.department_id"
               class="field"
@@ -227,7 +227,7 @@ onMounted(() => {
               <option value="">请选择</option>
               <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
             </select>
-            <span v-if="errors.department_id" class="mt-1 block text-[11px] text-red-500">
+            <span v-if="errors.department_id" class="mt-1 block text-xs text-red-500">
               {{ errors.department_id }}
             </span>
           </label>
@@ -240,17 +240,17 @@ onMounted(() => {
 
       <section class="card overflow-hidden">
         <div class="flex items-center justify-between border-b border-paper-line/70 px-5 py-3.5">
-          <h2 class="text-[14px] font-semibold text-ink-900">已发送</h2>
+          <h2 class="text-base font-semibold text-ink-900">已发送</h2>
           <span class="tag bg-paper-soft text-xs text-slateish-500">
             <Users class="mr-1 inline h-3 w-3" />共 {{ total }} 条
           </span>
         </div>
         <div class="max-h-[560px] overflow-y-auto">
           <div v-if="loadError" class="flex flex-col items-center gap-2 px-5 py-12 text-center">
-            <p class="text-[12.5px] font-medium text-ink-800">读取消息失败</p>
+            <p class="text-sm font-medium text-ink-800">读取消息失败</p>
             <UiButton size="sm" variant="outline" @click="load()">重新加载</UiButton>
           </div>
-          <p v-else-if="!list.length" class="px-5 py-14 text-center text-[12px] text-slateish-400">
+          <p v-else-if="!list.length" class="px-5 py-14 text-center text-xs text-slateish-400">
             还没有发送过消息
           </p>
           <div
@@ -259,7 +259,7 @@ onMounted(() => {
             class="border-b border-paper-line/50 px-5 py-3 last:border-0"
           >
             <div class="flex items-start justify-between gap-3">
-              <p class="min-w-0 flex-1 truncate text-[13px] text-ink-900">{{ item.title }}</p>
+              <p class="min-w-0 flex-1 truncate text-sm text-ink-900">{{ item.title }}</p>
               <span class="tag shrink-0 bg-paper-soft text-xs text-slateish-500">
                 {{ CATEGORY_LABEL[item.category] || item.category }}
               </span>

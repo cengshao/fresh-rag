@@ -24,8 +24,8 @@ function shortDate(iso: string): string {
   <article class="card flex h-full flex-col p-3.5">
     <div class="flex items-center gap-1.5">
       <Megaphone class="h-3.5 w-3.5 text-brand-500 i-inline" :stroke-width="2" />
-      <h3 class="flex-1 text-[12.5px] font-semibold text-ink-900">通知公告</h3>
-      <button class="tap flex items-center text-[11.5px] text-muted-500" @click="emit('more')">
+      <h3 class="flex-1 text-sm font-semibold text-ink-900">通知公告</h3>
+      <button class="tap flex items-center text-xs text-muted-500" @click="emit('more')">
         全部
         <ChevronRight class="h-3 w-3 i-inline" />
       </button>
@@ -34,8 +34,8 @@ function shortDate(iso: string): string {
     <ul class="mt-2 space-y-2">
       <li v-for="item in items.slice(0, 2)" :key="item.id">
         <button class="w-full text-left" @click="emit('more')">
-          <p class="line-clamp-2 text-[11.5px] leading-[1.6] text-ink-800 pretty">
-            <span v-if="item.is_top" class="mr-1 rounded bg-brand-50 px-1 py-0.5 text-[9px] font-medium text-brand-600">
+          <p class="line-clamp-2 text-xs leading-[1.6] text-ink-800 pretty">
+            <span v-if="item.is_top" class="mr-1 rounded bg-brand-50 px-1 py-0.5 text-2xs font-medium text-brand-600">
               置顶
             </span>
             {{ item.title }}

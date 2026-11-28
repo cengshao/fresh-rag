@@ -93,7 +93,7 @@
   }
 
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-slateish-400;
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-slateish-400;
   }
 
   .num {
@@ -139,7 +139,7 @@
   }
 
   .field {
-    @apply w-full rounded-lg border border-paper-line bg-white px-3 py-2 text-sm text-ink-900 shadow-[inset_0_1px_1px_rgba(11,18,32,0.03)]
+    @apply w-full rounded-lg border border-paper-line bg-white px-3 py-2 text-base text-ink-900 shadow-[inset_0_1px_1px_rgba(11,18,32,0.03)]
       transition placeholder:text-slateish-400 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-500/10;
   }
 
@@ -148,7 +148,7 @@
   }
 
   .tag {
-    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium;
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium;
   }
 
   .row-hover {
@@ -178,12 +178,4 @@
   .mask-fade-r {
     mask-image: linear-gradient(to right, #000 88%, transparent 100%);
   }
-}
-
-/* 可读性兜底：10/11px 辅助文字统一不小于 12px */
-.text-\[10px\],
-.text-\[10\.5px\],
-.text-\[11px\],
-.text-\[11\.5px\] {
-  font-size: 12px;
 }

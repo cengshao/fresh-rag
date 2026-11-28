@@ -82,7 +82,7 @@ function go(): void {
           { key: 'faq', label: '常见问题', icon: MessageCircleQuestion },
         ]"
         :key="item.key"
-        class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition"
+        class="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition"
         :class="tab === item.key ? 'bg-brand-50 text-brand-600' : 'text-slateish-500 hover:text-ink-800'"
         @click="tab = item.key as typeof tab"
       >
@@ -92,7 +92,7 @@ function go(): void {
     </div>
 
     <div v-if="tab === 'start'" class="space-y-2.5">
-      <div class="rounded-lg bg-brand-50/60 px-3 py-2 text-[12px] leading-relaxed text-brand-700">
+      <div class="rounded-lg bg-brand-50/60 px-3 py-2 text-xs leading-relaxed text-brand-700">
         <p class="flex items-center gap-1.5 font-medium"><CircleHelp class="h-3.5 w-3.5" />先用学校管理员账号完成下面 5 步，新生就能正常报到。</p>
         <p class="mt-1">平台运营需要先在顶栏选择学校，再按同样步骤配置。辅导员只负责审核与现场核销。</p>
       </div>
@@ -103,19 +103,19 @@ function go(): void {
         class="block rounded-xl border border-paper-line bg-white px-3.5 py-3 transition hover:border-brand-200 hover:bg-brand-50/30"
         @click="go"
       >
-        <p class="flex items-center gap-2 text-[13px] font-medium text-ink-900">
-          <span class="grid h-5 w-5 place-items-center rounded-full bg-brand-500 text-[11px] text-white">{{ index + 1 }}</span>
+        <p class="flex items-center gap-2 text-sm font-medium text-ink-900">
+          <span class="grid h-5 w-5 place-items-center rounded-full bg-brand-500 text-xs text-white">{{ index + 1 }}</span>
           {{ step.title }}
         </p>
-        <p class="mt-1 pl-7 text-[12px] leading-relaxed text-slateish-500">{{ step.desc }}</p>
+        <p class="mt-1 pl-7 text-xs leading-relaxed text-slateish-500">{{ step.desc }}</p>
       </RouterLink>
     </div>
 
     <div v-else-if="tab === 'terms'" class="overflow-hidden rounded-xl border border-paper-line">
       <dl class="divide-y divide-paper-line/70">
         <div v-for="term in terms" :key="term[0]" class="grid grid-cols-[8rem_1fr] gap-3 px-3.5 py-2.5">
-          <dt class="text-[12.5px] font-medium text-ink-900">{{ term[0] }}</dt>
-          <dd class="text-[12px] leading-relaxed text-slateish-500">{{ term[1] }}</dd>
+          <dt class="text-sm font-medium text-ink-900">{{ term[0] }}</dt>
+          <dd class="text-xs leading-relaxed text-slateish-500">{{ term[1] }}</dd>
         </div>
       </dl>
     </div>
@@ -126,12 +126,12 @@ function go(): void {
         :key="faq[0]"
         class="rounded-lg border border-paper-line bg-white px-3.5 py-2.5"
       >
-        <summary class="cursor-pointer text-[12.5px] font-medium text-ink-900">{{ faq[0] }}</summary>
-        <p class="mt-1.5 text-[12px] leading-relaxed text-slateish-500">{{ faq[1] }}</p>
+        <summary class="cursor-pointer text-sm font-medium text-ink-900">{{ faq[0] }}</summary>
+        <p class="mt-1.5 text-xs leading-relaxed text-slateish-500">{{ faq[1] }}</p>
       </details>
     </div>
 
-    <div class="mt-3 flex items-center justify-between rounded-lg bg-paper-soft px-3 py-2 text-[11.5px] text-slateish-500">
+    <div class="mt-3 flex items-center justify-between rounded-lg bg-paper-soft px-3 py-2 text-xs text-slateish-500">
       <span>找不到答案？先看完整手册，或联系平台管理员。</span>
       <UiBadge tone="blue">管理员手册 docs/26</UiBadge>
     </div>

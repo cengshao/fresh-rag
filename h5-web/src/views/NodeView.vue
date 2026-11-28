@@ -260,7 +260,7 @@ onMounted(load)
         <ArrowLeft class="h-5 w-5" />
       </button>
       <div class="min-w-0 flex-1">
-        <p class="truncate text-[15px] font-semibold text-ink-900">{{ item?.name || '环节办理' }}</p>
+        <p class="truncate text-base font-semibold text-ink-900">{{ item?.name || '环节办理' }}</p>
         <p class="text-xs text-muted-500">
           第 {{ item?.order_no }} 步 · {{ NODE_TYPE[item?.node_type || ''] || '' }}
         </p>
@@ -288,7 +288,7 @@ onMounted(load)
       <!-- 说明 -->
       <section class="px-4 pt-4">
         <div class="card p-4">
-          <p class="text-[12px] leading-relaxed text-muted-600">{{ item.description }}</p>
+          <p class="text-xs leading-relaxed text-muted-600">{{ item.description }}</p>
           <div class="mt-2 flex flex-wrap gap-2 text-xs text-muted-500">
             <span class="chip bg-ink-900/[0.05]">预计 {{ item.estimated_minutes }} 分钟</span>
             <span v-if="item.need_verify" class="chip bg-brand-50 text-brand-600">需辅导员核验</span>
@@ -302,8 +302,8 @@ onMounted(load)
           >
             <MapPin class="h-4 w-4 shrink-0 text-brand-500" />
             <div class="min-w-0 flex-1">
-              <p class="truncate text-[12px] font-medium text-brand-700">{{ item.checkin_point_name }}</p>
-              <p class="text-[10px] text-brand-500/80">点击查看位置与步行路线</p>
+              <p class="truncate text-xs font-medium text-brand-700">{{ item.checkin_point_name }}</p>
+              <p class="text-xs text-brand-500/80">点击查看位置与步行路线</p>
             </div>
             <Navigation class="h-4 w-4 shrink-0 text-brand-500" />
           </button>
@@ -315,24 +315,24 @@ onMounted(load)
         <div class="card p-4">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
+              <p class="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
                 <BedDouble class="h-4 w-4 text-brand-500" /> 宿舍床位
               </p>
-              <p v-if="dormLoading" class="mt-1 text-[12px] text-muted-500">正在读取床位…</p>
-              <p v-else-if="dormInfo?.my_bed" class="mt-1 text-[12px] leading-relaxed text-ink-800">
+              <p v-if="dormLoading" class="mt-1 text-xs text-muted-500">正在读取床位…</p>
+              <p v-else-if="dormInfo?.my_bed" class="mt-1 text-xs leading-relaxed text-ink-800">
                 已选：{{ dormInfo.my_bed.building_name }} · {{ dormInfo.my_bed.room_no }} 房 ·
                 {{ dormInfo.my_bed.bed_no }} 号床
               </p>
               <p
                 v-else-if="String(item.form_data?.dorm_assignment || '') === 'offline'"
-                class="mt-1 text-[12px] text-ink-800"
+                class="mt-1 text-xs text-ink-800"
               >
                 已选择：到校后由学校分配
               </p>
-              <p v-else class="mt-1 text-[12px] text-muted-500">尚未选择床位</p>
+              <p v-else class="mt-1 text-xs text-muted-500">尚未选择床位</p>
             </div>
             <button
-              class="tap shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-[11px] font-medium text-brand-600"
+              class="tap shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-600"
               @click="router.push('/dorm')"
             >
               {{ dormInfo?.my_bed ? '查看/更换' : '去选床' }}
@@ -349,15 +349,15 @@ onMounted(load)
               class="mt-0.5 h-4 w-4 accent-brand-500"
               :disabled="done || dormInfo?.locked"
             />
-            <span class="text-[11px] leading-relaxed text-muted-600">
+            <span class="text-xs leading-relaxed text-muted-600">
               暂不选床，到校后由学校分配（现场由宿管安排）
             </span>
           </label>
 
-          <p v-if="dormInfo?.locked" class="mt-2 text-[11px] leading-relaxed text-amber-600">
+          <p v-if="dormInfo?.locked" class="mt-2 text-xs leading-relaxed text-amber-600">
             {{ dormInfo.lock_reason || '完成前置环节后可选床，也可勾选到校分配' }}
           </p>
-          <p v-else-if="!dormInfo?.my_bed && !done" class="mt-2 text-[11px] leading-relaxed text-muted-400">
+          <p v-else-if="!dormInfo?.my_bed && !done" class="mt-2 text-xs leading-relaxed text-muted-400">
             未选床时需要勾选「到校后由学校分配」，否则无法完成本环节。
           </p>
         </div>
@@ -365,32 +365,32 @@ onMounted(load)
 
       <div
         v-if="locked"
-        class="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-700"
+        class="mx-4 mt-3 rounded-xl border border-amber-100 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-700"
       >
         该环节尚未解锁，请先完成：{{ item.blocked_by.join('、') }}
       </div>
 
       <div
         v-else-if="item.reject_reason"
-        class="mx-4 mt-3 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-red-600"
+        class="mx-4 mt-3 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-600"
       >
         上次提交被驳回：{{ item.reject_reason }}，请修改后重新提交。
       </div>
 
       <!-- 材料 -->
       <section v-if="item.required_materials.length" class="mt-4 px-4">
-        <h2 class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
+        <h2 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-900">
           <FileText class="h-4 w-4 text-brand-500" /> 需上传材料
         </h2>
         <div v-if="materialsError" class="card flex items-center justify-between gap-2 p-3.5">
-          <span class="text-[12px] text-red-600">材料列表加载失败，已上传的记录暂不可见</span>
-          <button class="text-[12px] text-brand-600 underline" @click="loadMaterials">重试</button>
+          <span class="text-xs text-red-600">材料列表加载失败，已上传的记录暂不可见</span>
+          <button class="text-xs text-brand-600 underline" @click="loadMaterials">重试</button>
         </div>
         <div class="space-y-2">
           <div v-for="m in item.required_materials" :key="m.key" class="card p-3.5">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <p class="flex items-center gap-1.5 text-[13px] font-medium text-ink-900">
+                <p class="flex items-center gap-1.5 text-sm font-medium text-ink-900">
                   {{ m.label }}
                   <span v-if="m.required" class="text-red-500">*</span>
                 </p>
@@ -399,7 +399,7 @@ onMounted(load)
                 </p>
               </div>
               <button
-                class="tap flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1.5 text-[11px] font-medium text-brand-600 disabled:opacity-50"
+                class="tap flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1.5 text-xs font-medium text-brand-600 disabled:opacity-50"
                 :disabled="uploadingKey === m.key || done"
                 @click="pickFor(m.key, m.label)"
               >
@@ -414,7 +414,7 @@ onMounted(load)
               class="mt-2 flex items-center gap-2 rounded-lg bg-paper-soft px-2.5 py-2"
             >
               <ImagePlus class="h-3.5 w-3.5 shrink-0 text-muted-400" />
-              <p class="min-w-0 flex-1 truncate text-[11px] text-muted-600">{{ file.file_name }}</p>
+              <p class="min-w-0 flex-1 truncate text-xs text-muted-600">{{ file.file_name }}</p>
               <span
                 class="chip shrink-0"
                 :class="
@@ -441,10 +441,10 @@ onMounted(load)
 
       <!-- 表单 -->
       <section v-if="item.form_fields.length" class="mt-4 px-4">
-        <h2 class="mb-2 text-[13px] font-semibold text-ink-900">填写信息</h2>
+        <h2 class="mb-2 text-sm font-semibold text-ink-900">填写信息</h2>
         <div class="card space-y-3.5 p-4">
           <label v-for="f in item.form_fields" :key="f.key" class="block">
-            <span class="mb-1.5 flex items-baseline gap-1 text-[12px] font-medium text-ink-800">
+            <span class="mb-1.5 flex items-baseline gap-1 text-xs font-medium text-ink-800">
               {{ f.label }}
               <span v-if="f.required" class="text-red-500">*</span>
             </span>
@@ -464,7 +464,7 @@ onMounted(load)
                 v-for="opt in f.options || []"
                 :key="opt"
                 type="button"
-                class="tap rounded-xl border px-3 py-2 text-[12px]"
+                class="tap rounded-xl border px-3 py-2 text-xs"
                 :class="
                   form[f.key] === opt
                     ? 'border-brand-300 bg-brand-50 text-brand-600'
@@ -490,7 +490,7 @@ onMounted(load)
               @input="f.type === 'phone' ? onPhoneInput(f.key, $event) : undefined"
               @blur="touchField(f.key)"
             />
-            <span v-if="visibleError(f.key)" class="mt-1 block text-[11px] text-red-500">
+            <span v-if="visibleError(f.key)" class="mt-1 block text-xs text-red-500">
               {{ visibleError(f.key) }}
             </span>
           </label>
@@ -501,9 +501,9 @@ onMounted(load)
       <section v-if="item.node_type === 'payment'" class="mt-4 px-4">
         <div class="card overflow-hidden">
           <div class="bg-gradient-to-br from-ink-800 to-ink-950 p-5 text-white">
-            <p class="text-[11px] text-white/60">应缴金额</p>
-            <p class="num mt-1 text-[30px] font-semibold leading-none">¥ {{ payYuan }}</p>
-            <p class="mt-2 text-[11px] text-white/50">
+            <p class="text-xs text-white/60">应缴金额</p>
+            <p class="num mt-1 text-3xl font-semibold leading-none">¥ {{ payYuan }}</p>
+            <p class="mt-2 text-xs text-white/50">
               {{ item.config?.pay_channel || '线上支付' }} ·
               {{ Number(item.config?.fee_item_count || 0) > 1 ? '按专业与宿舍类型分项计费' : '可通过绿色通道申请减免' }}
             </p>
@@ -512,7 +512,7 @@ onMounted(load)
             <button class="btn-primary w-full" :disabled="paying" @click="openPaySheet">
               {{ paying ? '加载中…' : `去缴费 ¥${payYuan}` }}
             </button>
-            <p class="mt-2 text-center text-[11px] text-muted-400">
+            <p class="mt-2 text-center text-xs text-muted-400">
               演示环境使用模拟支付，不产生真实扣款
             </p>
           </div>
@@ -526,7 +526,7 @@ onMounted(load)
       <!-- 备注 -->
       <section v-if="!done" class="mt-4 px-4">
         <label class="block">
-          <span class="mb-1.5 block text-[12px] font-medium text-ink-800">备注（选填）</span>
+          <span class="mb-1.5 block text-xs font-medium text-ink-800">备注（选填）</span>
           <textarea
             v-model="remark"
             rows="2"
@@ -534,7 +534,7 @@ onMounted(load)
             class="field resize-none"
             placeholder="有特殊情况可在此说明"
           />
-          <span class="mt-1 block text-right text-[10.5px] text-muted-400">{{ remark.length }}/100</span>
+          <span class="mt-1 block text-right text-xs text-muted-400">{{ remark.length }}/100</span>
         </label>
       </section>
 
@@ -545,7 +545,7 @@ onMounted(load)
             <Check class="h-4 w-4 text-teal-600" />
           </div>
           <div>
-            <p class="text-[13px] font-medium text-ink-900">
+            <p class="text-sm font-medium text-ink-900">
               {{ item.status === 'submitted' ? '已提交，等待辅导员核验' : '该环节已完成' }}
             </p>
             <p class="mt-0.5 text-xs text-muted-500">
@@ -578,33 +578,33 @@ onMounted(load)
       @click.self="showPaySheet = false"
     >
       <div class="w-full max-w-[480px] rounded-t-2xl bg-white p-5 pb-6">
-        <p class="text-[14px] font-semibold text-ink-900">确认缴费</p>
-        <p class="mt-0.5 text-[11px] text-muted-500">{{ item?.name }}</p>
+        <p class="text-base font-semibold text-ink-900">确认缴费</p>
+        <p class="mt-0.5 text-xs text-muted-500">{{ item?.name }}</p>
 
         <div class="mt-3 space-y-2">
           <div
             v-for="fee in payQuote?.items || []"
             :key="fee.id"
-            class="flex items-center justify-between text-[12.5px]"
+            class="flex items-center justify-between text-sm"
           >
             <span class="text-muted-500">
               {{ fee.name }}
-              <span v-if="fee.exempt_for_aid" class="tag ml-1 bg-teal-500/10 px-1 py-0 text-[10px] text-teal-600">可减免</span>
+              <span v-if="fee.exempt_for_aid" class="tag ml-1 bg-teal-500/10 px-1 py-0 text-xs text-teal-600">可减免</span>
             </span>
             <span class="num text-ink-800">¥ {{ fee.amount_yuan }}</span>
           </div>
         </div>
 
         <div class="mt-3 flex items-center justify-between border-t border-paper-line pt-3">
-          <span class="text-[13px] font-medium text-ink-900">合计</span>
-          <span class="num text-[20px] font-semibold text-ink-900">
+          <span class="text-sm font-medium text-ink-900">合计</span>
+          <span class="num text-xl font-semibold text-ink-900">
             ¥ {{ payQuote?.amount_yuan || payYuan }}
           </span>
         </div>
 
         <div class="mt-4 flex gap-2">
           <button
-            class="flex-1 rounded-xl border border-paper-line py-2.5 text-[13px] text-ink-800"
+            class="flex-1 rounded-xl border border-paper-line py-2.5 text-sm text-ink-800"
             @click="showPaySheet = false"
           >
             取消
@@ -613,7 +613,7 @@ onMounted(load)
             {{ paying ? '支付中…' : '确认支付' }}
           </button>
         </div>
-        <p class="mt-2 text-center text-[10.5px] text-muted-400">
+        <p class="mt-2 text-center text-xs text-muted-400">
           演示环境使用模拟支付，不产生真实扣款
         </p>
       </div>

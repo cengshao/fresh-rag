@@ -65,7 +65,7 @@ defineExpose({ loadUnread })
             class="absolute top-0 h-[2.5px] w-7 rounded-b-full bg-brand-500"
           />
           <component :is="t.icon" class="h-[21px] w-[21px]" :stroke-width="activeName === t.name ? 2.2 : 1.8" />
-          <span class="text-[10px] font-medium">{{ t.label }}</span>
+          <span class="text-xs font-medium">{{ t.label }}</span>
         </RouterLink>
 
         <!-- 中间 AI：占位 + 溢出按钮；文字与其它 Tab 基线对齐 -->
@@ -87,7 +87,7 @@ defineExpose({ loadUnread })
           </RouterLink>
           <span class="h-[21px] w-[21px]" aria-hidden="true" />
           <span
-            class="mt-0.5 text-[10px] font-medium"
+            class="mt-0.5 text-xs font-medium"
             :class="activeName === 'chat' ? 'text-brand-500' : 'text-muted-400'"
           >
             AI
@@ -109,12 +109,12 @@ defineExpose({ loadUnread })
             <component :is="t.icon" class="h-[21px] w-[21px]" :stroke-width="activeName === t.name ? 2.2 : 1.8" />
             <span
               v-if="t.name === 'messages' && unread > 0"
-              class="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#E5484D] px-1 text-[9px] font-semibold text-white tnum"
+              class="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#E5484D] px-1 text-2xs font-semibold text-white tnum"
             >
               {{ unread > 99 ? '99+' : unread }}
             </span>
           </span>
-          <span class="text-[10px] font-medium">{{ t.label }}</span>
+          <span class="text-xs font-medium">{{ t.label }}</span>
         </RouterLink>
       </div>
     </nav>

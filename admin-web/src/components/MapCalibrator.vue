@@ -124,7 +124,7 @@ function apply(): void {
 <template>
   <UiModal v-model="visible" title="底图校准" subtitle="让点位精准落在底图的建筑上" width="md">
     <div class="space-y-3">
-      <p class="rounded-lg bg-paper-soft px-3 py-2 text-[11px] leading-relaxed text-slateish-500">
+      <p class="rounded-lg bg-paper-soft px-3 py-2 text-xs leading-relaxed text-slateish-500">
         在底图上依次点击 <b>两个你确定经纬度的位置</b>（如正大门、学生公寓），再填入它们的真实经纬度。
         系统据此反算整张图片覆盖的经纬度范围，之后新增或拖动点位都会与底图严格对齐。
         <br />
@@ -166,28 +166,28 @@ function apply(): void {
 
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div class="rounded-lg border border-paper-line p-2.5">
-          <p class="mb-1.5 text-[12px] font-medium text-ink-800">参考点 A</p>
+          <p class="mb-1.5 text-xs font-medium text-ink-800">参考点 A</p>
           <div v-if="anchorA" class="flex gap-2">
-            <input v-model="anchorA.lng" class="field py-1 text-[12px]" maxlength="12" inputmode="decimal" placeholder="经度" />
-            <input v-model="anchorA.lat" class="field py-1 text-[12px]" maxlength="12" inputmode="decimal" placeholder="纬度" />
+            <input v-model="anchorA.lng" class="field py-1 text-xs" maxlength="12" inputmode="decimal" placeholder="经度" />
+            <input v-model="anchorA.lat" class="field py-1 text-xs" maxlength="12" inputmode="decimal" placeholder="纬度" />
           </div>
           <p v-else class="text-xs text-slateish-500">先在底图上点击取点</p>
         </div>
         <div class="rounded-lg border border-paper-line p-2.5">
-          <p class="mb-1.5 text-[12px] font-medium text-ink-800">参考点 B</p>
+          <p class="mb-1.5 text-xs font-medium text-ink-800">参考点 B</p>
           <div v-if="anchorB" class="flex gap-2">
-            <input v-model="anchorB.lng" class="field py-1 text-[12px]" maxlength="12" inputmode="decimal" placeholder="经度" />
-            <input v-model="anchorB.lat" class="field py-1 text-[12px]" maxlength="12" inputmode="decimal" placeholder="纬度" />
+            <input v-model="anchorB.lng" class="field py-1 text-xs" maxlength="12" inputmode="decimal" placeholder="经度" />
+            <input v-model="anchorB.lat" class="field py-1 text-xs" maxlength="12" inputmode="decimal" placeholder="纬度" />
           </div>
           <p v-else class="text-xs text-slateish-500">再点击第二个位置</p>
         </div>
       </div>
 
-      <p v-if="bounds" class="num rounded-lg bg-brand-50/60 px-3 py-2 text-[11px] leading-relaxed text-brand-700">
+      <p v-if="bounds" class="num rounded-lg bg-brand-50/60 px-3 py-2 text-xs leading-relaxed text-brand-700">
         图片覆盖范围：经度 {{ bounds.minLng.toFixed(6) }} ~ {{ bounds.maxLng.toFixed(6) }}，纬度
         {{ bounds.minLat.toFixed(6) }} ~ {{ bounds.maxLat.toFixed(6) }}
       </p>
-      <p v-if="error" class="text-[11px] text-red-500">{{ error }}</p>
+      <p v-if="error" class="text-xs text-red-500">{{ error }}</p>
     </div>
 
     <template #footer>

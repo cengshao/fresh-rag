@@ -84,7 +84,7 @@ const tips = [
         :key="step.title"
         class="rounded-xl border border-paper-line bg-white p-3.5"
       >
-        <p class="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-900">
+        <p class="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
           <component :is="step.icon" class="h-3.5 w-3.5 text-brand-500" />
           {{ step.title }}
         </p>
@@ -92,7 +92,7 @@ const tips = [
           <li
             v-for="line in step.lines"
             :key="line"
-            class="text-[11.5px] leading-relaxed text-slateish-500"
+            class="text-xs leading-relaxed text-slateish-500"
           >
             · {{ line }}
           </li>
@@ -101,9 +101,9 @@ const tips = [
     </div>
 
     <div class="mt-3 rounded-xl bg-amber-50/80 px-3.5 py-3">
-      <p class="text-[12px] font-medium text-amber-800">常见坑</p>
+      <p class="text-xs font-medium text-amber-800">常见坑</p>
       <ul class="mt-1.5 space-y-1">
-        <li v-for="tip in tips" :key="tip" class="text-[11.5px] leading-relaxed text-amber-700">
+        <li v-for="tip in tips" :key="tip" class="text-xs leading-relaxed text-amber-700">
           · {{ tip }}
         </li>
       </ul>

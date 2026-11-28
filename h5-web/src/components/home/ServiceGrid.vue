@@ -1,5 +1,10 @@
 <script setup lang="ts">
-/** 4×2 金刚区：8 个业务入口，主入口用校色，其余用辅助色相拉开区分度。 */
+/**
+ * 4×2 金刚区：8 个业务入口。
+ * 配色规则：只有主入口用校色实底，其余统一中性浅底 + ink 图标。
+ * 颜色在这里只表示「优先级」，不表示「业务类别」——8 格 8 色会让所有入口看起来同等重要，
+ * 反而没有层级；真实产品（美团、支付宝）的金刚区都是同色系或单色，靠图标形状区分功能。
+ */
 import type { Component } from 'vue'
 
 export interface ServiceItem {
@@ -9,10 +14,8 @@ export interface ServiceItem {
   to: string
   /** 角标文案，如「必办」「2」 */
   badge?: string
-  /** 主入口用校色 */
+  /** 主入口：校色实底 + 白图标。一屏只允许一个，否则等于没有主入口 */
   primary?: boolean
-  /** 辅助色相（hex），primary 为 true 时忽略 */
-  hue?: string
 }
 
 defineProps<{ items: ServiceItem[] }>()
@@ -29,24 +32,23 @@ defineProps<{ items: ServiceItem[] }>()
     >
       <span class="relative">
         <span
-          class="grid h-11 w-11 place-items-center rounded-[15px] text-white transition-transform duration-200 group-active:scale-90"
-          :style="{
-            background: item.primary
-              ? 'linear-gradient(145deg, rgb(var(--brand-400)), rgb(var(--brand-600)))'
-              : `linear-gradient(145deg, ${item.hue}, ${item.hue}cc)`,
-            boxShadow: `0 6px 14px -8px ${item.primary ? 'rgb(var(--brand-600))' : item.hue}`,
-          }"
+          class="grid h-11 w-11 place-items-center rounded-[15px] transition duration-200 group-active:scale-90"
+          :class="
+            item.primary
+              ? 'bg-brand-500 text-white shadow-float group-active:bg-brand-600'
+              : 'bg-ink-900/[0.05] text-brand-600 group-active:bg-ink-900/[0.09]'
+          "
         >
           <component :is="item.icon" class="h-[19px] w-[19px]" :stroke-width="2" />
         </span>
         <span
           v-if="item.badge"
-          class="absolute -right-2 -top-1 rounded-full bg-[#E5484D] px-1 text-[9px] font-semibold leading-[15px] text-white tnum"
+          class="absolute -right-2 -top-1 rounded-full bg-[#E5484D] px-1 text-2xs font-semibold leading-[15px] text-white tnum"
         >
           {{ item.badge }}
         </span>
       </span>
-      <span class="text-[11.5px] leading-none text-ink-800">{{ item.label }}</span>
+      <span class="text-xs leading-none text-ink-800">{{ item.label }}</span>
     </button>
   </section>
 </template>

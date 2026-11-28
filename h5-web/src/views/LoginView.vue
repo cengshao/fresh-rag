@@ -157,11 +157,11 @@ async function submit(): Promise<void> {
     </div>
 
     <div class="relative px-6 pt-12 text-white">
-      <p class="text-[11px] uppercase tracking-[0.3em] text-white/50">Freshman Check-in</p>
-      <h1 class="display mt-3 text-[28px] leading-tight transition-all duration-300">
+      <p class="text-xs uppercase tracking-[0.3em] text-white/50">Freshman Check-in</p>
+      <h1 class="display mt-3 text-3xl leading-tight transition-all duration-300">
         {{ selected?.name || '迎新多校平台' }}
       </h1>
-      <p class="mt-2 max-w-[17rem] text-[13px] leading-relaxed text-white/60">
+      <p class="mt-2 max-w-[17rem] text-sm leading-relaxed text-white/60">
         {{ profile?.welcome_text || '欢迎你，新同学。选择学校后登录，即可办理报到、查看校园地图并向 AI 助手提问。' }}
       </p>
       <div class="mt-4 flex items-center gap-2">
@@ -173,8 +173,8 @@ async function submit(): Promise<void> {
     <!-- 表单卡片 -->
     <div class="relative mt-[7vh] px-4 pb-10">
       <div class="card animate-fade-up p-5">
-        <h2 class="text-[16px] font-semibold text-ink-900">新生登录</h2>
-        <p class="mt-1 text-[12px] text-muted-500">先选择学校，再输入学号与初始密码（学号后 6 位 + Qm）</p>
+        <h2 class="text-lg font-semibold text-ink-900">新生登录</h2>
+        <p class="mt-1 text-xs text-muted-500">先选择学校，再输入学号与初始密码（学号后 6 位 + Qm）</p>
 
         <!-- 学校选择 -->
         <button
@@ -184,7 +184,7 @@ async function submit(): Promise<void> {
         >
           <span
             v-if="selected"
-            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[12px] font-semibold text-white"
+            class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-semibold text-white"
             :style="{ background: themeColor }"
           >
             {{ selected.short_name?.slice(0, 1) || selected.name.slice(0, 1) }}
@@ -193,7 +193,7 @@ async function submit(): Promise<void> {
             <SchoolIcon class="h-4 w-4" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-[13.5px] font-medium" :class="selected ? 'text-ink-900' : 'text-brand-600'">
+            <span class="block truncate text-sm font-medium" :class="selected ? 'text-ink-900' : 'text-brand-600'">
               {{ selected?.name || '请选择学校' }}
             </span>
             <span class="mt-0.5 block truncate text-xs text-muted-500">
@@ -205,14 +205,14 @@ async function submit(): Promise<void> {
 
         <p
           v-if="changedNotice"
-          class="mt-4 rounded-xl border border-teal-100 bg-teal-50 px-3.5 py-2.5 text-[12px] text-teal-700"
+          class="mt-4 rounded-xl border border-teal-100 bg-teal-50 px-3.5 py-2.5 text-xs text-teal-700"
         >
           密码已修改，请使用新密码登录。
         </p>
 
         <form class="mt-4 space-y-3.5" @submit.prevent="submit">
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">学号</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">学号</span>
             <div class="relative">
               <IdCard class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-400" />
               <input
@@ -227,13 +227,13 @@ async function submit(): Promise<void> {
                 @input="clearError('studentNo')"
               />
             </div>
-            <span v-if="fieldErrors.studentNo" class="mt-1 block text-[11px] text-red-500">
+            <span v-if="fieldErrors.studentNo" class="mt-1 block text-xs text-red-500">
               {{ fieldErrors.studentNo }}
             </span>
           </label>
 
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">密码</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">密码</span>
             <div class="relative">
               <LockKeyhole class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-400" />
               <input
@@ -255,14 +255,14 @@ async function submit(): Promise<void> {
                 <component :is="showPwd ? EyeOff : Eye" class="h-[18px] w-[18px]" />
               </button>
             </div>
-            <span v-if="fieldErrors.password" class="mt-1 block text-[11px] text-red-500">
+            <span v-if="fieldErrors.password" class="mt-1 block text-xs text-red-500">
               {{ fieldErrors.password }}
             </span>
           </label>
 
           <label class="flex items-start gap-2 pt-0.5">
             <input v-model="consent" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-line text-brand-500" @change="clearError('consent')" />
-            <span class="text-[11px] leading-relaxed text-muted-500">
+            <span class="text-xs leading-relaxed text-muted-500">
               我已阅读并同意
               <button type="button" class="text-brand-600 underline" @click="consentOpen = true">
                 《个人信息处理告知》
@@ -271,14 +271,14 @@ async function submit(): Promise<void> {
               ，同意学校为办理报到采集身份证号、联系方式等必要信息。
             </span>
           </label>
-          <p v-if="fieldErrors.consent" class="-mt-1 text-[11px] text-red-500">{{ fieldErrors.consent }}</p>
+          <p v-if="fieldErrors.consent" class="-mt-1 text-xs text-red-500">{{ fieldErrors.consent }}</p>
 
           <div v-if="error" class="rounded-lg bg-red-50 px-3 py-2">
-            <p class="text-[12px] leading-relaxed text-red-600">{{ error }}</p>
+            <p class="text-xs leading-relaxed text-red-600">{{ error }}</p>
             <button
               v-if="error.includes('学校')"
               type="button"
-              class="mt-1 text-[11.5px] font-medium text-brand-600 underline"
+              class="mt-1 text-xs font-medium text-brand-600 underline"
               @click="pickerOpen = true"
             >
               重新选择学校
@@ -299,15 +299,15 @@ async function submit(): Promise<void> {
           信息仅用于迎新业务，全程加密存储
         </div>
 
-        <p class="mt-3 text-center text-[11.5px] text-muted-500">
+        <p class="mt-3 text-center text-xs text-muted-500">
           第一次使用？
           <RouterLink class="font-medium text-brand-600 underline" to="/activate">用学号激活账号</RouterLink>
         </p>
       </div>
 
       <div class="mt-4 rounded-2xl bg-white/70 px-4 py-3 backdrop-blur">
-        <p class="text-[11px] font-medium text-ink-800">遇到问题？</p>
-        <p class="mt-0.5 text-[11px] leading-relaxed text-muted-500">
+        <p class="text-xs font-medium text-ink-800">遇到问题？</p>
+        <p class="mt-0.5 text-xs leading-relaxed text-muted-500">
           拨打迎新热线
           <span class="num text-brand-600">{{ profile?.hotline || '学校总机' }}</span>，
           或到校内新生接待点现场咨询。
@@ -336,10 +336,10 @@ async function submit(): Promise<void> {
         <section class="flex max-h-[86vh] w-full flex-col rounded-t-[24px] bg-white">
           <header class="flex items-start justify-between border-b border-paper-line/70 px-5 py-4">
             <div>
-              <h2 class="text-[15px] font-semibold text-ink-900">
+              <h2 class="text-base font-semibold text-ink-900">
                 {{ consentDoc?.title || '个人信息处理告知' }}
               </h2>
-              <p class="num mt-0.5 text-[11.5px] text-muted-500">
+              <p class="num mt-0.5 text-xs text-muted-500">
                 版本 {{ consentDoc?.version || '—' }} · 更新于 {{ consentDoc?.updated_at || '—' }}
               </p>
             </div>
@@ -351,15 +351,15 @@ async function submit(): Promise<void> {
           <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             <template v-for="(block, i) in consentBlocks" :key="i">
               <p v-if="block.kind === 'gap'" class="h-2" />
-              <h3 v-else-if="block.kind === 'h1'" class="mb-2 text-[15px] font-semibold text-ink-900">
+              <h3 v-else-if="block.kind === 'h1'" class="mb-2 text-base font-semibold text-ink-900">
                 {{ block.text }}
               </h3>
-              <h4 v-else-if="block.kind === 'h2'" class="mb-1.5 mt-3 text-[13px] font-semibold text-ink-900">
+              <h4 v-else-if="block.kind === 'h2'" class="mb-1.5 mt-3 text-sm font-semibold text-ink-900">
                 {{ block.text }}
               </h4>
-              <p v-else class="mb-1.5 text-[12px] leading-relaxed text-muted-600">{{ block.text }}</p>
+              <p v-else class="mb-1.5 text-xs leading-relaxed text-muted-600">{{ block.text }}</p>
             </template>
-            <p v-if="!consentBlocks.length" class="py-10 text-center text-[12px] text-muted-400">
+            <p v-if="!consentBlocks.length" class="py-10 text-center text-xs text-muted-400">
               告知内容加载中，请稍后重试
             </p>
           </div>

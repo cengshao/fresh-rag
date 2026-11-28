@@ -42,6 +42,21 @@ export default {
           700: '#334151',
         },
       },
+      /**
+       * 字号档位：与 h5-web 共用同一套刻度，改一边必须同步另一边。
+       * 2xs 11 / xs 12 / sm 13 / base 15 / lg 17 / xl 20 / 2xl 24 / 3xl 28
+       * 后台文本密集，只用 xs / sm / base 三档，lg 以上留给页标题与统计数字。
+       */
+      fontSize: {
+        '2xs': ['11px', { lineHeight: '1.3' }],
+        xs: ['12px', { lineHeight: '1.5' }],
+        sm: ['13px', { lineHeight: '1.45' }],
+        base: ['15px', { lineHeight: '1.45' }],
+        lg: ['17px', { lineHeight: '1.4' }],
+        xl: ['20px', { lineHeight: '1.35' }],
+        '2xl': ['24px', { lineHeight: '1.3' }],
+        '3xl': ['28px', { lineHeight: '1.25' }],
+      },
       fontFamily: {
         sans: ['"PingFang SC"', '"Microsoft YaHei"', '"Noto Sans SC"', 'system-ui', 'sans-serif'],
         display: ['"Songti SC"', '"Noto Serif SC"', '"Source Han Serif SC"', 'Georgia', 'serif'],

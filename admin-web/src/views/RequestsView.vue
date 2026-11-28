@@ -180,7 +180,7 @@ onMounted(load)
       <button
         v-for="t in TABS"
         :key="t.key"
-        class="rounded-lg border px-3 py-1.5 text-[12px] transition"
+        class="rounded-lg border px-3 py-1.5 text-xs transition"
         :class="tab === t.key ? 'border-brand-300 bg-brand-50 text-brand-600' : 'border-paper-line bg-white text-slateish-500'"
         @click="tab = t.key; resetAndLoad()"
       >
@@ -191,13 +191,13 @@ onMounted(load)
         <button
           v-for="s in ['pending', 'approved', 'rejected', '']"
           :key="s"
-          class="rounded-lg px-2.5 py-1 text-[11.5px]"
+          class="rounded-lg px-2.5 py-1 text-xs"
           :class="statusFilter === s ? 'bg-ink-900 text-white' : 'text-slateish-500'"
           @click="statusFilter = s; resetAndLoad()"
         >
           {{ s ? STATUS_LABEL[s] : '全部' }}
         </button>
-        <span v-if="pendingCount" class="tag bg-amber-50 text-[10px] text-amber-700">{{ pendingCount }} 待处理</span>
+        <span v-if="pendingCount" class="tag bg-amber-50 text-xs text-amber-700">{{ pendingCount }} 待处理</span>
       </template>
     </div>
 
@@ -205,7 +205,7 @@ onMounted(load)
     <div v-if="tab === 'requests'" class="card overflow-hidden">
       <table class="w-full text-left">
         <thead>
-          <tr class="border-b border-paper-line/70 text-[11px] uppercase tracking-wider text-slateish-400">
+          <tr class="border-b border-paper-line/70 text-xs uppercase tracking-wider text-slateish-400">
             <th class="px-5 py-2.5 font-medium">新生</th>
             <th class="px-3 py-2.5 font-medium">类型</th>
             <th class="px-3 py-2.5 font-medium">申请内容</th>
@@ -217,24 +217,24 @@ onMounted(load)
         <tbody>
           <tr v-for="item in list" :key="item.id" class="border-b border-paper-line/50 last:border-0">
             <td class="px-5 py-3">
-              <p class="text-[12.5px] text-ink-900">{{ item.student_name }}</p>
+              <p class="text-sm text-ink-900">{{ item.student_name }}</p>
               <p class="num text-xs text-slateish-500">{{ item.student_no }} · {{ item.department_name }}</p>
             </td>
             <td class="px-3 py-3">
-              <span class="tag bg-brand-50 text-[10px] text-brand-600">{{ item.type_label }}</span>
+              <span class="tag bg-brand-50 text-xs text-brand-600">{{ item.type_label }}</span>
             </td>
             <td class="max-w-[260px] px-3 py-3">
-              <p class="truncate text-[11.5px] text-slateish-500">
+              <p class="truncate text-xs text-slateish-500">
                 {{ Object.entries(item.form_data || {}).map(([k, v]) => `${k}: ${v}`).join(' · ') || '未填写' }}
               </p>
-              <p v-if="item.review_comment" class="mt-0.5 truncate text-[10.5px] text-amber-600">
+              <p v-if="item.review_comment" class="mt-0.5 truncate text-xs text-amber-600">
                 审核意见：{{ item.review_comment }}
               </p>
             </td>
-            <td class="num px-3 py-3 text-[11.5px] text-slateish-500">{{ fmt(item.created_at) }}</td>
+            <td class="num px-3 py-3 text-xs text-slateish-500">{{ fmt(item.created_at) }}</td>
             <td class="px-3 py-3">
               <span
-                class="tag text-[10px]"
+                class="tag text-xs"
                 :class="item.status === 'approved' ? 'bg-teal-50 text-teal-700' : item.status === 'rejected' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'"
               >
                 {{ STATUS_LABEL[item.status] }}
@@ -242,10 +242,10 @@ onMounted(load)
             </td>
             <td class="px-5 py-3 text-right">
               <div v-if="item.status === 'pending'" class="flex justify-end gap-1.5">
-                <button v-if="canReview" class="btn-outline !px-2 !py-1 text-[11px]" :disabled="acting === item.id" @click="review(item, 'approved')">
+                <button v-if="canReview" class="btn-outline !px-2 !py-1 text-xs" :disabled="acting === item.id" @click="review(item, 'approved')">
                   <Check class="h-3 w-3" /> 通过
                 </button>
-                <button v-if="canReview" class="btn-ghost !px-2 !py-1 text-[11px] text-red-600" :disabled="acting === item.id" @click="review(item, 'rejected')">
+                <button v-if="canReview" class="btn-ghost !px-2 !py-1 text-xs text-red-600" :disabled="acting === item.id" @click="review(item, 'rejected')">
                   <X class="h-3 w-3" /> 退回
                 </button>
               </div>
@@ -253,19 +253,19 @@ onMounted(load)
             </td>
           </tr>
           <tr v-if="loadError">
-            <td colspan="6" class="px-5 py-14 text-center text-[12px] text-slateish-500">
+            <td colspan="6" class="px-5 py-14 text-center text-xs text-slateish-500">
               加载申请失败，<button class="text-brand-600 underline" @click="resetAndLoad">点击重试</button>
             </td>
           </tr>
           <tr v-else-if="!list.length">
-            <td colspan="6" class="px-5 py-14 text-center text-[12px] text-slateish-400">
+            <td colspan="6" class="px-5 py-14 text-center text-xs text-slateish-400">
               暂无{{ statusFilter ? STATUS_LABEL[statusFilter] : '' }}申请
             </td>
           </tr>
         </tbody>
       </table>
       <div v-if="list.length < total" class="border-t border-paper-line px-5 py-3 text-center">
-        <button class="btn-outline !px-3 !py-1.5 text-[12px]" :disabled="loadingMore" @click="loadMore">
+        <button class="btn-outline !px-3 !py-1.5 text-xs" :disabled="loadingMore" @click="loadMore">
           {{ loadingMore ? '加载中…' : `加载更多（已显示 ${list.length}/${total}）` }}
         </button>
       </div>
@@ -276,21 +276,21 @@ onMounted(load)
       <div class="grid gap-4 sm:grid-cols-3">
         <div class="card p-4">
           <p class="text-xs text-slateish-500">登记行程</p>
-          <p class="num mt-1 text-[24px] font-semibold text-ink-900">{{ arrivals?.total ?? 0 }} 人</p>
+          <p class="num mt-1 text-2xl font-semibold text-ink-900">{{ arrivals?.total ?? 0 }} 人</p>
         </div>
         <div class="card p-4">
           <p class="text-xs text-slateish-500">需要接站</p>
-          <p class="num mt-1 text-[24px] font-semibold text-brand-600">{{ arrivals?.pickup_count ?? 0 }} 人</p>
+          <p class="num mt-1 text-2xl font-semibold text-brand-600">{{ arrivals?.pickup_count ?? 0 }} 人</p>
         </div>
         <div class="card p-4">
           <p class="text-xs text-slateish-500">随行家属</p>
-          <p class="num mt-1 text-[24px] font-semibold text-teal-600">{{ arrivals?.companions ?? 0 }} 人</p>
+          <p class="num mt-1 text-2xl font-semibold text-teal-600">{{ arrivals?.companions ?? 0 }} 人</p>
         </div>
       </div>
       <div class="card overflow-hidden">
         <table class="w-full text-left">
           <thead>
-            <tr class="border-b border-paper-line/70 text-[11px] uppercase tracking-wider text-slateish-400">
+            <tr class="border-b border-paper-line/70 text-xs uppercase tracking-wider text-slateish-400">
               <th class="px-5 py-2.5 font-medium">新生</th>
               <th class="px-3 py-2.5 font-medium">到站时间</th>
               <th class="px-3 py-2.5 font-medium">车次 / 站点</th>
@@ -301,23 +301,23 @@ onMounted(load)
           <tbody>
             <tr v-for="a in arrivals?.items || []" :key="a.id" class="border-b border-paper-line/50 last:border-0">
               <td class="px-5 py-3">
-                <p class="text-[12.5px] text-ink-900">{{ a.student_name }}</p>
+                <p class="text-sm text-ink-900">{{ a.student_name }}</p>
                 <p class="num text-xs text-slateish-500">{{ a.student_no }} · {{ a.phone || '无手机号' }}</p>
               </td>
-              <td class="num px-3 py-3 text-[11.5px] text-slateish-500">{{ a.arrive_at ? fmt(a.arrive_at) : '未填写' }}</td>
-              <td class="px-3 py-3 text-[11.5px] text-slateish-500">
+              <td class="num px-3 py-3 text-xs text-slateish-500">{{ a.arrive_at ? fmt(a.arrive_at) : '未填写' }}</td>
+              <td class="px-3 py-3 text-xs text-slateish-500">
                 <span class="mr-1 inline-flex items-center gap-1 text-brand-600"><Train class="h-3 w-3" />{{ a.transport_no || a.transport_type }}</span>
                 {{ a.station }}
               </td>
-              <td class="num px-3 py-3 text-right text-[11.5px]">{{ a.companions }}</td>
+              <td class="num px-3 py-3 text-right text-xs">{{ a.companions }}</td>
               <td class="px-5 py-3 text-right">
-                <span class="tag text-[10px]" :class="a.need_pickup ? 'bg-brand-50 text-brand-600' : 'bg-paper-soft text-slateish-400'">
+                <span class="tag text-xs" :class="a.need_pickup ? 'bg-brand-50 text-brand-600' : 'bg-paper-soft text-slateish-400'">
                   {{ a.need_pickup ? '需要' : '不需要' }}
                 </span>
               </td>
             </tr>
             <tr v-if="!arrivals?.items.length">
-              <td colspan="5" class="px-5 py-14 text-center text-[12px] text-slateish-400">还没有新生登记行程</td>
+              <td colspan="5" class="px-5 py-14 text-center text-xs text-slateish-400">还没有新生登记行程</td>
             </tr>
           </tbody>
         </table>
@@ -327,17 +327,17 @@ onMounted(load)
     <!-- 物资 -->
     <div v-else class="grid gap-4 lg:grid-cols-[320px_1fr]">
       <section class="card p-5">
-        <h2 class="text-[14px] font-semibold text-ink-900">尺码分布</h2>
+        <h2 class="text-base font-semibold text-ink-900">尺码分布</h2>
         <p class="mt-0.5 text-xs text-slateish-500">共 {{ supplies?.total_items ?? 0 }} 件，用于采购</p>
         <div class="mt-4 space-y-2">
           <div v-for="(count, size) in supplies?.by_size || {}" :key="size" class="flex items-center gap-2">
-            <span class="w-10 text-[12px] text-ink-800">{{ size }}</span>
+            <span class="w-10 text-xs text-ink-800">{{ size }}</span>
             <div class="h-2 flex-1 overflow-hidden rounded-full bg-ink-900/[0.05]">
               <div class="h-full rounded-full bg-brand-500" :style="{ width: `${(count / Math.max(1, supplies?.total_items || 1)) * 100}%` }" />
             </div>
-            <span class="num w-8 text-right text-[11.5px] text-slateish-500">{{ count }}</span>
+            <span class="num w-8 text-right text-xs text-slateish-500">{{ count }}</span>
           </div>
-          <p v-if="!Object.keys(supplies?.by_size || {}).length" class="py-6 text-center text-[12px] text-slateish-400">
+          <p v-if="!Object.keys(supplies?.by_size || {}).length" class="py-6 text-center text-xs text-slateish-400">
             暂无登记
           </p>
         </div>
@@ -345,11 +345,11 @@ onMounted(load)
 
       <section class="card overflow-hidden">
         <div class="border-b border-paper-line/70 px-5 py-3.5">
-          <h2 class="text-[14px] font-semibold text-ink-900">按院系统计</h2>
+          <h2 class="text-base font-semibold text-ink-900">按院系统计</h2>
         </div>
         <table class="w-full text-left">
           <thead>
-            <tr class="border-b border-paper-line/60 text-[11px] uppercase tracking-wider text-slateish-400">
+            <tr class="border-b border-paper-line/60 text-xs uppercase tracking-wider text-slateish-400">
               <th class="px-5 py-2 font-medium">院系</th>
               <th class="px-3 py-2 font-medium">尺码明细</th>
               <th class="px-5 py-2 text-right font-medium">合计</th>
@@ -357,14 +357,14 @@ onMounted(load)
           </thead>
           <tbody>
             <tr v-for="d in supplies?.by_department || []" :key="d.department" class="border-b border-paper-line/50 last:border-0">
-              <td class="px-5 py-2.5 text-[12.5px] text-ink-900">{{ d.department }}</td>
-              <td class="px-3 py-2.5 text-[11.5px] text-slateish-500">
+              <td class="px-5 py-2.5 text-sm text-ink-900">{{ d.department }}</td>
+              <td class="px-3 py-2.5 text-xs text-slateish-500">
                 {{ Object.entries(d.sizes).map(([k, v]) => `${k}×${v}`).join('、') }}
               </td>
-              <td class="num px-5 py-2.5 text-right text-[12.5px]">{{ d.total }}</td>
+              <td class="num px-5 py-2.5 text-right text-sm">{{ d.total }}</td>
             </tr>
             <tr v-if="!supplies?.by_department.length">
-              <td colspan="3" class="px-5 py-14 text-center text-[12px] text-slateish-400">暂无物资登记</td>
+              <td colspan="3" class="px-5 py-14 text-center text-xs text-slateish-400">暂无物资登记</td>
             </tr>
           </tbody>
         </table>

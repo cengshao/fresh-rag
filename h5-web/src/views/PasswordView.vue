@@ -59,19 +59,19 @@ async function submit(): Promise<void> {
           <KeyRound class="h-4 w-4" />
         </span>
         <div>
-          <p class="text-[11px] uppercase tracking-[0.2em] text-muted-400">Security</p>
-          <h1 class="text-[17px] font-semibold text-ink-900">设置新密码</h1>
+          <p class="text-xs uppercase tracking-[0.2em] text-muted-400">Security</p>
+          <h1 class="text-lg font-semibold text-ink-900">设置新密码</h1>
         </div>
       </div>
 
       <div class="card p-5">
-        <p v-if="isFirst" class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-700">
+        <p v-if="isFirst" class="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700">
           你的账号仍在使用初始密码（学号后 6 位 + Qm）。为保护个人信息，请先设置新密码后再办理报到。
         </p>
 
         <form class="space-y-3.5" @submit.prevent="submit">
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">当前密码</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">当前密码</span>
             <div class="relative">
               <input
                 v-model="oldPassword"
@@ -92,7 +92,7 @@ async function submit(): Promise<void> {
           </label>
 
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">新密码</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">新密码</span>
             <input
               v-model="newPassword"
               :type="show ? 'text' : 'password'"
@@ -104,7 +104,7 @@ async function submit(): Promise<void> {
           </label>
 
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">确认新密码</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">确认新密码</span>
             <input
               v-model="confirm"
               :type="show ? 'text' : 'password'"
@@ -119,7 +119,7 @@ async function submit(): Promise<void> {
             <li
               v-for="r in rules"
               :key="r.label"
-              class="flex items-center gap-1.5 text-[11.5px]"
+              class="flex items-center gap-1.5 text-xs"
               :class="r.ok ? 'text-teal-700' : 'text-muted-400'"
             >
               <Check class="h-3 w-3" :class="r.ok ? 'opacity-100' : 'opacity-30'" />
@@ -127,7 +127,7 @@ async function submit(): Promise<void> {
             </li>
           </ul>
 
-          <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-600">{{ error }}</p>
+          <p v-if="error" class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{{ error }}</p>
 
           <button type="submit" class="btn-primary" :disabled="loading || !canSubmit">
             {{ loading ? '提交中…' : '保存并重新登录' }}

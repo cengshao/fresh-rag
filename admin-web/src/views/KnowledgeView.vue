@@ -298,7 +298,7 @@ onMounted(load)
         <section class="card overflow-hidden">
           <header class="flex items-center justify-between border-b border-paper-line px-5 py-3.5">
             <div>
-              <h3 class="text-[15px] font-semibold text-ink-900">知识文档</h3>
+              <h3 class="text-base font-semibold text-ink-900">知识文档</h3>
               <p class="mt-0.5 text-xs text-slateish-500">支持 PDF / Word / Excel / Markdown / HTML</p>
             </div>
             <div class="flex items-center gap-2">
@@ -324,7 +324,7 @@ onMounted(load)
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <FileText class="h-3.5 w-3.5 shrink-0 text-slateish-400" />
-                    <p class="truncate text-[13px] font-medium text-ink-900">{{ doc.title }}</p>
+                    <p class="truncate text-sm font-medium text-ink-900">{{ doc.title }}</p>
                     <UiBadge :tone="DOC_STATUS[doc.status]?.tone || 'slate'" dot>
                       {{ DOC_STATUS[doc.status]?.label || doc.status }}
                     </UiBadge>
@@ -339,7 +339,7 @@ onMounted(load)
                     </span>
                     <span v-if="doc.indexed_at">索引于 {{ formatDateTime(doc.indexed_at) }}</span>
                   </p>
-                  <p v-if="doc.status === 'failed'" class="mt-1 flex items-start gap-1 text-[11px] leading-relaxed text-red-500">
+                  <p v-if="doc.status === 'failed'" class="mt-1 flex items-start gap-1 text-xs leading-relaxed text-red-500">
                     <CircleAlert class="mt-0.5 h-3 w-3 shrink-0" />
                     处理失败：{{ truncate(doc.error_message, 100) }}。可重新上传或点右侧按钮重建索引。
                   </p>
@@ -378,7 +378,7 @@ onMounted(load)
               <BookOpen class="h-5 w-5 text-brand-500" />
             </div>
             <p class="mt-3 text-sm font-medium text-ink-900">知识库还是空的</p>
-            <p class="mt-1 max-w-sm text-[12px] leading-relaxed text-slateish-500">
+            <p class="mt-1 max-w-sm text-xs leading-relaxed text-slateish-500">
               上传《新生报到手册》《校园交通指南》等官方文档，AI 助手就能基于这些内容回答新生提问。
             </p>
             <UiButton v-if="canWrite" size="sm" class="mt-3" @click="uploadOpen = true">上传第一份文档</UiButton>
@@ -389,7 +389,7 @@ onMounted(load)
         <section class="card flex flex-col overflow-hidden">
           <header class="flex items-center justify-between border-b border-paper-line px-5 py-3.5">
             <div>
-              <h3 class="flex items-center gap-1.5 text-[15px] font-semibold text-ink-900">
+              <h3 class="flex items-center gap-1.5 text-base font-semibold text-ink-900">
                 <Sparkles class="h-4 w-4 text-brand-500" />
                 问答测试台
               </h3>
@@ -399,7 +399,7 @@ onMounted(load)
             </div>
             <button
               v-if="showAdvanced"
-              class="rounded-md border px-2 py-1 text-[11px] transition"
+              class="rounded-md border px-2 py-1 text-xs transition"
               :class="showHits ? 'border-brand-200 bg-brand-50 text-brand-600' : 'border-paper-line text-slateish-500'"
               @click="toggleHits"
             >
@@ -419,20 +419,20 @@ onMounted(load)
               </button>
             </div>
 
-            <div v-if="asking" class="flex items-center gap-2 py-6 text-[12px] text-slateish-400">
+            <div v-if="asking" class="flex items-center gap-2 py-6 text-xs text-slateish-400">
               <Loader2 class="h-3.5 w-3.5 animate-spin" />
               正在检索并生成回答…
             </div>
 
             <div v-else-if="result" class="animate-fade-up space-y-3">
               <div class="rounded-xl rounded-tl-sm border border-paper-line bg-paper-soft/70 px-3.5 py-3">
-                <p class="whitespace-pre-wrap text-[13px] leading-relaxed text-ink-800">{{ result.answer }}</p>
+                <p class="whitespace-pre-wrap text-sm leading-relaxed text-ink-800">{{ result.answer }}</p>
               </div>
 
               <div v-if="result.citations.length" class="rounded-xl border border-brand-100 bg-brand-50/40 px-3.5 py-2.5">
-                <p class="mb-1.5 text-[11px] font-medium text-brand-700">引用来源</p>
+                <p class="mb-1.5 text-xs font-medium text-brand-700">引用来源</p>
                 <ul class="space-y-1">
-                  <li v-for="c in result.citations" :key="c.index" class="text-[11px] leading-relaxed text-slateish-600">
+                  <li v-for="c in result.citations" :key="c.index" class="text-xs leading-relaxed text-slateish-600">
                     <span class="num font-semibold text-brand-600">[{{ c.index }}]</span>
                     《{{ c.document_title }}》<span v-if="c.page_no">第 {{ c.page_no }} 页</span>
                     — {{ truncate(c.snippet, 60) }}
@@ -441,9 +441,9 @@ onMounted(load)
               </div>
 
               <div v-if="result.suggestions.length" class="rounded-xl border border-amber-100 bg-amber-50/50 px-3.5 py-2.5">
-                <p class="mb-1 text-[11px] font-medium text-amber-700">没有找到相关资料，可以展示相关常见问题</p>
+                <p class="mb-1 text-xs font-medium text-amber-700">没有找到相关资料，可以展示相关常见问题</p>
                 <ul class="space-y-0.5">
-                  <li v-for="s in result.suggestions" :key="s.id" class="text-[11px] text-slateish-600">· {{ s.question }}</li>
+                  <li v-for="s in result.suggestions" :key="s.id" class="text-xs text-slateish-600">· {{ s.question }}</li>
                 </ul>
               </div>
 
@@ -455,7 +455,7 @@ onMounted(load)
               </div>
 
               <div v-if="showHits" class="space-y-1.5">
-                <p class="text-[11px] font-medium text-ink-800">匹配到的资料（按相关度排序）</p>
+                <p class="text-xs font-medium text-ink-800">匹配到的资料（按相关度排序）</p>
                 <div v-if="hitLoading" class="skeleton h-16 w-full" />
                 <template v-else>
                   <div
@@ -464,19 +464,19 @@ onMounted(load)
                     class="rounded-lg border border-paper-line p-2.5"
                   >
                     <div class="flex items-center justify-between gap-2">
-                      <p class="truncate text-[11px] font-medium text-ink-800">
+                      <p class="truncate text-xs font-medium text-ink-800">
                         [{{ i + 1 }}] {{ h.document_title }}
                         <span v-if="h.heading" class="text-slateish-400">· {{ truncate(h.heading, 18) }}</span>
                       </p>
-                      <span class="num shrink-0 text-[10px] text-brand-600">{{ h.rerank_score.toFixed(3) }}</span>
+                      <span class="num shrink-0 text-xs text-brand-600">{{ h.rerank_score.toFixed(3) }}</span>
                     </div>
-                    <p class="mt-1 text-[11px] leading-relaxed text-slateish-500">{{ truncate(h.content, 100) }}</p>
+                    <p class="mt-1 text-xs leading-relaxed text-slateish-500">{{ truncate(h.content, 100) }}</p>
                   </div>
                 </template>
               </div>
             </div>
 
-            <div v-else class="py-8 text-center text-[12px] leading-relaxed text-slateish-400">
+            <div v-else class="py-8 text-center text-xs leading-relaxed text-slateish-400">
               输入问题后点击发送，可查看回答与引用来源。<br />
               建议先用「报到需要带哪些材料」测试资料是否已经可用。
             </div>
@@ -505,22 +505,22 @@ onMounted(load)
     <UiModal v-model="uploadOpen" title="上传知识文档" subtitle="上传后系统会自动整理成可用于问答的资料" width="md">
       <div class="space-y-4">
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">选择文件</span>
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">选择文件</span>
           <input
             type="file"
             accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.html,.htm"
-            class="field cursor-pointer py-2 text-[12px] file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-[12px] file:text-brand-600"
+            class="field cursor-pointer py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-xs file:text-brand-600"
             @change="pickFile"
           />
           <span class="mt-1 block text-xs text-slateish-500">单文件不超过 30MB，扫描件请先做 OCR</span>
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">文档标题</span>
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">文档标题</span>
           <input v-model="uploadTitle" class="field" maxlength="80" placeholder="如：2027 级新生报到手册" />
-          <span class="mt-1 block text-right text-[10.5px] text-slateish-400">{{ uploadTitle.length }}/80</span>
+          <span class="mt-1 block text-right text-xs text-slateish-400">{{ uploadTitle.length }}/80</span>
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[13px] font-medium text-ink-800">分类</span>
+          <span class="mb-1.5 block text-sm font-medium text-ink-800">分类</span>
           <select v-model="uploadCategory" class="field cursor-pointer">
             <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
           </select>
@@ -546,15 +546,15 @@ onMounted(load)
       <div v-else class="max-h-[60vh] space-y-2 overflow-y-auto">
         <div v-for="c in chunks" :key="c.id" class="rounded-lg border border-paper-line p-3">
           <div class="flex items-center justify-between">
-            <p class="text-[11px] font-medium text-brand-600">
+            <p class="text-xs font-medium text-brand-600">
               #{{ c.chunk_index + 1 }}
               <span v-if="c.heading" class="ml-1 text-slateish-400">{{ c.heading }}</span>
             </p>
             <span class="num text-xs text-slateish-500">{{ c.tokens }} tokens</span>
           </div>
-          <p class="mt-1.5 whitespace-pre-wrap text-[12px] leading-relaxed text-slateish-600">{{ c.content }}</p>
+          <p class="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-slateish-600">{{ c.content }}</p>
         </div>
-        <p v-if="!chunks.length" class="py-8 text-center text-[12px] text-slateish-400">
+        <p v-if="!chunks.length" class="py-8 text-center text-xs text-slateish-400">
           还没有分段，请先重建索引
         </p>
       </div>

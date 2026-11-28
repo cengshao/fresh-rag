@@ -103,11 +103,11 @@ onMounted(load)
       <button class="rounded-lg p-1.5 text-muted-500 active:bg-ink-900/5" @click="router.back()">
         <ArrowLeft class="h-[18px] w-[18px]" />
       </button>
-      <h1 class="text-[16px] font-semibold text-ink-900">绿色通道申请</h1>
+      <h1 class="text-lg font-semibold text-ink-900">绿色通道申请</h1>
     </header>
 
     <div class="px-4 pt-3">
-      <p class="rounded-xl bg-teal-50 px-3 py-2.5 text-[11.5px] leading-relaxed text-teal-700">
+      <p class="rounded-xl bg-teal-50 px-3 py-2.5 text-xs leading-relaxed text-teal-700">
         家庭经济困难新生可申请缓交学费与住宿费，先办理报到入学。审核通过后缴费环节自动解锁。
       </p>
 
@@ -115,31 +115,31 @@ onMounted(load)
       <section v-if="list.length" class="mt-3 space-y-2">
         <article v-for="item in list" :key="item.id" class="card p-3.5">
           <div class="flex items-center justify-between">
-            <p class="text-[12.5px] font-medium text-ink-900">{{ item.type_label }}</p>
-            <span class="tag text-[10px]" :class="STATUS_META[item.status]?.tone">
+            <p class="text-sm font-medium text-ink-900">{{ item.type_label }}</p>
+            <span class="tag text-xs" :class="STATUS_META[item.status]?.tone">
               <component :is="STATUS_META[item.status]?.icon || Clock3" class="mr-1 h-3 w-3" />
               {{ STATUS_META[item.status]?.label || item.status }}
             </span>
           </div>
-          <p class="mt-1 text-[11px] leading-relaxed text-muted-500">
+          <p class="mt-1 text-xs leading-relaxed text-muted-500">
             {{ Object.entries(item.form_data || {}).map(([k, v]) => `${k}：${v}`).join(' · ') }}
           </p>
-          <p v-if="item.review_comment" class="mt-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-[10.5px] text-amber-700">
+          <p v-if="item.review_comment" class="mt-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-700">
             {{ item.reviewer_name || '审核人' }}：{{ item.review_comment }}
           </p>
         </article>
       </section>
 
       <div class="card mt-3 space-y-3.5 p-4">
-        <h2 class="text-[13px] font-semibold text-ink-900">填写申请</h2>
+        <h2 class="text-sm font-semibold text-ink-900">填写申请</h2>
         <label class="block">
-          <span class="mb-1.5 block text-[12px] font-medium text-ink-800">困难类型</span>
+          <span class="mb-1.5 block text-xs font-medium text-ink-800">困难类型</span>
           <select v-model="form.difficulty_type" class="field">
             <option v-for="d in DIFFICULTIES" :key="d" :value="d">{{ d }}</option>
           </select>
         </label>
         <label class="block">
-          <span class="mb-1.5 block text-[12px] font-medium text-ink-800">情况说明</span>
+          <span class="mb-1.5 block text-xs font-medium text-ink-800">情况说明</span>
           <textarea
             v-model="form.reason"
             rows="3"
@@ -150,7 +150,7 @@ onMounted(load)
             placeholder="简要说明家庭经济状况，例如主要收入来源、劳动力情况（至少 10 个字）"
             @input="clearError('reason')"
           />
-          <span class="mt-1 flex items-start justify-between text-[10.5px]">
+          <span class="mt-1 flex items-start justify-between text-xs">
             <span v-if="fieldErrors.reason" class="text-red-500">{{ fieldErrors.reason }}</span>
             <span v-else class="text-muted-400">至少 10 个字，最多 500 字</span>
             <span class="num shrink-0 text-muted-400">{{ form.reason.length }}/500</span>
@@ -158,7 +158,7 @@ onMounted(load)
         </label>
         <div class="grid grid-cols-2 gap-3">
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">缓交金额（元）</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">缓交金额（元）</span>
             <input
               v-model="form.amount"
               inputmode="decimal"
@@ -168,10 +168,10 @@ onMounted(load)
               placeholder="如 6800"
               @input="clearError('amount')"
             />
-            <span v-if="fieldErrors.amount" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.amount }}</span>
+            <span v-if="fieldErrors.amount" class="mt-1 block text-xs text-red-500">{{ fieldErrors.amount }}</span>
           </label>
           <label class="block">
-            <span class="mb-1.5 block text-[12px] font-medium text-ink-800">联系电话</span>
+            <span class="mb-1.5 block text-xs font-medium text-ink-800">联系电话</span>
             <input
               v-model="form.contact"
               inputmode="tel"
@@ -182,11 +182,11 @@ onMounted(load)
               placeholder="本人 11 位手机号"
               @input="form.contact = toMobileDigits(($event.target as HTMLInputElement).value); clearError('contact')"
             />
-            <span v-if="fieldErrors.contact" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.contact }}</span>
+            <span v-if="fieldErrors.contact" class="mt-1 block text-xs text-red-500">{{ fieldErrors.contact }}</span>
           </label>
         </div>
         <label class="block">
-          <span class="mb-1.5 block text-[12px] font-medium text-ink-800">备注</span>
+          <span class="mb-1.5 block text-xs font-medium text-ink-800">备注</span>
           <input
             v-model="form.note"
             class="field"
@@ -195,13 +195,13 @@ onMounted(load)
             placeholder="已办理助学贷款等补充说明"
             @input="clearError('note')"
           />
-          <span v-if="fieldErrors.note" class="mt-1 block text-[11px] text-red-500">{{ fieldErrors.note }}</span>
+          <span v-if="fieldErrors.note" class="mt-1 block text-xs text-red-500">{{ fieldErrors.note }}</span>
         </label>
 
         <button class="btn-primary" :disabled="saving" @click="submit">
           {{ saving ? '提交中…' : '提交申请' }}
         </button>
-        <p class="text-center text-[11.5px] text-muted-500">
+        <p class="text-center text-xs text-muted-500">
           提交即表示同意学校为资助评审使用上述信息
         </p>
       </div>

@@ -115,7 +115,7 @@ onMounted(loadCounts)
           { key: 'faq', label: '常见问题', icon: MessageCircleQuestion },
         ]"
         :key="t.key"
-        class="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium transition"
+        class="flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium transition"
         :class="tab === t.key ? 'bg-brand-50 text-brand-600' : 'text-slateish-500 hover:text-ink-800'"
         @click="tab = t.key as 'notice' | 'faq'"
       >
@@ -163,7 +163,7 @@ onMounted(loadCounts)
       @changed="loadCounts"
     />
 
-    <div class="mt-4 rounded-xl border border-paper-line bg-white/70 px-4 py-3 text-[11px] leading-relaxed text-slateish-500">
+    <div class="mt-4 rounded-xl border border-paper-line bg-white/70 px-4 py-3 text-xs leading-relaxed text-slateish-500">
       提示：公告与 FAQ 的发布时间由系统在发布时自动记录；已发布公告修改后会立即在新端生效，无需重新发布。
       <span class="ml-1 text-slateish-400">最近更新：{{ formatDateTime(new Date().toISOString()) }}</span>
     </div>

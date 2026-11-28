@@ -14,9 +14,9 @@ withDefaults(
 )
 
 const sizeClass = {
-  sm: 'px-2.5 py-1.5 text-[13px] rounded-md gap-1',
+  sm: 'px-2.5 py-1.5 text-sm rounded-md gap-1',
   md: 'px-3.5 py-2 text-sm rounded-lg',
-  lg: 'px-5 py-2.5 text-[15px] rounded-xl',
+  lg: 'px-5 py-2.5 text-base rounded-xl',
 }
 
 const variantClass = {

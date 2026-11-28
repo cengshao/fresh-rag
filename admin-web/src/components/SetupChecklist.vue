@@ -85,8 +85,8 @@ onMounted(loadDepartments)
       <div class="flex items-center gap-2">
         <Rocket class="h-4 w-4 text-brand-500" />
         <div>
-          <h3 class="text-[14px] font-semibold text-ink-900">迎新手把手配置</h3>
-          <p class="text-[11.5px] text-slateish-500">
+          <h3 class="text-base font-semibold text-ink-900">迎新手把手配置</h3>
+          <p class="text-xs text-slateish-500">
             {{ allDone ? '5 项都已就绪，新生可以正常报到了' : `已完成 ${doneCount} / 5 步，按顺序做完即可开通报到` }}
           </p>
         </div>
@@ -98,7 +98,7 @@ onMounted(loadDepartments)
             :style="{ width: `${(doneCount / 5) * 100}%` }"
           />
         </div>
-        <button class="text-[11.5px] text-slateish-500 hover:text-brand-600" @click="collapsed = !collapsed">
+        <button class="text-xs text-slateish-500 hover:text-brand-600" @click="collapsed = !collapsed">
           {{ collapsed ? '展开' : '收起' }}
         </button>
       </div>
@@ -107,7 +107,7 @@ onMounted(loadDepartments)
     <ol v-if="!collapsed" class="grid grid-cols-1 divide-y divide-paper-line/70 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
       <li v-for="(item, index) in items" :key="item.key" class="px-4 py-3">
         <RouterLink :to="item.to" class="group block">
-          <p class="flex items-center gap-1.5 text-[12px] font-medium" :class="item.done ? 'text-slateish-500' : 'text-ink-900'">
+          <p class="flex items-center gap-1.5 text-xs font-medium" :class="item.done ? 'text-slateish-500' : 'text-ink-900'">
             <span
               class="grid h-4 w-4 shrink-0 place-items-center rounded-full"
               :class="item.done ? 'bg-teal-500 text-white' : 'border border-paper-line text-slateish-400'"
@@ -117,8 +117,8 @@ onMounted(loadDepartments)
             </span>
             {{ index + 1 }}. {{ item.label }}
           </p>
-          <p class="mt-1 text-[11px] leading-relaxed text-slateish-500">{{ item.hint }}</p>
-          <span v-if="!item.done" class="mt-1 inline-flex items-center gap-0.5 text-[11px] text-brand-600">
+          <p class="mt-1 text-xs leading-relaxed text-slateish-500">{{ item.hint }}</p>
+          <span v-if="!item.done" class="mt-1 inline-flex items-center gap-0.5 text-xs text-brand-600">
             去完成 <ArrowRight class="h-3 w-3" />
           </span>
         </RouterLink>

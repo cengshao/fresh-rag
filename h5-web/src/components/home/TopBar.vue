@@ -16,9 +16,9 @@ const router = useRouter()
   <header class="flex items-center gap-2 px-4 pb-1 pt-3">
     <MapPin class="h-[15px] w-[15px] shrink-0 text-brand-500 i-inline" :stroke-width="2.2" />
     <div class="min-w-0 flex-1">
-      <p class="truncate text-[13.5px] font-medium text-ink-900">
+      <p class="truncate text-sm font-medium text-ink-900">
         {{ schoolName }}
-        <span v-if="campusName" class="text-[11.5px] font-normal text-muted-400">· {{ campusName }}</span>
+        <span v-if="campusName" class="text-xs font-normal text-muted-400">· {{ campusName }}</span>
       </p>
     </div>
 
@@ -30,7 +30,7 @@ const router = useRouter()
       <Bell class="h-[17px] w-[17px]" :stroke-width="1.9" />
       <span
         v-if="unread"
-        class="absolute right-1.5 top-1.5 h-[15px] min-w-[15px] rounded-full bg-[#E5484D] px-[3px] text-center text-[9px] font-semibold leading-[15px] text-white tnum"
+        class="absolute right-1.5 top-1.5 h-[15px] min-w-[15px] rounded-full bg-[#E5484D] px-[3px] text-center text-2xs font-semibold leading-[15px] text-white tnum"
       >
         {{ unread > 99 ? '99+' : unread }}
       </span>

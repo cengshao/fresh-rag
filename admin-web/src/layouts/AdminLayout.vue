@@ -141,25 +141,25 @@ function pickCampus(id: string): void {
       <div class="grid-paper absolute inset-0 opacity-40" />
       <div class="relative flex items-center gap-2.5 px-5 py-5">
         <div class="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 shadow-glow">
-          <span class="font-display text-[15px] font-semibold text-white">迎</span>
+          <span class="font-display text-base font-semibold text-white">迎</span>
           <span class="absolute inset-0 rounded-xl ring-1 ring-white/25" />
         </div>
         <div v-if="!collapsed" class="min-w-0 animate-fade-in">
-          <p class="display truncate text-[15px] leading-tight text-white">迎新中枢</p>
-          <p class="truncate text-[10px] uppercase tracking-[0.22em] text-white/40">Freshman OS</p>
+          <p class="display truncate text-base leading-tight text-white">迎新中枢</p>
+          <p class="truncate text-xs uppercase tracking-[0.22em] text-white/40">Freshman OS</p>
         </div>
       </div>
 
       <nav class="relative flex-1 overflow-y-auto scrollbar-none px-2.5 pb-4">
         <div v-for="group in visibleGroups" :key="group.label" class="mb-4">
-          <p v-if="!collapsed" class="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/30">
+          <p v-if="!collapsed" class="mb-1.5 px-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-white/30">
             {{ group.label }}
           </p>
           <RouterLink
             v-for="item in group.items"
             :key="item.to"
             :to="item.to"
-            class="group relative mb-0.5 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors"
+            class="group relative mb-0.5 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors"
             :class="
               route.path === item.to || (item.to !== '/' && route.path.startsWith(item.to))
                 ? 'bg-white/[0.09] text-white'
@@ -178,7 +178,7 @@ function pickCampus(id: string): void {
       </nav>
 
       <button
-        class="relative m-2.5 flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] text-white/40 transition hover:bg-white/5 hover:text-white/70"
+        class="relative m-2.5 flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-white/40 transition hover:bg-white/5 hover:text-white/70"
         @click="collapsed = !collapsed"
       >
         <PanelLeftClose class="h-4 w-4 transition-transform" :class="collapsed ? 'rotate-180' : ''" />
@@ -196,11 +196,11 @@ function pickCampus(id: string): void {
 
           <div class="min-w-0 flex-1">
             <p class="eyebrow hidden truncate sm:block">{{ contextLabel }}</p>
-            <h2 class="truncate text-[15px] font-semibold text-ink-900">{{ currentTitle }}</h2>
+            <h2 class="truncate text-base font-semibold text-ink-900">{{ currentTitle }}</h2>
           </div>
 
           <button
-            class="flex items-center gap-1.5 rounded-lg border border-paper-line bg-white/80 px-2.5 py-1.5 text-[12.5px] text-slateish-500 transition hover:border-brand-200 hover:text-brand-600"
+            class="flex items-center gap-1.5 rounded-lg border border-paper-line bg-white/80 px-2.5 py-1.5 text-sm text-slateish-500 transition hover:border-brand-200 hover:text-brand-600"
             title="帮助中心：快速开始、术语表、常见问题"
             @click="helpOpen = true"
           >
@@ -215,7 +215,7 @@ function pickCampus(id: string): void {
           <div v-if="!isPlatformPage && hasPerm('campus:read') && campusState.items.length" class="relative">
             <select
               :value="currentCampus?.id || ''"
-              class="cursor-pointer appearance-none rounded-lg border border-paper-line bg-white/80 py-1.5 pl-8 pr-8 text-[13px] text-ink-800 transition hover:border-brand-200 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
+              class="cursor-pointer appearance-none rounded-lg border border-paper-line bg-white/80 py-1.5 pl-8 pr-8 text-sm text-ink-800 transition hover:border-brand-200 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
               @change="pickCampus(($event.target as HTMLSelectElement).value)"
             >
               <option v-for="c in campusState.items" :key="c.id" :value="c.id">{{ c.name }}</option>
@@ -225,11 +225,11 @@ function pickCampus(id: string): void {
           </div>
 
           <div class="hidden items-center gap-2 border-l border-paper-line pl-3 sm:flex">
-            <div class="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-ink-700 to-ink-900 text-[12px] font-medium text-white">
+            <div class="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-ink-700 to-ink-900 text-xs font-medium text-white">
               {{ displayName.slice(0, 1) }}
             </div>
             <div class="leading-tight">
-              <p class="text-[13px] font-medium text-ink-900">{{ displayName }}</p>
+              <p class="text-sm font-medium text-ink-900">{{ displayName }}</p>
               <p class="text-xs text-slateish-500">{{ roleName }}</p>
             </div>
             <button
@@ -245,7 +245,7 @@ function pickCampus(id: string): void {
         <!-- 移动端菜单 -->
         <div v-if="menuOpen" class="animate-fade-in border-t border-paper-line bg-white px-4 py-3 lg:hidden">
           <div v-for="group in visibleGroups" :key="group.label" class="mb-2">
-            <p class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slateish-400">{{ group.label }}</p>
+            <p class="mb-1 text-xs font-semibold uppercase tracking-widest text-slateish-400">{{ group.label }}</p>
             <RouterLink
               v-for="item in group.items"
               :key="item.to"

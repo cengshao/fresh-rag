@@ -66,7 +66,7 @@ watch(open, (value) => {
 <template>
   <div class="relative" @focusout="onBlur">
     <button
-      class="flex items-center gap-2 rounded-full border border-paper-line bg-white/85 py-1.5 pl-2.5 pr-2 text-[13px] text-ink-800 transition hover:border-brand-200 hover:bg-white"
+      class="flex items-center gap-2 rounded-full border border-paper-line bg-white/85 py-1.5 pl-2.5 pr-2 text-sm text-ink-800 transition hover:border-brand-200 hover:bg-white"
       @click="toggle"
     >
       <span class="h-2 w-2 shrink-0 rounded-full" :class="dotTone(current.status)" />
@@ -88,7 +88,7 @@ watch(open, (value) => {
           <input
             ref="searchInput"
             v-model="keyword"
-            class="field py-1.5 pl-8 text-[13px]"
+            class="field py-1.5 pl-8 text-sm"
             maxlength="40"
             placeholder="搜索学校名称或代码"
           />
@@ -96,7 +96,7 @@ watch(open, (value) => {
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto p-1.5">
-        <p v-if="!filtered.length" class="px-3 py-6 text-center text-[12px] text-slateish-400">
+        <p v-if="!filtered.length" class="px-3 py-6 text-center text-xs text-slateish-400">
           没有匹配的学校
         </p>
         <button
@@ -107,12 +107,12 @@ watch(open, (value) => {
           @click="pick(item.id, item.name)"
         >
           <span
-            class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-teal-500 text-[12px] font-semibold text-white"
+            class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-teal-500 text-xs font-semibold text-white"
           >
             {{ item.short_name?.slice(0, 1) || item.name.slice(0, 1) }}
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-[13px] font-medium text-ink-900">{{ item.name }}</span>
+            <span class="block truncate text-sm font-medium text-ink-900">{{ item.name }}</span>
             <span class="block truncate text-xs text-slateish-500">
               {{ item.code }} · {{ schoolStatusLabel(item.status) }}
               <template v-if="item.student_count !== undefined"> · {{ item.student_count }} 名新生</template>
@@ -123,7 +123,7 @@ watch(open, (value) => {
       </div>
 
       <button
-        class="flex w-full shrink-0 items-center gap-2 border-t border-paper-line/70 px-3 py-2.5 text-[12px] font-medium text-brand-600 transition hover:bg-brand-50/60"
+        class="flex w-full shrink-0 items-center gap-2 border-t border-paper-line/70 px-3 py-2.5 text-xs font-medium text-brand-600 transition hover:bg-brand-50/60"
         @click="open = false; router.push('/schools')"
       >
         <Building2 class="h-3.5 w-3.5" />

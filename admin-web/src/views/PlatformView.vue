@@ -79,7 +79,7 @@ onMounted(load)
   <div>
     <div
       v-if="loadError"
-      class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-600"
+      class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-600"
     >
       <span>平台统计加载失败，卡片数值可能为 —，请稍后重试。</span>
       <button class="underline" @click="load">重新加载</button>
@@ -106,7 +106,7 @@ onMounted(load)
     <section class="card mt-6 overflow-hidden">
       <div class="flex items-center justify-between border-b border-paper-line/70 px-5 py-3.5">
         <div>
-          <h2 class="text-[14px] font-semibold text-ink-900">学校状态</h2>
+          <h2 class="text-base font-semibold text-ink-900">学校状态</h2>
           <p class="mt-0.5 text-xs text-slateish-500">点击进入即可切换到该校后台</p>
         </div>
         <span class="tag bg-brand-50 text-brand-600">{{ schools.length }} 所</span>
@@ -117,7 +117,7 @@ onMounted(load)
       </div>
 
       <div v-else-if="!schools.length" class="px-5 py-14 text-center">
-        <p class="text-[13px] text-slateish-500">还没有接入任何学校</p>
+        <p class="text-sm text-slateish-500">还没有接入任何学校</p>
         <button class="btn-primary mt-4" @click="router.push('/schools')">
           <Plus class="h-4 w-4" />
           新建第一所学校
@@ -126,7 +126,7 @@ onMounted(load)
 
       <table v-else class="w-full text-left">
         <thead>
-          <tr class="border-b border-paper-line/70 text-[11px] uppercase tracking-wider text-slateish-400">
+          <tr class="border-b border-paper-line/70 text-xs uppercase tracking-wider text-slateish-400">
             <th class="px-5 py-2.5 font-medium">学校</th>
             <th class="px-3 py-2.5 font-medium">状态</th>
             <th class="px-3 py-2.5 text-right font-medium">校区</th>
@@ -144,12 +144,12 @@ onMounted(load)
             <td class="px-5 py-3">
               <div class="flex items-center gap-2.5">
                 <span
-                  class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-teal-500 text-[12px] font-semibold text-white"
+                  class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-teal-500 text-xs font-semibold text-white"
                 >
                   {{ s.short_name?.slice(0, 1) || s.name.slice(0, 1) }}
                 </span>
                 <div class="min-w-0">
-                  <p class="truncate text-[13px] font-medium text-ink-900">{{ s.name }}</p>
+                  <p class="truncate text-sm font-medium text-ink-900">{{ s.name }}</p>
                   <p class="num truncate text-xs text-slateish-500">{{ s.code }}</p>
                 </div>
               </div>
@@ -159,8 +159,8 @@ onMounted(load)
                 {{ schoolStatusLabel(s.status) }}
               </span>
             </td>
-            <td class="num px-3 py-3 text-right text-[13px] text-ink-800">{{ s.campus_count ?? 0 }}</td>
-            <td class="num px-3 py-3 text-right text-[13px] text-ink-800">{{ s.student_count ?? 0 }}</td>
+            <td class="num px-3 py-3 text-right text-sm text-ink-800">{{ s.campus_count ?? 0 }}</td>
+            <td class="num px-3 py-3 text-right text-sm text-ink-800">{{ s.student_count ?? 0 }}</td>
             <td class="px-3 py-3">
               <span
                 class="tag"
@@ -171,7 +171,7 @@ onMounted(load)
             </td>
             <td class="px-5 py-3 text-right">
               <button
-                class="btn-outline ml-auto !px-2.5 !py-1 text-[12px]"
+                class="btn-outline ml-auto !px-2.5 !py-1 text-xs"
                 @click="enter(s)"
               >
                 进入该校

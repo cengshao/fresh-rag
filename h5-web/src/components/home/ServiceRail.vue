@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** 生活服务横滑卡：食堂、校医院、热线、缴费说明。 */
+/**
+ * 生活服务横滑卡：食堂、校医院、热线、缴费说明。
+ * 与金刚区同一套配色规则：只用校色一个强调色（brand-50 底 + brand-600 图标），不按业务分色相。
+ */
 import type { Component } from 'vue'
 
 export interface RailItem {
@@ -7,7 +10,6 @@ export interface RailItem {
   label: string
   hint: string
   icon: Component
-  hue: string
   /** 有站内路由时直接跳转；没有则回抛 select 由父组件处理（如弹层） */
   to?: string
 }
@@ -20,7 +22,7 @@ const emit = defineEmits<{ (e: 'select', item: RailItem): void }>()
   <section class="px-4">
     <div class="card px-3.5 py-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-[12.5px] font-semibold text-ink-900">校园服务</h3>
+        <h3 class="text-sm font-semibold text-ink-900">校园服务</h3>
         <span class="text-xs text-muted-500">报到期间以现场指引为准</span>
       </div>
 
@@ -31,13 +33,10 @@ const emit = defineEmits<{ (e: 'select', item: RailItem): void }>()
             :to="item.to"
             class="tap flex w-[68px] shrink-0 flex-col items-center gap-1 py-1"
           >
-            <span
-              class="grid h-10 w-10 place-items-center rounded-full text-white"
-              :style="{ background: `linear-gradient(145deg, ${item.hue}, ${item.hue}b3)` }"
-            >
+            <span class="grid h-10 w-10 place-items-center rounded-full bg-brand-50 text-brand-600">
               <component :is="item.icon" class="h-[17px] w-[17px]" :stroke-width="2" />
             </span>
-            <span class="text-[10.5px] text-ink-800">{{ item.label }}</span>
+            <span class="text-xs text-ink-800">{{ item.label }}</span>
           </RouterLink>
 
           <button
@@ -46,13 +45,10 @@ const emit = defineEmits<{ (e: 'select', item: RailItem): void }>()
             class="tap flex w-[68px] shrink-0 flex-col items-center gap-1 py-1"
             @click="emit('select', item)"
           >
-            <span
-              class="grid h-10 w-10 place-items-center rounded-full text-white"
-              :style="{ background: `linear-gradient(145deg, ${item.hue}, ${item.hue}b3)` }"
-            >
+            <span class="grid h-10 w-10 place-items-center rounded-full bg-brand-50 text-brand-600">
               <component :is="item.icon" class="h-[17px] w-[17px]" :stroke-width="2" />
             </span>
-            <span class="text-[10.5px] text-ink-800">{{ item.label }}</span>
+            <span class="text-xs text-ink-800">{{ item.label }}</span>
           </button>
         </template>
       </div>

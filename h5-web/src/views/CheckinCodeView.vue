@@ -75,8 +75,8 @@ onUnmounted(() => {
       <button class="rounded-lg p-1.5 text-muted-500 active:bg-ink-900/5" @click="router.back()">
         <ArrowLeft class="h-[18px] w-[18px]" />
       </button>
-      <h1 class="text-[16px] font-semibold text-ink-900">电子报到单</h1>
-      <button class="ml-auto flex items-center gap-1 text-[12px] text-brand-600" @click="load">
+      <h1 class="text-lg font-semibold text-ink-900">电子报到单</h1>
+      <button class="ml-auto flex items-center gap-1 text-xs text-brand-600" @click="load">
         <RefreshCw class="h-3.5 w-3.5" :class="loading ? 'animate-spin' : ''" />
         刷新
       </button>
@@ -88,9 +88,9 @@ onUnmounted(() => {
         :style="{ background: 'linear-gradient(150deg,#1E5EFF 0%, #0B2A76 70%, #070C16 100%)' }"
       >
         <div class="px-5 pt-5">
-          <p class="text-[10px] uppercase tracking-[0.28em] text-white/50">Check-in Pass</p>
-          <p class="mt-1 text-[20px] font-semibold">{{ card?.student_name || '—' }}</p>
-          <p class="mt-0.5 text-[11.5px] text-white/60">
+          <p class="text-xs uppercase tracking-[0.28em] text-white/50">Check-in Pass</p>
+          <p class="mt-1 text-xl font-semibold">{{ card?.student_name || '—' }}</p>
+          <p class="mt-0.5 text-xs text-white/60">
             {{ card?.department_name || '—' }}<template v-if="card?.class_name"> · {{ card.class_name }}</template>
           </p>
         </div>
@@ -101,9 +101,9 @@ onUnmounted(() => {
           </div>
           <div v-else class="grid h-[210px] place-items-center">
             <div class="text-center">
-              <p class="text-[13px] text-ink-800">二维码已过期</p>
+              <p class="text-sm text-ink-800">二维码已过期</p>
               <p class="mt-1 text-xs text-muted-500">点击下方按钮刷新后再出示</p>
-              <button class="btn-primary mt-3 !py-2 text-[12px]" @click="load">重新生成</button>
+              <button class="btn-primary mt-3 !py-2 text-xs" @click="load">重新生成</button>
             </div>
           </div>
 
@@ -113,12 +113,12 @@ onUnmounted(() => {
               :style="{ width: `${progress}%` }"
             />
           </div>
-          <p class="mt-2 text-center text-[11.5px] text-muted-500">
+          <p class="mt-2 text-center text-xs text-muted-500">
             {{ expired ? '已过期，请刷新' : `${left} 秒后自动刷新` }}
           </p>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 px-5 py-4 text-[11.5px]">
+        <div class="grid grid-cols-2 gap-3 px-5 py-4 text-xs">
           <div>
             <p class="text-white/45">学号</p>
             <p class="num mt-0.5">{{ card?.student_no || '—' }}</p>
@@ -139,8 +139,8 @@ onUnmounted(() => {
 
       <section class="card mt-4 p-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-[13px] font-semibold text-ink-900">已核验环节</h2>
-          <span class="tag bg-teal-50 text-[10px] text-teal-700">
+          <h2 class="text-sm font-semibold text-ink-900">已核验环节</h2>
+          <span class="tag bg-teal-50 text-xs text-teal-700">
             {{ verifiedNodes.length }} / {{ card?.nodes?.length || 0 }}
           </span>
         </div>
@@ -148,12 +148,12 @@ onUnmounted(() => {
           <li
             v-for="n in verifiedNodes"
             :key="n.node_id"
-            class="flex items-center gap-1.5 text-[12px] text-teal-700"
+            class="flex items-center gap-1.5 text-xs text-teal-700"
           >
             <Check class="h-3.5 w-3.5" />
             {{ n.name }}
           </li>
-          <li v-if="!verifiedNodes.length" class="text-[11.5px] text-muted-400">
+          <li v-if="!verifiedNodes.length" class="text-xs text-muted-400">
             还没有已核验的环节，请到报到点出示此码
           </li>
         </ul>

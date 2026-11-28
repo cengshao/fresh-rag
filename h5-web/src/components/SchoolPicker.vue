@@ -78,7 +78,7 @@ function pick(school: SchoolBrief): void {
 
         <div class="flex items-center justify-between px-5 pb-2 pt-3">
           <div>
-            <h2 class="text-[16px] font-semibold text-ink-900">选择学校</h2>
+            <h2 class="text-lg font-semibold text-ink-900">选择学校</h2>
             <p class="mt-0.5 text-xs text-muted-500">先选择你就读的学校，再用学号登录</p>
           </div>
           <button class="rounded-full p-1.5 text-muted-400 active:bg-ink-900/5" @click="emit('close')">
@@ -101,8 +101,8 @@ function pick(school: SchoolBrief): void {
         </div>
 
         <div class="flex-1 overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <p v-if="loading && !list.length" class="py-10 text-center text-[12px] text-muted-400">加载中…</p>
-          <p v-else-if="!list.length" class="py-10 text-center text-[12px] text-muted-400">
+          <p v-if="loading && !list.length" class="py-10 text-center text-xs text-muted-400">加载中…</p>
+          <p v-else-if="!list.length" class="py-10 text-center text-xs text-muted-400">
             没有匹配的学校，请确认学校名称
           </p>
           <button
@@ -113,13 +113,13 @@ function pick(school: SchoolBrief): void {
             @click="pick(item)"
           >
             <span
-              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[13px] font-semibold text-white"
+              class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-semibold text-white"
               :style="{ background: item.theme_color || '#1E5EFF' }"
             >
               {{ item.short_name?.slice(0, 1) || item.name.slice(0, 1) }}
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-[14px] font-medium text-ink-900">{{ item.name }}</span>
+              <span class="block truncate text-base font-medium text-ink-900">{{ item.name }}</span>
               <span class="mt-0.5 block truncate text-xs text-muted-500">
                 {{ item.short_name || item.code }}
                 <template v-if="item.campus_count"> · {{ item.campus_count }} 个校区</template>

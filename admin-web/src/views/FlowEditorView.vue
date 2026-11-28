@@ -266,18 +266,18 @@ onMounted(async () => {
   <div>
     <header class="mb-5 flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
-        <button class="mb-2 flex items-center gap-1 text-[12px] text-slateish-500 hover:text-brand-600" @click="router.push('/flows')">
+        <button class="mb-2 flex items-center gap-1 text-xs text-slateish-500 hover:text-brand-600" @click="router.push('/flows')">
           <ArrowLeft class="h-3.5 w-3.5" /> 返回流程列表
         </button>
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="display text-[24px] leading-tight text-ink-900">{{ template?.name || '流程编排' }}</h1>
+          <h1 class="display text-2xl leading-tight text-ink-900">{{ template?.name || '流程编排' }}</h1>
           <UiBadge v-if="template" :tone="FLOW_STATUS[template.status]?.tone || 'slate'">
             {{ FLOW_STATUS[template.status]?.label }}
           </UiBadge>
           <UiBadge v-if="template?.is_active" tone="green" dot>生效中</UiBadge>
           <UiBadge v-if="dirty" tone="amber" dot>未保存</UiBadge>
         </div>
-        <p class="mt-1 text-[12px] text-slateish-400">
+        <p class="mt-1 text-xs text-slateish-400">
           <span class="num">{{ template?.code }}</span> · v{{ template?.version }} ·
           {{ nodes.length }} 个环节 · 预计 {{ totalMinutes }} 分钟
           <span v-if="template?.student_count" class="ml-1">· {{ template.student_count }} 名新生使用</span>
@@ -286,7 +286,7 @@ onMounted(async () => {
 
       <div class="flex flex-wrap items-center gap-2">
         <button
-          class="rounded-lg border border-paper-line px-2.5 py-1.5 text-[12px] text-slateish-500 transition hover:border-brand-200 hover:text-brand-600"
+          class="rounded-lg border border-paper-line px-2.5 py-1.5 text-xs text-slateish-500 transition hover:border-brand-200 hover:text-brand-600"
           @click="advanced = !advanced"
         >
           {{ advanced ? '切回简单模式' : '高级设置' }}
@@ -320,7 +320,7 @@ onMounted(async () => {
 
     <div
       v-if="readonly"
-      class="mb-4 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-[12px] leading-relaxed text-amber-700"
+      class="mb-4 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-700"
     >
       该版本已发布或已被新生使用，环节配置不可直接修改（保存会被服务端拒绝）。
       请先在流程列表「复制新版本」，再到新版本上编辑。
@@ -330,10 +330,10 @@ onMounted(async () => {
       v-if="errors.length"
       class="mb-4 rounded-xl border border-red-100 bg-red-50/80 px-4 py-3"
     >
-      <p class="flex items-center gap-1.5 text-[12px] font-medium text-red-600">
+      <p class="flex items-center gap-1.5 text-xs font-medium text-red-600">
         <CircleAlert class="h-3.5 w-3.5" /> 流程校验未通过
       </p>
-      <ul class="mt-1.5 space-y-0.5 pl-5 text-[12px] leading-relaxed text-red-500">
+      <ul class="mt-1.5 space-y-0.5 pl-5 text-xs leading-relaxed text-red-500">
         <li v-for="(e, i) in errors" :key="i" class="list-disc">
           <button
             v-if="e.nodeCode"
@@ -352,7 +352,7 @@ onMounted(async () => {
       <section class="card overflow-hidden">
         <header class="flex items-center justify-between border-b border-paper-line px-4 py-3">
           <div>
-            <h2 class="text-[14px] font-semibold text-ink-900">环节时间线</h2>
+            <h2 class="text-base font-semibold text-ink-900">环节时间线</h2>
             <p class="mt-0.5 text-xs text-slateish-500">按顺序办理，依赖关系在右侧设置</p>
           </div>
           <UiButton size="sm" variant="soft" :disabled="readonly || !canWrite" @click="addNode">
@@ -378,7 +378,7 @@ onMounted(async () => {
               @click="selected = idx"
             >
               <span
-                class="relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[10px] font-semibold transition"
+                class="relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-semibold transition"
                 :class="
                   selected === idx
                     ? 'border-brand-500 bg-brand-500 text-white'
@@ -389,25 +389,25 @@ onMounted(async () => {
               </span>
               <span class="min-w-0 flex-1">
                 <span class="flex items-center gap-1.5">
-                  <span class="truncate text-[13px] font-medium text-ink-900">{{ node.name }}</span>
+                  <span class="truncate text-sm font-medium text-ink-900">{{ node.name }}</span>
                   <span class="tag bg-ink-900/[0.05] text-xs text-slateish-500">
                     {{ NODE_TYPE[node.node_type]?.label || node.node_type }}
                   </span>
                 </span>
                 <span class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-slateish-500">
                   <span class="num">{{ iconOf(node.node_type) }}</span>
-                  <span v-if="node.need_verify" class="tag bg-brand-50 px-1 py-0 text-[10px] text-brand-500">需核验</span>
-                  <span v-if="node.required_materials.length" class="tag bg-teal-500/10 px-1 py-0 text-[10px] text-teal-600">
+                  <span v-if="node.need_verify" class="tag bg-brand-50 px-1 py-0 text-xs text-brand-500">需核验</span>
+                  <span v-if="node.required_materials.length" class="tag bg-teal-500/10 px-1 py-0 text-xs text-teal-600">
                     {{ node.required_materials.length }} 份材料
                   </span>
                   <span
                     v-if="node.depends_on.length"
-                    class="tag max-w-[11rem] truncate bg-amber-50 px-1 py-0 text-[10px] text-amber-600"
+                    class="tag max-w-[11rem] truncate bg-amber-50 px-1 py-0 text-xs text-amber-600"
                     :title="`依赖：${depNames(node.depends_on)}`"
                   >
                     依赖 {{ depNames(node.depends_on) }}
                   </span>
-                  <span v-else class="tag bg-ink-900/[0.04] px-1 py-0 text-[10px]">起始环节</span>
+                  <span v-else class="tag bg-ink-900/[0.04] px-1 py-0 text-xs">起始环节</span>
                 </span>
               </span>
             </button>
@@ -441,7 +441,7 @@ onMounted(async () => {
       <section class="card p-5">
         <header class="mb-4 flex items-center justify-between border-b border-paper-line pb-3">
           <div>
-            <h2 class="text-[14px] font-semibold text-ink-900">
+            <h2 class="text-base font-semibold text-ink-900">
               环节属性<span v-if="current" class="ml-1.5 text-slateish-400">#{{ current.order_no }}</span>
             </h2>
             <p class="mt-0.5 text-xs text-slateish-500">修改后记得点击右上角保存</p>
@@ -490,7 +490,7 @@ onMounted(async () => {
       @confirm="runConfirm"
     />
 
-    <p class="mt-4 flex items-start gap-1.5 text-[11px] leading-relaxed text-slateish-400">
+    <p class="mt-4 flex items-start gap-1.5 text-xs leading-relaxed text-slateish-400">
       <CircleAlert class="mt-0.5 h-3 w-3 shrink-0" />
       提示：修改已启用流程的环节不会影响已提交的进度记录，但新增环节会自动加到所有新生的待办里；如需大改，建议复制为新版本后重新启用。
     </p>

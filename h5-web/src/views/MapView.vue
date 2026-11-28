@@ -153,14 +153,14 @@ onMounted(load)
   <div class="min-h-screen">
     <div
       v-if="loadError"
-      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-[11.5px] text-red-600"
+      class="mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-xs text-red-600"
     >
       <span>加载失败，可能是网络中断，请重试</span>
       <button class="shrink-0 underline" @click="load">重新加载</button>
     </div>
 
     <header class="sticky top-0 z-20 border-b border-paper-line bg-white/92 px-5 py-3 backdrop-blur">
-      <h1 class="text-[16px] font-semibold text-ink-900">校园地图</h1>
+      <h1 class="text-lg font-semibold text-ink-900">校园地图</h1>
       <p class="mt-0.5 truncate text-xs text-muted-500">
         {{ data?.campus?.name || '主校区' }} · {{ data?.points?.length || 0 }} 个点位
       </p>
@@ -171,7 +171,7 @@ onMounted(load)
       <button
         v-for="c in categories"
         :key="c"
-        class="tap shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-medium transition"
+        class="tap shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition"
         :class="activeCategory === c ? 'bg-brand-500 text-white shadow-float' : 'bg-white text-muted-500'"
         @click="activeCategory = c"
       >
@@ -275,25 +275,25 @@ onMounted(load)
 
     <!-- 推荐路线 -->
     <section class="mt-4 px-4">
-      <h2 class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
+      <h2 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-900">
         <RouteIcon class="h-4 w-4 text-brand-500" /> 推荐路线
       </h2>
       <div class="space-y-2">
         <div v-for="r in (data?.routes || []).filter((x) => x.is_recommended)" :key="r.id" class="card p-3.5">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="truncate text-[13px] font-medium text-ink-900">{{ r.name }}</p>
-              <p class="mt-0.5 truncate text-[11.5px] text-muted-500">{{ r.description }}</p>
+              <p class="truncate text-sm font-medium text-ink-900">{{ r.name }}</p>
+              <p class="mt-0.5 truncate text-xs text-muted-500">{{ r.description }}</p>
             </div>
             <span class="chip shrink-0 bg-brand-50 text-brand-600">
               {{ r.route_type === 'walk' ? '步行' : '接驳' }}
             </span>
           </div>
-          <div class="mt-2 flex items-center gap-3 text-[10.5px] text-muted-500">
+          <div class="mt-2 flex items-center gap-3 text-xs text-muted-500">
             <span class="flex items-center gap-1"><Footprints class="h-3 w-3" />{{ r.distance_m }} 米</span>
             <span class="flex items-center gap-1"><Clock3 class="h-3 w-3" />约 {{ r.duration_min }} 分钟</span>
             <button
-              class="ml-auto flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-1 text-[10.5px] font-medium text-brand-600"
+              class="ml-auto flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-1 text-xs font-medium text-brand-600"
               @click="open(amapNavUrl(routeTarget(r)))"
             >
               导航
@@ -308,7 +308,7 @@ onMounted(load)
 
     <!-- 点位列表 -->
     <section class="mt-4 px-4 pb-6">
-      <h2 class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-ink-900">
+      <h2 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-900">
         <MapPin class="h-4 w-4 text-brand-500" /> 全部点位
       </h2>
       <div class="card divide-y divide-paper-line/70 overflow-hidden">
@@ -320,8 +320,8 @@ onMounted(load)
         >
           <span class="h-2 w-2 shrink-0 rounded-full" :style="{ background: CAT_COLOR[p.category] }" />
           <div class="min-w-0 flex-1">
-            <p class="truncate text-[13px] font-medium text-ink-900">{{ p.name }}</p>
-            <p class="truncate text-[11.5px] text-muted-500">{{ p.description }}</p>
+            <p class="truncate text-sm font-medium text-ink-900">{{ p.name }}</p>
+            <p class="truncate text-xs text-muted-500">{{ p.description }}</p>
           </div>
           <span class="chip shrink-0 bg-ink-900/[0.05] text-muted-500">{{ POINT_CATEGORY[p.category] }}</span>
         </button>
@@ -342,7 +342,7 @@ onMounted(load)
             <div class="mb-3 flex items-start justify-between">
               <div>
                 <div class="flex items-center gap-2">
-                  <h3 class="text-[17px] font-semibold text-ink-900">{{ selected.name }}</h3>
+                  <h3 class="text-lg font-semibold text-ink-900">{{ selected.name }}</h3>
                   <span class="chip bg-brand-50 text-brand-600">{{ POINT_CATEGORY[selected.category] }}</span>
                 </div>
                 <p class="mt-1 text-xs text-muted-500">{{ selected.address }}</p>
@@ -352,7 +352,7 @@ onMounted(load)
               </button>
             </div>
 
-            <p class="text-[12px] leading-relaxed text-muted-600">{{ selected.description }}</p>
+            <p class="text-xs leading-relaxed text-muted-600">{{ selected.description }}</p>
 
             <div class="mt-2 flex flex-wrap gap-3 text-xs text-muted-500">
               <span v-if="selected.open_time" class="flex items-center gap-1">
@@ -364,7 +364,7 @@ onMounted(load)
             </div>
 
             <div v-if="relatedRoutes.length" class="mt-3 rounded-xl bg-paper-soft p-3">
-              <p class="text-[11px] font-medium text-ink-800">到这里去</p>
+              <p class="text-xs font-medium text-ink-800">到这里去</p>
               <div v-for="r in relatedRoutes.slice(0, 2)" :key="r.id" class="mt-1.5 flex items-center gap-2 text-xs text-muted-500">
                 <Footprints class="h-3 w-3 text-brand-500" />
                 <span class="min-w-0 flex-1 truncate">{{ r.name }}</span>
