@@ -7,7 +7,7 @@ python-multipart==0.0.33
 SQLAlchemy==2.0.36
 asyncpg==0.30.0
 aiosqlite==0.20.0
-alembic==1.14.0
+alembic==1.20.1
 
 # ---- 校验与配置 ----
 pydantic==2.10.4
