@@ -11,7 +11,7 @@ alembic==1.14.0
 
 # ---- 校验与配置 ----
 pydantic==2.10.4
-pydantic-settings==2.7.0
+pydantic-settings==2.16.3
 # Windows/精简镜像可能缺少系统时区库，显式带上 tzdata
 tzdata==2024.2
 
