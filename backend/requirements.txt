@@ -6,7 +6,7 @@ python-multipart==0.0.33
 # ---- 数据层 ----
 SQLAlchemy==2.0.36
 asyncpg==0.30.0
-aiosqlite==0.20.0
+aiosqlite==0.22.1
 alembic==1.14.0
 
 # ---- 校验与配置 ----
